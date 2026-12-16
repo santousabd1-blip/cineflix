@@ -1,289 +1,230 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#09090d">
-  <title>CineFlix - Watch Movies</title>
-  <link rel="stylesheet" href="/style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#09090d">
+<title>CineFlix - Watch Movies</title>
+<link rel="stylesheet" href="/style.css">
 
-  <style>
-    /* PREMIUM PLAYER */
+<style>
+/* INLINE NETFLIX STYLE PLAYER */
+#watchArea {
+  display: none;
+  width: 100%;
+  max-width: 1100px;
+  margin: 20px auto 30px;
+  padding: 0 15px;
+  color: white;
+}
 
-    .cf-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 10000;
-      background: rgba(0,0,0,.96);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
+.cf-player {
+  width: 100%;
+  background: #080808;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 10px 35px #0008;
+  font-family: Arial, sans-serif;
+}
 
-    .cf-player {
-      width: min(100%, 1050px);
-      background: #080808;
-      border-radius: 14px;
-      overflow: hidden;
-      position: relative;
-      box-shadow: 0 20px 80px #000;
-      color: white;
-      font-family: Arial, sans-serif;
-    }
+.cf-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #151515;
+}
 
-    .cf-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 14px 18px;
-      background: linear-gradient(#171717, #090909);
-    }
+.cf-brand {
+  font-size: 18px;
+  font-weight: 900;
+  white-space: nowrap;
+}
 
-    .cf-brand {
-      font-size: 20px;
-      font-weight: 900;
-    }
+.cf-brand span { color: #e50914; }
 
-    .cf-brand span {
-      color: #e50914;
-    }
+.cf-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  color: #ddd;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 
-    .cf-title {
-      font-size: 14px;
-      color: #ddd;
-      margin-left: 12px;
-      flex: 1;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+.cf-close {
+  border: 0;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  background: #333;
+  color: white;
+  font-size: 22px;
+  cursor: pointer;
+}
 
-    .cf-close {
-      border: 0;
-      background: #292929;
-      color: white;
-      border-radius: 50%;
-      width: 38px;
-      height: 38px;
-      font-size: 22px;
-      cursor: pointer;
-    }
+.cf-screen {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
 
-    .cf-screen {
-      position: relative;
-      width: 100%;
-      background: #000;
-    }
+.cf-video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  background: #000;
+}
 
-    .cf-video {
-      width: 100%;
-      max-height: 72vh;
-      display: block;
-      background: #000;
-      object-fit: contain;
-    }
+.cf-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
 
-    .cf-center {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      pointer-events: none;
-    }
+.cf-bigplay {
+  pointer-events: auto;
+  width: 58px;
+  height: 58px;
+  border: 0;
+  border-radius: 50%;
+  background: #e50914;
+  color: white;
+  font-size: 25px;
+  cursor: pointer;
+}
 
-    .cf-bigplay {
-      pointer-events: auto;
-      width: 68px;
-      height: 68px;
-      border: 0;
-      border-radius: 50%;
-      background: #e50914;
-      color: white;
-      font-size: 29px;
-      cursor: pointer;
-      box-shadow: 0 5px 30px #0009;
-    }
+.cf-controls {
+  padding: 10px 14px 13px;
+  background: #111;
+}
 
-    .cf-controls {
-      padding: 12px 18px 16px;
-      background: linear-gradient(#151515, #080808);
-    }
+.cf-progress {
+  width: 100%;
+  height: 5px;
+  accent-color: #e50914;
+  display: block;
+  cursor: pointer;
+  margin-bottom: 9px;
+}
 
-    .cf-progress {
-      width: 100%;
-      height: 5px;
-      cursor: pointer;
-      accent-color: #e50914;
-      margin: 0 0 12px;
-      display: block;
-    }
+.cf-controlrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 
-    .cf-controlrow {
-      display: flex;
-      align-items: center;
-      gap: 13px;
-    }
+.cf-btn {
+  border: 0;
+  background: transparent;
+  color: white;
+  font-size: 18px;
+  cursor: pointer;
+  padding: 5px;
+}
 
-    .cf-btn {
-      border: 0;
-      background: transparent;
-      color: white;
-      font-size: 19px;
-      cursor: pointer;
-      padding: 7px;
-      min-width: 34px;
-    }
+.cf-btn:hover { color: #e50914; }
 
-    .cf-btn:hover {
-      color: #e50914;
-    }
+.cf-time {
+  color: #ccc;
+  font-size: 11px;
+  white-space: nowrap;
+}
 
-    .cf-time {
-      font-size: 12px;
-      color: #ccc;
-      white-space: nowrap;
-    }
+.cf-spacer { flex: 1; }
 
-    .cf-spacer {
-      flex: 1;
-    }
+.cf-volume {
+  width: 65px;
+  accent-color: #e50914;
+}
 
-    .cf-volume {
-      width: 85px;
-      accent-color: #e50914;
-      cursor: pointer;
-    }
+.cf-description {
+  padding: 10px 14px;
+  color: #bbb;
+  background: #151515;
+  font-size: 13px;
+  line-height: 1.5;
+}
 
-    .cf-description {
-      padding: 12px 18px;
-      color: #aaa;
-      font-size: 13px;
-      background: #101010;
-      line-height: 1.6;
-    }
+.cf-error {
+  display: none;
+  color: #ff7777;
+  padding: 10px;
+  text-align: center;
+}
 
-    .cf-error {
-      color: #ff7777;
-      padding: 15px;
-      text-align: center;
-      display: none;
-    }
+.cf-player:fullscreen {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
 
-    .cf-player:fullscreen {
-      width: 100%;
-      height: 100%;
-      max-width: none;
-      border-radius: 0;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
+.cf-player:fullscreen .cf-screen {
+  flex: 1;
+  min-height: 0;
+  aspect-ratio: auto;
+}
 
-    .cf-player:fullscreen .cf-screen {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
+.cf-player:fullscreen .cf-video {
+  height: 100%;
+}
 
-    .cf-player:fullscreen .cf-video {
-      max-height: 100%;
-      height: 100%;
-    }
+/* SNOW */
+#snowfall {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 9999;
+}
 
-    @media(max-width:600px) {
-      .cf-overlay {
-        padding: 0;
-        background: #000;
-      }
+.snowflake {
+  position: absolute;
+  top: -30px;
+  color: white;
+  text-shadow: 0 0 6px white;
+  user-select: none;
+  animation: snowFall linear infinite;
+}
 
-      .cf-player {
-        width: 100%;
-        border-radius: 0;
-      }
+@keyframes snowFall {
+  0% { transform: translate3d(0,-10vh,0) rotate(0deg); }
+  100% { transform: translate3d(30px,110vh,0) rotate(360deg); }
+}
 
-      .cf-top {
-        padding: 10px 12px;
-      }
+@media(max-width:600px) {
+  #watchArea {
+    padding: 0 8px;
+    margin: 12px auto 22px;
+  }
 
-      .cf-brand {
-        font-size: 18px;
-      }
+  .cf-player { border-radius: 7px; }
+  .cf-top { padding: 8px 10px; gap: 8px; }
+  .cf-brand { font-size: 16px; }
+  .cf-title { font-size: 12px; }
+  .cf-close { width: 30px; height: 30px; }
+  .cf-controls { padding: 8px 9px 10px; }
+  .cf-controlrow { gap: 4px; }
+  .cf-btn { font-size: 16px; padding: 4px; }
+  .cf-time { font-size: 10px; }
+  .cf-volume { width: 45px; }
+  .cf-bigplay { width: 48px; height: 48px; }
+  .cf-description { font-size: 12px; }
+}
 
-      .cf-video {
-        max-height: 65vh;
-      }
-
-      .cf-controls {
-        padding: 10px 12px 15px;
-      }
-
-      .cf-controlrow {
-        gap: 7px;
-      }
-
-      .cf-btn {
-        font-size: 18px;
-        padding: 5px;
-        min-width: 30px;
-      }
-
-      .cf-volume {
-        width: 55px;
-      }
-
-      .cf-time {
-        font-size: 11px;
-      }
-
-      .cf-bigplay {
-        width: 58px;
-        height: 58px;
-      }
-
-      .cf-description {
-        font-size: 12px;
-      }
-    }
-
-    /* SNOW */
-    #snowfall {
-      position: fixed;
-      inset: 0;
-      overflow: hidden;
-      pointer-events: none;
-      z-index: 9999;
-    }
-
-    .snowflake {
-      position: absolute;
-      top: -30px;
-      color: white;
-      text-shadow: 0 0 6px white;
-      user-select: none;
-      animation: snowFall linear infinite;
-    }
-
-    @keyframes snowFall {
-      0% {
-        transform: translate3d(0,-10vh,0) rotate(0deg);
-      }
-      100% {
-        transform: translate3d(30px,110vh,0) rotate(360deg);
-      }
-    }
-
-    @media(prefers-reduced-motion:reduce) {
-      .snowflake {
-        display: none;
-        animation: none;
-      }
-    }
-  </style>
+@media(prefers-reduced-motion:reduce) {
+  .snowflake { display: none; animation: none; }
+}
+</style>
 </head>
 
 <body>
@@ -292,389 +233,9 @@
 
 <header>
   <a class="logo" href="/">CINE<span>FLIX</span></a>
-
   <nav>
     <a href="/">Home</a>
     <a href="#movies">Movies</a>
     <a href="/admin.html">Admin</a>
   </nav>
-
-  <input id="search" type="search" placeholder="Search movies">
-</header>
-
-<section class="hero">
-  <small>YOUR MOVIE DESTINATION</small>
-  <h1>YOUR NEXT<br>FAVORITE FILM.</h1>
-  <p>Discover movies added by the CineFlix admin.</p>
-  <a class="btn" href="#movies">Browse Movies</a>
-</section>
-
-<main id="movies">
-  <h2>Movies</h2>
-  <div id="grid" class="grid"></div>
-
-  <p id="empty" class="muted">
-    No movies have been uploaded yet.
-  </p>
-</main>
-
-<footer>
-  Only watch content that CineFlix is authorized to stream.
-</footer>
-
-<script>
-  // SNOWFALL
-
-  const snowContainer = document.getElementById("snowfall");
-
-  for (let i = 0; i < 55; i++) {
-    const flake = document.createElement("span");
-
-    flake.className = "snowflake";
-    flake.textContent = "❄";
-    flake.style.left = Math.random() * 100 + "%";
-    flake.style.fontSize = (8 + Math.random() * 13) + "px";
-    flake.style.opacity = 0.3 + Math.random() * 0.7;
-    flake.style.animationDuration = (6 + Math.random() * 9) + "s";
-    flake.style.animationDelay = (-Math.random() * 15) + "s";
-
-    snowContainer.appendChild(flake);
-  }
-
-  // MOVIE SYSTEM
-
-  let all = [];
-
-  const grid = document.getElementById("grid");
-
-  function esc(s) {
-    return String(s || "").replace(/[&<>"']/g, c => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    }[c]));
-  }
-
-  function render() {
-    const q = document.getElementById("search")
-      .value.toLowerCase();
-
-    const list = all.filter(m =>
-      String(m.title || "").toLowerCase().includes(q) ||
-      String(m.genre || "").toLowerCase().includes(q)
-    );
-
-    grid.innerHTML = list.map(m => `
-      <article class="movie">
-        <div class="poster">
-          ${
-            m.posterUrl
-              ? `<img src="${esc(m.posterUrl)}" alt="${esc(m.title)}">`
-              : '<div class="placeholder">CINEFLIX</div>'
-          }
-        </div>
-
-        <h3>${esc(m.title)}</h3>
-        <p>${esc(m.genre)}</p>
-
-        <button class="watch-button" data-id="${esc(m.id)}">
-          ▶ Watch Now
-        </button>
-      </article>
-    `).join("");
-
-    document.getElementById("empty").style.display =
-      list.length ? "none" : "block";
-  }
-
-  async function load() {
-    try {
-      const response = await fetch("/api/movies");
-
-      if (!response.ok) {
-        throw new Error("Movie loading failed");
-      }
-
-      all = await response.json();
-
-      if (!Array.isArray(all)) {
-        all = [];
-      }
-
-      render();
-
-    } catch (error) {
-      document.getElementById("empty").textContent =
-        "Could not load movies. Please refresh.";
-    }
-  }
-
-  document.getElementById("search")
-    .addEventListener("input", render);
-
-  grid.addEventListener("click", event => {
-    const button = event.target.closest(".watch-button");
-
-    if (button) {
-      play(button.dataset.id);
-    }
-  });
-
-  // PREMIUM VIDEO PLAYER
-
-  let activeVideo = null;
-  let activeOverlay = null;
-
-  function formatTime(seconds) {
-    if (!Number.isFinite(seconds)) return "0:00";
-
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-
-    return mins + ":" + String(secs).padStart(2, "0");
-  }
-
-  function play(id) {
-    const m = all.find(x => String(x.id) === String(id));
-
-    if (!m || !m.videoUrl) return;
-
-    closePlayer();
-
-    const overlay = document.createElement("div");
-    overlay.className = "cf-overlay";
-
-    const player = document.createElement("div");
-    player.className = "cf-player";
-
-    player.innerHTML = `
-      <div class="cf-top">
-        <div class="cf-brand">CINE<span>FLIX</span></div>
-        <div class="cf-title"></div>
-        <button class="cf-close" aria-label="Close">×</button>
-      </div>
-
-      <div class="cf-screen">
-        <video class="cf-video"
-          playsinline
-          preload="metadata">
-        </video>
-
-        <div class="cf-center">
-          <button class="cf-bigplay" aria-label="Play">▶</button>
-        </div>
-      </div>
-
-      <div class="cf-error">
-        Video could not be played. Please try again.
-      </div>
-
-      <div class="cf-controls">
-        <input class="cf-progress"
-          type="range" min="0" max="1000" value="0"
-          aria-label="Video progress">
-
-        <div class="cf-controlrow">
-          <button class="cf-btn cf-play" aria-label="Play or pause">▶</button>
-          <button class="cf-btn cf-back" aria-label="Back 10 seconds">↶</button>
-          <button class="cf-btn cf-forward" aria-label="Forward 10 seconds">↷</button>
-
-          <span class="cf-time cf-current">0:00</span>
-          <span class="cf-time">/</span>
-          <span class="cf-time cf-duration">0:00</span>
-
-          <div class="cf-spacer"></div>
-
-          <button class="cf-btn cf-mute" aria-label="Mute">🔊</button>
-          <input class="cf-volume" type="range"
-            min="0" max="1" step="0.05" value="1"
-            aria-label="Volume">
-
-          <button class="cf-btn cf-full" aria-label="Fullscreen">⛶</button>
-        </div>
-      </div>
-
-      <div class="cf-description"></div>
-    `;
-
-    overlay.appendChild(player);
-    document.body.appendChild(overlay);
-
-    const video = player.querySelector(".cf-video");
-    const bigPlay = player.querySelector(".cf-bigplay");
-    const playButton = player.querySelector(".cf-play");
-    const progress = player.querySelector(".cf-progress");
-    const current = player.querySelector(".cf-current");
-    const duration = player.querySelector(".cf-duration");
-    const volume = player.querySelector(".cf-volume");
-    const mute = player.querySelector(".cf-mute");
-    const fullscreen = player.querySelector(".cf-full");
-    const errorBox = player.querySelector(".cf-error");
-
-    player.querySelector(".cf-title").textContent =
-      m.title || "Movie";
-
-    player.querySelector(".cf-description").textContent =
-      m.description || "";
-
-    video.src = m.videoUrl;
-
-    activeVideo = video;
-    activeOverlay = overlay;
-
-    function togglePlay() {
-      if (video.paused) {
-        video.play().catch(() => {
-          errorBox.style.display = "block";
-        });
-      } else {
-        video.pause();
-      }
-    }
-
-    function updatePlayButton() {
-      const playing = !video.paused;
-
-      playButton.textContent = playing ? "Ⅱ" : "▶";
-      bigPlay.textContent = playing ? "Ⅱ" : "▶";
-      bigPlay.style.opacity = playing ? "0" : "1";
-    }
-
-    video.addEventListener("play", updatePlayButton);
-    video.addEventListener("pause", updatePlayButton);
-
-    video.addEventListener("loadedmetadata", () => {
-      duration.textContent = formatTime(video.duration);
-    });
-
-    video.addEventListener("timeupdate", () => {
-      current.textContent = formatTime(video.currentTime);
-
-      if (Number.isFinite(video.duration) && video.duration > 0) {
-        progress.value =
-          (video.currentTime / video.duration) * 1000;
-      }
-    });
-
-    video.addEventListener("error", () => {
-      errorBox.style.display = "block";
-    });
-
-    bigPlay.addEventListener("click", togglePlay);
-    playButton.addEventListener("click", togglePlay);
-
-    player.querySelector(".cf-back").addEventListener("click", () => {
-      video.currentTime = Math.max(0, video.currentTime - 10);
-    });
-
-    player.querySelector(".cf-forward").addEventListener("click", () => {
-      video.currentTime = Math.min(
-        video.duration || Infinity,
-        video.currentTime + 10
-      );
-    });
-
-    progress.addEventListener("input", () => {
-      if (Number.isFinite(video.duration) && video.duration > 0) {
-        video.currentTime =
-          (Number(progress.value) / 1000) * video.duration;
-      }
-    });
-
-    volume.addEventListener("input", () => {
-      video.volume = Number(volume.value);
-      video.muted = video.volume === 0;
-      mute.textContent = video.muted ? "🔇" : "🔊";
-    });
-
-    mute.addEventListener("click", () => {
-      video.muted = !video.muted;
-      mute.textContent = video.muted ? "🔇" : "🔊";
-    });
-
-    fullscreen.addEventListener("click", async () => {
-      try {
-        if (!document.fullscreenElement) {
-          await player.requestFullscreen();
-        } else {
-          await document.exitFullscreen();
-        }
-      } catch (error) {
-        if (video.webkitEnterFullscreen) {
-          video.webkitEnterFullscreen();
-        }
-      }
-    });
-
-    player.querySelector(".cf-close")
-      .addEventListener("click", closePlayer);
-
-    overlay.addEventListener("click", event => {
-      if (event.target === overlay) {
-        closePlayer();
-      }
-    });
-
-    video.play().catch(() => {
-      updatePlayButton();
-    });
-  }
-
-  function closePlayer() {
-    if (activeVideo) {
-      activeVideo.pause();
-      activeVideo.removeAttribute("src");
-      activeVideo.load();
-    }
-
-    if (activeOverlay) {
-      activeOverlay.remove();
-    }
-
-    activeVideo = null;
-    activeOverlay = null;
-  }
-
-  // KEYBOARD SHORTCUTS
-
-  document.addEventListener("keydown", event => {
-    if (!activeVideo) return;
-
-    if (event.key === "Escape") {
-      closePlayer();
-    }
-
-    if (
-      event.target.tagName === "INPUT" ||
-      event.target.tagName === "TEXTAREA"
-    ) return;
-
-    if (event.code === "Space") {
-      event.preventDefault();
-
-      if (activeVideo.paused) {
-        activeVideo.play().catch(() => {});
-      } else {
-        activeVideo.pause();
-      }
-    }
-
-    if (event.key === "ArrowRight") {
-      activeVideo.currentTime += 10;
-    }
-
-    if (event.key === "ArrowLeft") {
-      activeVideo.currentTime = Math.max(
-        0,
-        activeVideo.currentTime - 10
-      );
-    }
-  });
-
-  load();
-</script>
-
-</body>
-</html>
+  <input id="
