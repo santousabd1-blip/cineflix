@@ -100,6 +100,36 @@
 
 <div class="panel">
 <h2>Manage Movies</h2>
+  
+<div id="editPanel" class="panel" hidden>
+  <h2>Edit Movie</h2>
+
+  <form id="editForm">
+    <input type="hidden" name="id">
+
+    <label>Movie title
+      <input name="title" required maxlength="100">
+    </label>
+
+    <label>Genre
+      <input name="genre" maxlength="40">
+    </label>
+
+    <label>Description
+      <textarea name="description" rows="3" maxlength="1000"></textarea>
+    </label>
+
+    <label>Change Poster (optional)
+      <input name="poster" type="file"
+        accept="image/jpeg,image/png,image/webp">
+    </label>
+
+    <button class="btn" type="submit">Save Changes</button>
+    <button class="subtle" type="button"
+      id="cancelEdit">Cancel</button>
+  </form>
+</div>
+
 <div id="adminMovies">Loading movies...</div>
 </div>
 
