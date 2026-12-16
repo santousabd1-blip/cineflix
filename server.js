@@ -372,6 +372,82 @@ app.post(
   }
 );
 
+
+// Edit movie details and poster
+app.put(
+  '/api/movies/:id',
+  requireAdmin,
+  upload.fields([
+    { name: 'poster', maxCount: 1 }
+  ]),
+  async (req, res) => {
+    const poster = req.files?.poster?.[0];
+
+    try {
+      const movies = await getMovies();
+      const index = movies.findIndex(
+        m => m.id === req.params.id
+      );
+
+      if (index === -1) {
+        return res.status(404).json({
+          error: 'Movie not found.'
+        });
+      }
+
+      const movie = movies[index];
+
+      const title = String(req.body.title || '').trim();
+
+      if (!title || title.length > 100) {
+        return res.status(400).json({
+          error: 'Please enter a valid movie title.'
+        });
+      }
+
+      movie.title = title;
+      movie.genre = String(req.body.genre || '').slice(0, 40);
+      movie.description = String(req.body.description || '').slice(0, 1000);
+
+      let oldPoster = null;
+
+      if (poster) {
+        const newPosterUrl = await uploadToStorage(poster, 'posters');
+        oldPoster = movie.posterUrl;
+        movie.posterUrl = newPosterUrl;
+      }
+
+      movie.updatedAt = new Date().toISOString();
+
+      await saveMovies(movies);
+
+      if (oldPoster) {
+        const match = oldPoster.match(
+          /^\/media\/posters\/([a-zA-Z0-9-]+\.[a-zA-Z0-9]+)$/
+        );
+
+        if (match) {
+          await s3.send(new DeleteObjectCommand({
+            Bucket: BUCKET,
+            Key: `media/posters/${match[1]}`
+          })).catch(console.error);
+        }
+      }
+
+      res.json({ success: true, movie });
+
+    } catch (error) {
+      console.error('Edit movie error:', error);
+      res.status(500).json({
+        error: 'Could not update movie.'
+      });
+    } finally {
+      cleanFile(poster);
+    }
+  }
+);
+
+
 // Delete movie
 app.delete('/api/movies/:id', requireAdmin, async (req, res) => {
   try {
