@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,18 +9,30 @@
 <link rel="stylesheet" href="/style.css">
 
 <style>
-.admin { max-width: 850px; margin: 40px auto; padding: 20px; }
-.panel { background: #181820; padding: 22px; border-radius: 14px; margin: 20px 0; }
+.admin { max-width:850px; margin:40px auto; padding:20px; }
+.panel { background:#181820; padding:22px; border-radius:14px; margin:20px 0; }
 .panel label { display:block; margin:15px 0; }
 .panel input, .panel textarea {
   display:block; width:100%; box-sizing:border-box;
   margin-top:8px; padding:12px; border-radius:8px;
   border:1px solid #444; background:#101016; color:white;
 }
-.status { margin-top:15px; color:#fff; }
-.movie-row { display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid #444; gap:12px; }
+.status { margin-top:15px; color:white; }
+.movie-row {
+  display:flex; justify-content:space-between;
+  align-items:center; padding:12px 0;
+  border-bottom:1px solid #444; gap:12px;
+}
 .movie-row small { display:block; color:#aaa; }
-.danger { background:#a32232; color:white; padding:9px 14px; border:0; border-radius:7px; }
+.movie-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.danger {
+  background:#a32232; color:white; padding:9px 14px;
+  border:0; border-radius:7px; cursor:pointer;
+}
+.edit-btn {
+  background:#315dba; color:white; padding:9px 14px;
+  border:0; border-radius:7px; cursor:pointer;
+}
 [hidden] { display:none !important; }
 </style>
 </head>
@@ -84,11 +97,13 @@
 </label>
 
 <label>Video file (MP4 / WebM)
-<input name="video" type="file" accept="video/mp4,video/webm,video/quicktime" required>
+<input name="video" type="file"
+accept="video/mp4,video/webm,video/quicktime" required>
 </label>
 
 <label>Poster image (optional)
-<input name="poster" type="file" accept="image/jpeg,image/png,image/webp">
+<input name="poster" type="file"
+accept="image/jpeg,image/png,image/webp">
 </label>
 
 <p class="muted">Upload only content you own or are licensed to stream.</p>
@@ -100,34 +115,36 @@
 
 <div class="panel">
 <h2>Manage Movies</h2>
-  
+
 <div id="editPanel" class="panel" hidden>
-  <h2>Edit Movie</h2>
+<h2>Edit Movie</h2>
 
-  <form id="editForm">
-    <input type="hidden" name="id">
+<form id="editForm">
+<input type="hidden" name="id">
 
-    <label>Movie title
-      <input name="title" required maxlength="100">
-    </label>
+<label>Movie title
+<input name="title" required maxlength="100">
+</label>
 
-    <label>Genre
-      <input name="genre" maxlength="40">
-    </label>
+<label>Genre
+<input name="genre" maxlength="40">
+</label>
 
-    <label>Description
-      <textarea name="description" rows="3" maxlength="1000"></textarea>
-    </label>
+<label>Description
+<textarea name="description" rows="3" maxlength="1000"></textarea>
+</label>
 
-    <label>Change Poster (optional)
-      <input name="poster" type="file"
-        accept="image/jpeg,image/png,image/webp">
-    </label>
+<p class="muted">Current poster will remain unless you select a new one.</p>
 
-    <button class="btn" type="submit">Save Changes</button>
-    <button class="subtle" type="button"
-      id="cancelEdit">Cancel</button>
-  </form>
+<label>Change Poster (optional)
+<input name="poster" type="file"
+accept="image/jpeg,image/png,image/webp">
+</label>
+
+<button class="btn" id="saveEditButton" type="submit">Save Changes</button>
+<button class="subtle" type="button" id="cancelEdit">Cancel</button>
+<p id="editStatus" class="status"></p>
+</form>
 </div>
 
 <div id="adminMovies">Loading movies...</div>
@@ -141,6 +158,8 @@
 
 <script>
 const $ = id => document.getElementById(id);
+
+let currentMovies = [];
 
 async function api(url, options = {}) {
   const headers = { ...(options.headers || {}) };
@@ -183,7 +202,7 @@ async function refresh() {
       show('setup');
     } else if (status.loggedIn) {
       show('dashboard');
-      listMovies();
+      await listMovies();
     } else {
       show('login');
     }
@@ -211,7 +230,7 @@ $('setupForm').addEventListener('submit', async event => {
     });
 
     $('setupForm').reset();
-    message('Account created. Checking session...');
+    message('Account created.');
     await refresh();
 
   } catch (error) {
@@ -237,11 +256,10 @@ $('loginForm').addEventListener('submit', async event => {
       })
     });
 
-    // Verify session before opening dashboard
     const status = await api('/api/status');
 
     if (!status.loggedIn) {
-      throw new Error('Login session was not saved. Please try again.');
+      throw new Error('Login session was not saved.');
     }
 
     $('loginPass').value = '';
@@ -261,6 +279,7 @@ $('loginForm').addEventListener('submit', async event => {
 $('logout').addEventListener('click', async () => {
   try {
     await api('/api/logout', { method: 'POST' });
+    $('editPanel').hidden = true;
     show('login');
     message('You have logged out.');
   } catch (error) {
@@ -295,41 +314,141 @@ $('uploadForm').addEventListener('submit', async event => {
   }
 });
 
+// Open edit form
+function openEdit(id) {
+  const movie = currentMovies.find(m => String(m.id) === String(id));
+
+  if (!movie) {
+    message('Movie not found.');
+    return;
+  }
+
+  const form = $('editForm');
+  form.reset();
+
+  form.elements.id.value = movie.id;
+  form.elements.title.value = movie.title || '';
+  form.elements.genre.value = movie.genre || '';
+  form.elements.description.value = movie.description || '';
+
+  $('editStatus').textContent = '';
+  $('editPanel').hidden = false;
+
+  $('editPanel').scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  });
+}
+
+// Cancel edit
+$('cancelEdit').addEventListener('click', () => {
+  $('editForm').reset();
+  $('editPanel').hidden = true;
+  $('editStatus').textContent = '';
+});
+
+// Save edited movie
+$('editForm').addEventListener('submit', async event => {
+  event.preventDefault();
+
+  const form = event.target;
+  const id = form.elements.id.value;
+  const button = $('saveEditButton');
+
+  button.disabled = true;
+  button.textContent = 'Saving...';
+  $('editStatus').textContent = 'Updating movie...';
+
+  try {
+    const formData = new FormData();
+
+    formData.append('title', form.elements.title.value);
+    formData.append('genre', form.elements.genre.value);
+    formData.append('description', form.elements.description.value);
+
+    const poster = form.elements.poster.files[0];
+
+    if (poster) {
+      formData.append('poster', poster);
+    }
+
+    await api('/api/movies/' + encodeURIComponent(id), {
+      method: 'PUT',
+      body: formData
+    });
+
+    $('editPanel').hidden = true;
+    form.reset();
+
+    message('Movie updated successfully!');
+    await listMovies();
+
+  } catch (error) {
+    $('editStatus').textContent = error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Save Changes';
+  }
+});
+
 // Movie list
 async function listMovies() {
   try {
     const movies = await api('/api/movies');
 
-    if (!Array.isArray(movies) || movies.length === 0) {
+    currentMovies = Array.isArray(movies) ? movies : [];
+
+    if (currentMovies.length === 0) {
       $('adminMovies').innerHTML =
         '<p class="muted">No movies uploaded yet.</p>';
       return;
     }
 
-    $('adminMovies').innerHTML = movies.map(movie => `
+    $('adminMovies').innerHTML = currentMovies.map(movie => `
       <div class="movie-row">
         <div>
           <b>${esc(movie.title)}</b>
           <small>${esc(movie.genre)}</small>
         </div>
-        <button class="danger" data-id="${esc(movie.id)}">Delete</button>
+
+        <div class="movie-actions">
+          <button class="edit-btn"
+            data-edit="${esc(movie.id)}"
+            type="button">Edit</button>
+
+          <button class="danger"
+            data-delete="${esc(movie.id)}"
+            type="button">Delete</button>
+        </div>
       </div>
     `).join('');
 
-    $('adminMovies').querySelectorAll('.danger').forEach(button => {
+    $('adminMovies').querySelectorAll('[data-edit]').forEach(button => {
+      button.addEventListener('click', () => {
+        openEdit(button.dataset.edit);
+      });
+    });
+
+    $('adminMovies').querySelectorAll('[data-delete]').forEach(button => {
       button.addEventListener('click', async () => {
-        if (!confirm('Delete this movie?')) return;
+        const id = button.dataset.delete;
+
+        if (!confirm('Delete this movie permanently?')) return;
+
+        button.disabled = true;
 
         try {
-          await api('/api/movies/' + encodeURIComponent(button.dataset.id), {
+          await api('/api/movies/' + encodeURIComponent(id), {
             method: 'DELETE'
           });
 
+          $('editPanel').hidden = true;
           await listMovies();
           message('Movie deleted.');
 
         } catch (error) {
           message(error.message);
+          button.disabled = false;
         }
       });
     });
@@ -356,3 +475,4 @@ refresh();
 
 </body>
 </html>
+```
