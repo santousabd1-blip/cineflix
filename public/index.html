@@ -35,7 +35,6 @@ header{
 }
 .search:focus{border-color:var(--red)}
 
-/* Search suggestions */
 .search-results{
  position:absolute;top:calc(100% - 2px);
  left:5%;right:5%;
@@ -109,13 +108,26 @@ header{
  background:var(--red);border-color:var(--red)
 }
 
+/* Horizontal movie slider */
 .movie-grid{
- display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));
- gap:17px
+ display:flex;
+ gap:15px;
+ overflow-x:auto;
+ overflow-y:hidden;
+ scroll-behavior:smooth;
+ scroll-snap-type:x mandatory;
+ padding:8px 3px 18px;
+ scrollbar-width:none;
+ -webkit-overflow-scrolling:touch;
 }
+.movie-grid::-webkit-scrollbar{display:none}
+
 .movie-card{
+ flex:0 0 175px;
+ min-width:0;
  background:#171717;border-radius:6px;overflow:hidden;
- transition:transform .25s,box-shadow .25s
+ scroll-snap-align:start;
+ transition:transform .25s,box-shadow .25s;
 }
 .movie-card:hover{
  transform:scale(1.04);box-shadow:0 8px 25px #000b;z-index:2
@@ -130,11 +142,29 @@ header{
  overflow:hidden;text-overflow:ellipsis;margin-bottom:7px
 }
 .movie-info p{font-size:12px;color:#aaa}
+
 .empty{
- grid-column:1/-1;text-align:center;
- padding:45px 10px;color:#aaa
+ flex:0 0 100%;
+ text-align:center;padding:45px 10px;color:#aaa
 }
-.search-count{font-size:12px;color:#aaa;margin-top:-8px;margin-bottom:16px}
+.search-count{font-size:12px;color:#aaa;margin-top:-8px;margin-bottom:10px}
+
+.slider-controls{
+ display:flex;
+ justify-content:flex-end;
+ gap:8px;
+ margin-top:-42px;
+ margin-bottom:12px;
+}
+.slider-controls button{
+ width:36px;height:32px;
+ border:1px solid #444;
+ border-radius:5px;
+ background:#222;color:white;
+ font-size:23px;line-height:1;
+ cursor:pointer;
+}
+.slider-controls button:hover{background:var(--red);border-color:var(--red)}
 
 footer{
  border-top:1px solid #222;text-align:center;
@@ -159,8 +189,10 @@ footer{
  .hero{min-height:340px;padding:38px 5%}
  .hero p{font-size:14px}
  .section{padding:20px 4%}
- .movie-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .movie-grid{gap:12px}
+ .movie-card{flex:0 0 145px}
  .movie-info{padding:9px}
+ .slider-controls{margin-top:-40px}
 }
 </style>
 </head>
@@ -177,13 +209,8 @@ footer{
 </header>
 
 <div class="search-wrap">
- <input
-  id="search"
-  class="search"
-  type="search"
-  autocomplete="off"
-  placeholder="Search movies, actors, language..."
- >
+ <input id="search" class="search" type="search"
+  autocomplete="off" placeholder="Search movies, actors, language...">
  <div id="search-results" class="search-results"></div>
 </div>
 
@@ -209,6 +236,12 @@ footer{
 <section class="section" id="movies">
  <h2 id="movie-heading">Popular on CineFlix</h2>
  <div class="search-count" id="search-count"></div>
+
+ <div class="slider-controls" id="slider-controls">
+  <button type="button" id="slide-left" aria-label="Previous movies">‹</button>
+  <button type="button" id="slide-right" aria-label="Next movies">›</button>
+ </div>
+
  <div class="movie-grid" id="movie-grid">
   <div class="empty">Loading movies...</div>
  </div>
@@ -241,14 +274,9 @@ function normalize(value){
 
 function movieSearchText(movie){
  return normalize([
-  movie.title,
-  movie.description,
-  movie.category,
-  movie.genre,
-  movie.language,
-  movie.year,
-  movie.cast,
-  movie.director
+  movie.title,movie.description,movie.category,
+  movie.genre,movie.language,movie.year,
+  movie.cast,movie.director
  ].join(' '));
 }
 
@@ -292,7 +320,6 @@ function updateHero(){
  }
 }
 
-/* Main movie grid */
 function renderMovies(){
  const query=normalize(search.value);
  const words=query.split(' ').filter(Boolean);
@@ -349,7 +376,18 @@ function renderMovies(){
   card.append(poster,info);
   grid.appendChild(card);
  });
+
+ grid.scrollLeft=0;
 }
+
+/* Horizontal slider controls */
+document.getElementById('slide-left').addEventListener('click',()=>{
+ grid.scrollBy({left:-grid.clientWidth*0.8,behavior:'smooth'});
+});
+
+document.getElementById('slide-right').addEventListener('click',()=>{
+ grid.scrollBy({left:grid.clientWidth*0.8,behavior:'smooth'});
+});
 
 /* Small live search dropdown */
 function renderSearchSuggestions(){
@@ -414,7 +452,6 @@ function renderSearchSuggestions(){
  searchResults.classList.add('show');
 }
 
-/* Update both search dropdown and main grid */
 search.addEventListener('input',()=>{
  renderMovies();
  renderSearchSuggestions();
@@ -435,7 +472,6 @@ document.addEventListener('click',event=>{
  }
 });
 
-/* Load movies from existing backend */
 async function loadMovies(){
  try{
   const response=await fetch('/api/movies');
@@ -456,7 +492,6 @@ async function loadMovies(){
  }
 }
 
-/* Load categories from existing backend */
 async function loadCategories(){
  try{
   const response=await fetch('/api/categories');
