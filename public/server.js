@@ -25,14 +25,18 @@ const TEMP = '/tmp/cineflix-uploads';
 
 fs.mkdirSync(TEMP, { recursive: true });
 
-if (
-  !process.env.AWS_ACCESS_KEY_ID ||
-  !process.env.AWS_SECRET_ACCESS_KEY ||
-  !process.env.AWS_ENDPOINT_URL_S3 ||
-  !process.env.S3_BUCKET ||
-  !process.env.SESSION_SECRET
-) {
-  throw new Error('Required environment variables are missing.');
+const requiredEnv = [
+  'AWS_ACCESS_KEY_ID',
+  'AWS_SECRET_ACCESS_KEY',
+  'AWS_ENDPOINT_URL_S3',
+  'S3_BUCKET',
+  'SESSION_SECRET'
+];
+
+for (const key of requiredEnv) {
+  if (!process.env[key]) {
+    throw new Error('Missing environment variable: ' + key);
+  }
 }
 
 const s3 = new S3Client({
@@ -49,7 +53,8 @@ const BUCKET = process.env.S3_BUCKET;
 const KEYS = {
   site: 'cineflix/site.json',
   admin: 'cineflix/admin.json',
-  categories: 'cineflix/categories.json'
+  categories: 'cineflix/categories.json',
+  visitors: 'cineflix/visitors.json'
 };
 
 const DEFAULT_CATEGORIES = [
@@ -89,7 +94,9 @@ const loginLimiter = rateLimit({
   limit: 10,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  message: { error: 'Too many login attempts. Try again later.' }
+  message: {
+    error: 'Too many login attempts. Try again later.'
+  }
 });
 
 function isMissing(error) {
@@ -107,8 +114,9 @@ async function getJson(key, fallback) {
       Key: key
     }));
 
-    const text = await result.Body.transformToString();
-    return JSON.parse(text);
+    return JSON.parse(
+      await result.Body.transformToString()
+    );
   } catch (error) {
     if (isMissing(error)) return fallback;
     throw error;
@@ -137,7 +145,15 @@ async function getAdmin() {
   return getJson(KEYS.admin, null);
 }
 
-// Category management
+async function getVisitors() {
+  const data = await getJson(KEYS.visitors, []);
+  return Array.isArray(data) ? data : [];
+}
+
+async function saveVisitors(visitors) {
+  await putJson(KEYS.visitors, visitors);
+}
+
 async function getCategories() {
   const saved = await getJson(KEYS.categories, []);
   const categories = [...DEFAULT_CATEGORIES];
@@ -184,10 +200,8 @@ function categorySlug(value) {
     .replace(/^-+|-+$/g, '')
     .slice(0, 30);
 
-  // Bengali or other non-Latin names get a stable folder name.
   if (!slug) {
-    const hash = crypto
-      .createHash('sha256')
+    const hash = crypto.createHash('sha256')
       .update(name)
       .digest('hex')
       .slice(0, 10);
@@ -201,22 +215,35 @@ function categorySlug(value) {
 function requireAdmin(req, res, next) {
   if (!req.session || !req.session.isAdmin) {
     return res.status(401).json({
-      error: 'Please log in first.'
+      error: 'Admin login required.'
     });
   }
 
   next();
 }
 
+function requireViewer(req, res, next) {
+  if (
+    req.session?.isAdmin ||
+    req.session?.visitorId
+  ) {
+    return next();
+  }
+
+  return res.status(401).json({
+    error: 'Please log in to watch videos.'
+  });
+}
+
 function cleanFile(file) {
-  if (file && file.path) {
+  if (file?.path) {
     fs.promises.unlink(file.path).catch(() => {});
   }
 }
 
 function makeFilename(file) {
-  const ext = path.extname(file.originalname).toLowerCase();
-  return crypto.randomUUID() + ext;
+  return crypto.randomUUID() +
+    path.extname(file.originalname).toLowerCase();
 }
 
 async function uploadToStorage(file, folder, category = 'Other') {
@@ -224,7 +251,6 @@ async function uploadToStorage(file, folder, category = 'Other') {
 
   const filename = makeFilename(file);
   const slug = categorySlug(category);
-
   const key = `media/${folder}/${slug}/${filename}`;
 
   await s3.send(new PutObjectCommand({
@@ -247,13 +273,9 @@ function getStorageKeyFromUrl(url) {
 
   if (!match) return null;
 
-  const folder = match[1];
-  const category = match[2];
-  const filename = match[3];
-
-  return category
-    ? `media/${folder}/${category}/${filename}`
-    : `media/${folder}/${filename}`;
+  return match[2]
+    ? `media/${match[1]}/${match[2]}/${match[3]}`
+    : `media/${match[1]}/${match[3]}`;
 }
 
 const storage = multer.diskStorage({
@@ -288,77 +310,23 @@ const upload = multer({
   }
 });
 
-// Health check
+// Health
 app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
-// Get categories
-app.get('/api/categories', async (req, res) => {
-  try {
-    res.set('Cache-Control', 'no-store');
-    res.json(await getCategories());
-  } catch (error) {
-    console.error('Categories error:', error);
-    res.status(500).json({
-      error: 'Could not load categories.'
-    });
-  }
-});
-
-// Create a new category / folder
-app.post('/api/categories', requireAdmin, async (req, res) => {
-  try {
-    const name = String(req.body.name || '').trim();
-
-    if (!name || name.length > 40) {
-      return res.status(400).json({
-        error: 'Category name must be 1 to 40 characters.'
-      });
-    }
-
-    if (!/^[\p{L}\p{N} _-]+$/u.test(name)) {
-      return res.status(400).json({
-        error: 'Use letters, numbers, spaces, hyphens or underscores only.'
-      });
-    }
-
-    const categories = await getCategories();
-
-    const existing = categories.find(
-      item => item.toLowerCase() === name.toLowerCase()
-    );
-
-    if (existing) {
-      return res.status(409).json({
-        error: 'This category already exists.'
-      });
-    }
-
-    categories.push(name);
-    await saveCategories(categories);
-
-    res.json({
-      success: true,
-      category: name,
-      categories
-    });
-  } catch (error) {
-    console.error('Create category error:', error);
-    res.status(500).json({
-      error: 'Could not create category.'
-    });
-  }
-});
-
-// Admin status
+// Current login status
 app.get('/api/status', async (req, res) => {
   try {
     const admin = await getAdmin();
 
+    res.set('Cache-Control', 'no-store');
+
     res.json({
       setupComplete: !!admin,
-      loggedIn: !!req.session.isAdmin
+      loggedIn: !!req.session?.isAdmin,
+      visitorLoggedIn: !!req.session?.visitorId,
+      visitorUsername: req.session?.visitorUsername || null
     });
   } catch (error) {
     console.error('Status error:', error);
@@ -368,7 +336,18 @@ app.get('/api/status', async (req, res) => {
   }
 });
 
-// First-time admin setup
+// Visitor login status
+app.get('/api/visitor/status', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+
+  res.json({
+    loggedIn: !!req.session?.visitorId,
+    username: req.session?.visitorUsername || null,
+    isAdmin: !!req.session?.isAdmin
+  });
+});
+
+// Admin first-time setup
 app.post('/api/setup', async (req, res) => {
   try {
     const existing = await getAdmin();
@@ -394,17 +373,24 @@ app.post('/api/setup', async (req, res) => {
       password: hash
     });
 
-    req.session.isAdmin = true;
-
-    req.session.save(error => {
+    req.session.regenerate(error => {
       if (error) {
-        console.error(error);
         return res.status(500).json({
-          error: 'Account created, but session could not be saved.'
+          error: 'Session could not be created.'
         });
       }
 
-      res.json({ success: true });
+      req.session.isAdmin = true;
+
+      req.session.save(saveError => {
+        if (saveError) {
+          return res.status(500).json({
+            error: 'Could not save session.'
+          });
+        }
+
+        res.json({ success: true });
+      });
     });
   } catch (error) {
     console.error('Setup error:', error);
@@ -451,9 +437,208 @@ app.post('/api/login', loginLimiter, async (req, res) => {
       });
     });
   } catch (error) {
-    console.error('Login error:', error);
+    console.error('Admin login error:', error);
     res.status(500).json({
       error: 'Login failed.'
+    });
+  }
+});
+
+// Visitor login
+app.post(
+  '/api/visitor/login',
+  loginLimiter,
+  async (req, res) => {
+    try {
+      const username = String(req.body.username || '').trim();
+      const password = String(req.body.password || '');
+
+      const visitors = await getVisitors();
+
+      const visitor = visitors.find(
+        item => item.username.toLowerCase() === username.toLowerCase()
+      );
+
+      if (
+        !visitor ||
+        visitor.active === false ||
+        !(await bcrypt.compare(password, visitor.password))
+      ) {
+        return res.status(401).json({
+          error: 'Incorrect username or password, or account disabled.'
+        });
+      }
+
+      req.session.regenerate(error => {
+        if (error) {
+          return res.status(500).json({
+            error: 'Login failed.'
+          });
+        }
+
+        req.session.visitorId = visitor.id;
+        req.session.visitorUsername = visitor.username;
+
+        req.session.save(saveError => {
+          if (saveError) {
+            return res.status(500).json({
+              error: 'Could not save login session.'
+            });
+          }
+
+          res.json({
+            success: true,
+            username: visitor.username
+          });
+        });
+      });
+    } catch (error) {
+      console.error('Visitor login error:', error);
+      res.status(500).json({
+        error: 'Visitor login failed.'
+      });
+    }
+  }
+);
+
+// Admin: list visitor accounts
+app.get('/api/admin/visitors', requireAdmin, async (req, res) => {
+  try {
+    const visitors = await getVisitors();
+
+    res.set('Cache-Control', 'no-store');
+
+    res.json(visitors.map(visitor => ({
+      id: visitor.id,
+      username: visitor.username,
+      active: visitor.active !== false,
+      createdAt: visitor.createdAt
+    })));
+  } catch (error) {
+    console.error('Visitor list error:', error);
+    res.status(500).json({
+      error: 'Could not load visitor accounts.'
+    });
+  }
+});
+
+// Admin: create visitor account
+app.post('/api/admin/visitors', requireAdmin, async (req, res) => {
+  try {
+    const username = String(req.body.username || '').trim();
+    const password = String(req.body.password || '');
+
+    if (!/^[a-zA-Z0-9_-]{3,30}$/.test(username)) {
+      return res.status(400).json({
+        error: 'Username must be 3-30 letters, numbers, _ or -.'
+      });
+    }
+
+    if (password.length < 8 || password.length > 100) {
+      return res.status(400).json({
+        error: 'Password must be 8-100 characters.'
+      });
+    }
+
+    const visitors = await getVisitors();
+
+    if (visitors.some(
+      item => item.username.toLowerCase() === username.toLowerCase()
+    )) {
+      return res.status(409).json({
+        error: 'This username already exists.'
+      });
+    }
+
+    const visitor = {
+      id: crypto.randomUUID(),
+      username,
+      password: await bcrypt.hash(password, 12),
+      active: true,
+      createdAt: new Date().toISOString()
+    };
+
+    visitors.push(visitor);
+    await saveVisitors(visitors);
+
+    res.json({
+      success: true,
+      visitor: {
+        id: visitor.id,
+        username: visitor.username,
+        active: visitor.active,
+        createdAt: visitor.createdAt
+      }
+    });
+  } catch (error) {
+    console.error('Create visitor error:', error);
+    res.status(500).json({
+      error: 'Could not create visitor account.'
+    });
+  }
+});
+
+// Admin: enable or disable visitor account
+app.put('/api/admin/visitors/:id', requireAdmin, async (req, res) => {
+  try {
+    const visitors = await getVisitors();
+
+    const visitor = visitors.find(
+      item => item.id === req.params.id
+    );
+
+    if (!visitor) {
+      return res.status(404).json({
+        error: 'Visitor not found.'
+      });
+    }
+
+    if (typeof req.body.active !== 'boolean') {
+      return res.status(400).json({
+        error: 'Invalid account status.'
+      });
+    }
+
+    visitor.active = req.body.active;
+
+    await saveVisitors(visitors);
+
+    // Invalidate an active session when the account is disabled.
+    if (!visitor.active) {
+      // The session is checked again on every video request.
+    }
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Update visitor error:', error);
+    res.status(500).json({
+      error: 'Could not update visitor account.'
+    });
+  }
+});
+
+// Admin: delete visitor account
+app.delete('/api/admin/visitors/:id', requireAdmin, async (req, res) => {
+  try {
+    const visitors = await getVisitors();
+
+    const updated = visitors.filter(
+      item => item.id !== req.params.id
+    );
+
+    if (updated.length === visitors.length) {
+      return res.status(404).json({
+        error: 'Visitor not found.'
+      });
+    }
+
+    await saveVisitors(updated);
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Delete visitor error:', error);
+    res.status(500).json({
+      error: 'Could not delete visitor account.'
     });
   }
 });
@@ -472,19 +657,211 @@ app.post('/api/logout', (req, res) => {
   });
 });
 
-// Public movie list
+// Visitor logout
+app.post('/api/visitor/logout', (req, res) => {
+  req.session.destroy(error => {
+    if (error) {
+      return res.status(500).json({
+        error: 'Logout failed.'
+      });
+    }
+
+    res.clearCookie('cineflix.sid');
+    res.json({ success: true });
+  });
+});
+
+// Categories
+app.get('/api/categories', async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json(await getCategories());
+  } catch (error) {
+    console.error('Categories error:', error);
+    res.status(500).json({
+      error: 'Could not load categories.'
+    });
+  }
+});
+
+app.post('/api/categories', requireAdmin, async (req, res) => {
+  try {
+    const name = String(req.body.name || '').trim();
+
+    if (
+      !name ||
+      name.length > 40 ||
+      !/^[\p{L}\p{N} _-]+$/u.test(name)
+    ) {
+      return res.status(400).json({
+        error: 'Invalid category name.'
+      });
+    }
+
+    const categories = await getCategories();
+
+    if (categories.some(
+      item => item.toLowerCase() === name.toLowerCase()
+    )) {
+      return res.status(409).json({
+        error: 'This category already exists.'
+      });
+    }
+
+    categories.push(name);
+    await saveCategories(categories);
+
+    res.json({
+      success: true,
+      category: name,
+      categories
+    });
+  } catch (error) {
+    console.error('Create category error:', error);
+    res.status(500).json({
+      error: 'Could not create category.'
+    });
+  }
+});
+
+// Rename category and update movie metadata.
+app.put('/api/categories', requireAdmin, async (req, res) => {
+  try {
+    const oldName = String(req.body.oldName || '').trim();
+    const newName = String(req.body.newName || '').trim();
+
+    if (
+      !oldName ||
+      !newName ||
+      newName.length > 40 ||
+      !/^[\p{L}\p{N} _-]+$/u.test(newName)
+    ) {
+      return res.status(400).json({
+        error: 'Invalid category name.'
+      });
+    }
+
+    const categories = await getCategories();
+
+    if (!categories.some(
+      item => item.toLowerCase() === oldName.toLowerCase()
+    )) {
+      return res.status(404).json({
+        error: 'Category not found.'
+      });
+    }
+
+    if (categories.some(
+      item => item.toLowerCase() === newName.toLowerCase()
+    )) {
+      return res.status(409).json({
+        error: 'That category already exists.'
+      });
+    }
+
+    if (oldName.toLowerCase() === 'other') {
+      return res.status(400).json({
+        error: 'The Other category cannot be renamed.'
+      });
+    }
+
+    const updatedCategories = categories.map(item =>
+      item.toLowerCase() === oldName.toLowerCase()
+        ? newName
+        : item
+    );
+
+    const movies = await getMovies();
+
+    for (const movie of movies) {
+      if (
+        String(movie.category || movie.genre || '').toLowerCase() ===
+        oldName.toLowerCase()
+      ) {
+        movie.category = newName;
+        movie.genre = newName;
+      }
+    }
+
+    await saveCategories(updatedCategories);
+    await saveMovies(movies);
+
+    res.json({
+      success: true,
+      categories: updatedCategories
+    });
+  } catch (error) {
+    console.error('Rename category error:', error);
+    res.status(500).json({
+      error: 'Could not rename category.'
+    });
+  }
+});
+
+// Delete category only if no movies use it.
+app.delete('/api/categories', requireAdmin, async (req, res) => {
+  try {
+    const name = String(req.body.name || '').trim();
+
+    if (!name || name.toLowerCase() === 'other') {
+      return res.status(400).json({
+        error: 'This category cannot be deleted.'
+      });
+    }
+
+    const categories = await getCategories();
+
+    if (!categories.some(
+      item => item.toLowerCase() === name.toLowerCase()
+    )) {
+      return res.status(404).json({
+        error: 'Category not found.'
+      });
+    }
+
+    const movies = await getMovies();
+
+    const used = movies.some(
+      movie => String(
+        movie.category || movie.genre || ''
+      ).toLowerCase() === name.toLowerCase()
+    );
+
+    if (used) {
+      return res.status(400).json({
+        error: 'This category contains movies. Move or delete those movies first.'
+      });
+    }
+
+    const updated = categories.filter(
+      item => item.toLowerCase() !== name.toLowerCase()
+    );
+
+    await saveCategories(updated);
+
+    res.json({
+      success: true,
+      categories: updated
+    });
+  } catch (error) {
+    console.error('Delete category error:', error);
+    res.status(500).json({
+      error: 'Could not delete category.'
+    });
+  }
+});
+
+// Public movie list. Video URLs are only usable with a valid session.
 app.get('/api/movies', async (req, res) => {
   try {
     res.set('Cache-Control', 'no-store');
 
     const movies = await getMovies();
 
-    const compatibleMovies = movies.map(movie => ({
+    res.json(movies.map(movie => ({
       ...movie,
       category: movie.category || movie.genre || 'Other'
-    }));
-
-    res.json(compatibleMovies);
+    })));
   } catch (error) {
     console.error('Movie list error:', error);
     res.status(500).json({
@@ -543,7 +920,9 @@ app.post(
         title,
         category,
         genre: category,
-        description: String(req.body.description || '').slice(0, 1000),
+        description: String(
+          req.body.description || ''
+        ).slice(0, 1000),
         videoUrl,
         posterUrl,
         createdAt: new Date().toISOString()
@@ -568,13 +947,11 @@ app.post(
   }
 );
 
-// Edit movie details, category and optional poster
+// Edit movie
 app.put(
   '/api/movies/:id',
   requireAdmin,
-  upload.fields([
-    { name: 'poster', maxCount: 1 }
-  ]),
+  upload.fields([{ name: 'poster', maxCount: 1 }]),
   async (req, res) => {
     const poster = req.files?.poster?.[0];
 
@@ -669,11 +1046,9 @@ app.delete('/api/movies/:id', requireAdmin, async (req, res) => {
       });
     }
 
-    const updated = movies.filter(
-      item => item.id !== req.params.id
+    await saveMovies(
+      movies.filter(item => item.id !== req.params.id)
     );
-
-    await saveMovies(updated);
 
     for (const url of [movie.videoUrl, movie.posterUrl]) {
       const key = getStorageKeyFromUrl(url);
@@ -690,15 +1065,15 @@ app.delete('/api/movies/:id', requireAdmin, async (req, res) => {
 
     res.json({ success: true });
   } catch (error) {
-    console.error('Delete error:', error);
+    console.error('Delete movie error:', error);
     res.status(500).json({
       error: 'Could not delete movie.'
     });
   }
 });
 
-// Stream private Tigris media.
-// Supports old URLs, category folders and HTTP Range requests.
+// Private video stream, public poster stream.
+// Range requests are supported for video playback.
 app.get('/media/:type/*', async (req, res) => {
   try {
     const type = req.params.type;
@@ -706,6 +1081,25 @@ app.get('/media/:type/*', async (req, res) => {
 
     if (!['videos', 'posters'].includes(type)) {
       return res.sendStatus(404);
+    }
+
+    if (type === 'videos') {
+      if (!req.session?.isAdmin && !req.session?.visitorId) {
+        return res.status(401).send('Please log in to watch videos.');
+      }
+
+      if (req.session?.visitorId) {
+        const visitors = await getVisitors();
+
+        const visitor = visitors.find(
+          item => item.id === req.session.visitorId
+        );
+
+        if (!visitor || visitor.active === false) {
+          req.session.destroy(() => {});
+          return res.status(401).send('Visitor account is disabled.');
+        }
+      }
     }
 
     let category = null;
@@ -748,7 +1142,11 @@ app.get('/media/:type/*', async (req, res) => {
     }
 
     res.set('Accept-Ranges', 'bytes');
-    res.set('Cache-Control', 'public, max-age=86400');
+
+    res.set(
+      'Cache-Control',
+      type === 'videos' ? 'private, no-store' : 'public, max-age=86400'
+    );
 
     if (result.ContentLength !== undefined) {
       res.set('Content-Length', String(result.ContentLength));
