@@ -1,3 +1,4 @@
+
 const express = require('express');
 const session = require('express-session');
 const helmet = require('helmet');
@@ -47,10 +48,11 @@ const BUCKET = process.env.S3_BUCKET;
 
 const KEYS = {
   site: 'cineflix/site.json',
-  admin: 'cineflix/admin.json'
+  admin: 'cineflix/admin.json',
+  categories: 'cineflix/categories.json'
 };
 
-const CATEGORIES = [
+const DEFAULT_CATEGORIES = [
   'Bangla',
   'Hindi',
   'English',
@@ -91,9 +93,11 @@ const loginLimiter = rateLimit({
 });
 
 function isMissing(error) {
-  return error.name === 'NoSuchKey' ||
+  return !!error && (
+    error.name === 'NoSuchKey' ||
     error.name === 'NotFound' ||
-    error.$metadata?.httpStatusCode === 404;
+    error.$metadata?.httpStatusCode === 404
+  );
 }
 
 async function getJson(key, fallback) {
@@ -133,6 +137,67 @@ async function getAdmin() {
   return getJson(KEYS.admin, null);
 }
 
+// Category management
+async function getCategories() {
+  const saved = await getJson(KEYS.categories, []);
+  const categories = [...DEFAULT_CATEGORIES];
+
+  if (Array.isArray(saved)) {
+    for (const item of saved) {
+      const name = String(item || '').trim();
+
+      if (
+        name &&
+        !categories.some(
+          existing => existing.toLowerCase() === name.toLowerCase()
+        )
+      ) {
+        categories.push(name);
+      }
+    }
+  }
+
+  return categories;
+}
+
+async function saveCategories(categories) {
+  await putJson(KEYS.categories, categories);
+}
+
+async function cleanCategory(value) {
+  const name = String(value || 'Other').trim();
+  const categories = await getCategories();
+
+  return categories.find(
+    item => item.toLowerCase() === name.toLowerCase()
+  ) || 'Other';
+}
+
+function categorySlug(value) {
+  const name = String(value || 'Other').trim();
+
+  const slug = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 30);
+
+  // Bengali or other non-Latin names get a stable folder name.
+  if (!slug) {
+    const hash = crypto
+      .createHash('sha256')
+      .update(name)
+      .digest('hex')
+      .slice(0, 10);
+
+    return `category-${hash}`;
+  }
+
+  return slug;
+}
+
 function requireAdmin(req, res, next) {
   if (!req.session || !req.session.isAdmin) {
     return res.status(401).json({
@@ -154,27 +219,12 @@ function makeFilename(file) {
   return crypto.randomUUID() + ext;
 }
 
-function cleanCategory(value) {
-  const category = String(value || 'Other').trim();
-
-  return CATEGORIES.includes(category)
-    ? category
-    : 'Other';
-}
-
-function categorySlug(value) {
-  return cleanCategory(value)
-    .toLowerCase()
-    .replace(/\s+/g, '-');
-}
-
 async function uploadToStorage(file, folder, category = 'Other') {
   if (!file) return null;
 
   const filename = makeFilename(file);
   const slug = categorySlug(category);
 
-  // New uploads are stored inside category folders.
   const key = `media/${folder}/${slug}/${filename}`;
 
   await s3.send(new PutObjectCommand({
@@ -191,7 +241,6 @@ async function uploadToStorage(file, folder, category = 'Other') {
 function getStorageKeyFromUrl(url) {
   if (!url) return null;
 
-  // Supports both old URLs and new category-folder URLs.
   const match = String(url).match(
     /^\/media\/(videos|posters)\/(?:([a-z0-9-]+)\/)?([a-zA-Z0-9-]+\.[a-zA-Z0-9]+)$/
   );
@@ -244,9 +293,62 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
-// Available categories
-app.get('/api/categories', (req, res) => {
-  res.json(CATEGORIES);
+// Get categories
+app.get('/api/categories', async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json(await getCategories());
+  } catch (error) {
+    console.error('Categories error:', error);
+    res.status(500).json({
+      error: 'Could not load categories.'
+    });
+  }
+});
+
+// Create a new category / folder
+app.post('/api/categories', requireAdmin, async (req, res) => {
+  try {
+    const name = String(req.body.name || '').trim();
+
+    if (!name || name.length > 40) {
+      return res.status(400).json({
+        error: 'Category name must be 1 to 40 characters.'
+      });
+    }
+
+    if (!/^[\p{L}\p{N} _-]+$/u.test(name)) {
+      return res.status(400).json({
+        error: 'Use letters, numbers, spaces, hyphens or underscores only.'
+      });
+    }
+
+    const categories = await getCategories();
+
+    const existing = categories.find(
+      item => item.toLowerCase() === name.toLowerCase()
+    );
+
+    if (existing) {
+      return res.status(409).json({
+        error: 'This category already exists.'
+      });
+    }
+
+    categories.push(name);
+    await saveCategories(categories);
+
+    res.json({
+      success: true,
+      category: name,
+      categories
+    });
+  } catch (error) {
+    console.error('Create category error:', error);
+    res.status(500).json({
+      error: 'Could not create category.'
+    });
+  }
 });
 
 // Admin status
@@ -377,10 +479,9 @@ app.get('/api/movies', async (req, res) => {
 
     const movies = await getMovies();
 
-    // Old movies without a category remain available.
     const compatibleMovies = movies.map(movie => ({
       ...movie,
-      category: cleanCategory(movie.category || movie.genre || 'Other')
+      category: movie.category || movie.genre || 'Other'
     }));
 
     res.json(compatibleMovies);
@@ -419,7 +520,9 @@ app.post(
         });
       }
 
-      const category = cleanCategory(req.body.category || req.body.genre);
+      const category = await cleanCategory(
+        req.body.category || req.body.genre
+      );
 
       const videoUrl = await uploadToStorage(
         video,
@@ -497,7 +600,7 @@ app.put(
         });
       }
 
-      const category = cleanCategory(
+      const category = await cleanCategory(
         req.body.category || req.body.genre || movie.category
       );
 
@@ -609,10 +712,8 @@ app.get('/media/:type/*', async (req, res) => {
     let filename = null;
 
     if (parts.length === 1) {
-      // Old URL: /media/videos/filename.mp4
       filename = parts[0];
     } else if (parts.length === 2) {
-      // New URL: /media/videos/bangla/filename.mp4
       category = parts[0];
       filename = parts[1];
     } else {
@@ -689,4 +790,3 @@ app.get('/media/:type/*', async (req, res) => {
 app.listen(PORT, () => {
   console.log(`CineFlix running on port ${PORT}`);
 });
-```
