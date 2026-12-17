@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,43 +9,50 @@
 <link rel="stylesheet" href="/style.css">
 
 <style>
-.admin { max-width:850px; margin:40px auto; padding:20px; }
-.panel { background:#181820; padding:22px; border-radius:14px; margin:20px 0; }
-.panel label { display:block; margin:15px 0; }
-.panel input, .panel textarea {
-  display:block; width:100%; box-sizing:border-box;
-  margin-top:8px; padding:12px; border-radius:8px;
-  border:1px solid #444; background:#101016; color:white;
+.admin {max-width:850px;margin:30px auto;padding:16px}
+.panel {background:#181820;padding:20px;border-radius:14px;margin:18px 0}
+.panel label {display:block;margin:15px 0}
+.panel input,.panel textarea,.panel select {
+ display:block;width:100%;box-sizing:border-box;margin-top:8px;
+ padding:12px;border-radius:8px;border:1px solid #444;
+ background:#101016;color:white;font-size:15px
 }
-.status { margin-top:15px; color:white; }
+.panel select option {background:#101016;color:white}
+.status {margin-top:12px;color:white}
 .movie-row {
-  display:flex; justify-content:space-between;
-  align-items:center; padding:12px 0;
-  border-bottom:1px solid #444; gap:12px;
+ display:flex;justify-content:space-between;align-items:center;
+ padding:12px 0;border-bottom:1px solid #444;gap:12px
 }
-.movie-row small { display:block; color:#aaa; }
-.movie-actions { display:flex; gap:8px; flex-wrap:wrap; }
-.danger {
-  background:#a32232; color:white; padding:9px 14px;
-  border:0; border-radius:7px; cursor:pointer;
+.movie-row small {display:block;color:#aaa;margin-top:5px}
+.movie-actions {display:flex;gap:8px;flex-wrap:wrap}
+.danger,.edit-btn,.create-btn {
+ color:white;padding:10px 14px;border:0;border-radius:7px;cursor:pointer
 }
-.edit-btn {
-  background:#315dba; color:white; padding:9px 14px;
-  border:0; border-radius:7px; cursor:pointer;
+.danger {background:#a32232}
+.edit-btn {background:#315dba}
+.create-btn {background:#16865b}
+.category-create {
+ display:flex;gap:9px;align-items:center;flex-wrap:wrap
 }
-[hidden] { display:none !important; }
+.category-create input {flex:1;min-width:150px}
+.category-create button {white-space:nowrap}
+[hidden] {display:none!important}
+button:disabled {opacity:.5;cursor:not-allowed}
+@media(max-width:550px) {
+ .admin {padding:12px}
+ .panel {padding:15px}
+ .movie-row {align-items:flex-start;flex-direction:column}
+}
 </style>
 </head>
 
 <body>
-
 <header>
 <a class="logo" href="/">CINE<span>FLIX</span></a>
 <nav><a href="/">View Site</a></nav>
 </header>
 
 <main class="admin">
-
 <h1>Admin Dashboard</h1>
 <p class="muted">Private access · Username: <b>Shanto</b></p>
 
@@ -87,8 +95,8 @@
 <input name="title" required maxlength="100">
 </label>
 
-<label>Genre
-<input name="genre" maxlength="40" placeholder="Action, Drama, Sci-Fi">
+<label>Category / Folder
+<select name="category" id="uploadCategory" required></select>
 </label>
 
 <label>Description
@@ -106,10 +114,36 @@ accept="image/jpeg,image/png,image/webp">
 </label>
 
 <p class="muted">Upload only content you own or are licensed to stream.</p>
-
 <button class="btn" id="uploadButton">Upload Movie</button>
 <p id="uploadStatus" class="status"></p>
 </form>
+</div>
+
+<!-- Category management -->
+<div class="panel">
+<h2>Create New Category / Folder</h2>
+<p class="muted">
+নিজের পছন্দমতো নতুন Folder তৈরি করো। তৈরি হলে Upload ও Edit তালিকায় দেখা যাবে।
+</p>
+
+<form id="categoryForm">
+<div class="category-create">
+<input
+ id="newCategory"
+ type="text"
+ maxlength="40"
+ placeholder="Example: Korean, Anime, Documentary"
+ required>
+<button class="create-btn" id="createCategoryButton" type="submit">
++ Create Folder
+</button>
+</div>
+</form>
+
+<p id="categoryStatus" class="status"></p>
+
+<h3>Available Categories</h3>
+<div id="categoryList" class="muted">Loading categories...</div>
 </div>
 
 <div class="panel">
@@ -125,8 +159,8 @@ accept="image/jpeg,image/png,image/webp">
 <input name="title" required maxlength="100">
 </label>
 
-<label>Genre
-<input name="genre" maxlength="40">
+<label>Category / Folder
+<select name="category" id="editCategory" required></select>
 </label>
 
 <label>Description
@@ -148,330 +182,401 @@ accept="image/jpeg,image/png,image/webp">
 
 <div id="adminMovies">Loading movies...</div>
 </div>
-
 </section>
 
 <p id="message" class="status" role="status"></p>
-
 </main>
 
 <script>
 const $ = id => document.getElementById(id);
 
 let currentMovies = [];
+let categories = [];
 
 async function api(url, options = {}) {
-  const headers = { ...(options.headers || {}) };
+ const headers = {...(options.headers || {})};
 
-  if (options.body && !(options.body instanceof FormData)) {
-    headers['Content-Type'] = 'application/json';
-  }
+ if (options.body && !(options.body instanceof FormData)) {
+  headers['Content-Type'] = 'application/json';
+ }
 
-  const response = await fetch(url, {
-    ...options,
-    headers,
-    credentials: 'same-origin',
-    cache: 'no-store'
-  });
+ const response = await fetch(url, {
+  ...options,
+  headers,
+  credentials:'same-origin',
+  cache:'no-store'
+ });
 
-  const data = await response.json().catch(() => ({}));
+ const data = await response.json().catch(() => ({}));
 
-  if (!response.ok) {
-    throw new Error(data.error || 'Request failed');
-  }
+ if (!response.ok) {
+  throw new Error(data.error || 'Request failed');
+ }
 
-  return data;
+ return data;
 }
 
 function show(section) {
-  ['setup', 'login', 'dashboard'].forEach(id => {
-    $(id).hidden = id !== section;
-  });
+ ['setup','login','dashboard'].forEach(id => {
+  $(id).hidden = id !== section;
+ });
 }
 
 function message(text) {
-  $('message').textContent = text;
+ $('message').textContent = text;
 }
 
+function esc(value) {
+ return String(value || '').replace(/[&<>"']/g, char => ({
+  '&':'&amp;',
+  '<':'&lt;',
+  '>':'&gt;',
+  '"':'&quot;',
+  "'":'&#39;'
+ }[char]));
+}
+
+// Load categories from Tigris
+async function loadCategories(selectedUpload, selectedEdit) {
+ const result = await api('/api/categories');
+ categories = Array.isArray(result) ? result : [];
+
+ if (!categories.includes('Other')) categories.push('Other');
+
+ const upload = $('uploadCategory');
+ const edit = $('editCategory');
+
+ const oldUpload = selectedUpload || upload.value;
+ const oldEdit = selectedEdit || edit.value;
+
+ const options = categories.map(category =>
+  `<option value="${esc(category)}">${esc(category)}</option>`
+ ).join('');
+
+ upload.innerHTML = options;
+ edit.innerHTML = options;
+
+ upload.value = categories.includes(oldUpload) ? oldUpload : 'Bangla';
+ edit.value = categories.includes(oldEdit) ? oldEdit : 'Bangla';
+
+ $('categoryList').innerHTML = categories.map(category =>
+  `<div style="padding:7px 0;border-bottom:1px solid #444">
+    <span>📁 ${esc(category)}</span>
+   </div>`
+ ).join('');
+}
+
+// Refresh admin status
 async function refresh() {
-  try {
-    const status = await api('/api/status');
+ try {
+  const status = await api('/api/status');
 
-    if (!status.setupComplete) {
-      show('setup');
-    } else if (status.loggedIn) {
-      show('dashboard');
-      await listMovies();
-    } else {
-      show('login');
-    }
-  } catch (error) {
-    show('login');
-    message(error.message);
+  if (!status.setupComplete) {
+   show('setup');
+  } else if (status.loggedIn) {
+   show('dashboard');
+   await loadCategories();
+   await listMovies();
+  } else {
+   show('login');
   }
+ } catch (error) {
+  show('login');
+  message(error.message);
+ }
 }
 
-// First-time setup
+// Setup
 $('setupForm').addEventListener('submit', async event => {
-  event.preventDefault();
+ event.preventDefault();
 
-  const password = $('newPass').value;
+ const password = $('newPass').value;
 
-  if (password !== $('confirmPass').value) {
-    message('Passwords do not match.');
-    return;
-  }
+ if (password !== $('confirmPass').value) {
+  message('Passwords do not match.');
+  return;
+ }
 
-  try {
-    await api('/api/setup', {
-      method: 'POST',
-      body: JSON.stringify({ password })
-    });
+ try {
+  await api('/api/setup', {
+   method:'POST',
+   body:JSON.stringify({password})
+  });
 
-    $('setupForm').reset();
-    message('Account created.');
-    await refresh();
-
-  } catch (error) {
-    message(error.message);
-  }
+  event.target.reset();
+  message('Account created.');
+  await refresh();
+ } catch (error) {
+  message(error.message);
+ }
 });
 
 // Login
 $('loginForm').addEventListener('submit', async event => {
-  event.preventDefault();
+ event.preventDefault();
 
-  const button = $('loginButton');
-  button.disabled = true;
-  button.textContent = 'Logging in...';
-  message('');
+ const button = $('loginButton');
+ button.disabled = true;
+ button.textContent = 'Logging in...';
+ message('');
 
-  try {
-    await api('/api/login', {
-      method: 'POST',
-      body: JSON.stringify({
-        username: 'Shanto',
-        password: $('loginPass').value
-      })
-    });
+ try {
+  await api('/api/login', {
+   method:'POST',
+   body:JSON.stringify({
+    username:'Shanto',
+    password:$('loginPass').value
+   })
+  });
 
-    const status = await api('/api/status');
+  const status = await api('/api/status');
 
-    if (!status.loggedIn) {
-      throw new Error('Login session was not saved.');
-    }
-
-    $('loginPass').value = '';
-    show('dashboard');
-    message('Welcome to CineFlix Admin!');
-    await listMovies();
-
-  } catch (error) {
-    message(error.message);
-  } finally {
-    button.disabled = false;
-    button.textContent = 'Login';
+  if (!status.loggedIn) {
+   throw new Error('Login session was not saved.');
   }
+
+  $('loginPass').value = '';
+  show('dashboard');
+  message('Welcome to CineFlix Admin!');
+
+  await loadCategories();
+  await listMovies();
+
+ } catch (error) {
+  message(error.message);
+ } finally {
+  button.disabled = false;
+  button.textContent = 'Login';
+ }
+});
+
+// Create new category
+$('categoryForm').addEventListener('submit', async event => {
+ event.preventDefault();
+
+ const input = $('newCategory');
+ const button = $('createCategoryButton');
+ const name = input.value.trim();
+
+ if (!name) return;
+
+ button.disabled = true;
+ button.textContent = 'Creating...';
+ $('categoryStatus').textContent = 'Saving category...';
+
+ try {
+  const result = await api('/api/categories', {
+   method:'POST',
+   body:JSON.stringify({name})
+  });
+
+  await loadCategories(name, $('editCategory').value);
+
+  input.value = '';
+  $('categoryStatus').textContent =
+   'Folder "' + result.category + '" created successfully!';
+
+ } catch (error) {
+  $('categoryStatus').textContent = error.message;
+ } finally {
+  button.disabled = false;
+  button.textContent = '+ Create Folder';
+ }
 });
 
 // Logout
 $('logout').addEventListener('click', async () => {
-  try {
-    await api('/api/logout', { method: 'POST' });
-    $('editPanel').hidden = true;
-    show('login');
-    message('You have logged out.');
-  } catch (error) {
-    message(error.message);
-  }
+ try {
+  await api('/api/logout', {method:'POST'});
+  $('editPanel').hidden = true;
+  show('login');
+  message('You have logged out.');
+ } catch (error) {
+  message(error.message);
+ }
 });
 
 // Upload movie
 $('uploadForm').addEventListener('submit', async event => {
-  event.preventDefault();
+ event.preventDefault();
 
-  const button = $('uploadButton');
-  button.disabled = true;
-  $('uploadStatus').textContent = 'Uploading... Please wait.';
+ const button = $('uploadButton');
+ button.disabled = true;
+ $('uploadStatus').textContent = 'Uploading... Please wait.';
 
-  try {
-    const formData = new FormData(event.target);
+ try {
+  const formData = new FormData(event.target);
 
-    await api('/api/movies', {
-      method: 'POST',
-      body: formData
-    });
+  await api('/api/movies', {
+   method:'POST',
+   body:formData
+  });
 
-    event.target.reset();
-    $('uploadStatus').textContent = 'Movie uploaded successfully!';
-    await listMovies();
+  event.target.reset();
+  await loadCategories();
+  $('uploadStatus').textContent = 'Movie uploaded successfully!';
+  await listMovies();
 
-  } catch (error) {
-    $('uploadStatus').textContent = error.message;
-  } finally {
-    button.disabled = false;
-  }
+ } catch (error) {
+  $('uploadStatus').textContent = error.message;
+ } finally {
+  button.disabled = false;
+ }
 });
 
-// Open edit form
+// Open edit
 function openEdit(id) {
-  const movie = currentMovies.find(m => String(m.id) === String(id));
+ const movie = currentMovies.find(m => String(m.id) === String(id));
 
-  if (!movie) {
-    message('Movie not found.');
-    return;
-  }
+ if (!movie) {
+  message('Movie not found.');
+  return;
+ }
 
-  const form = $('editForm');
-  form.reset();
+ const form = $('editForm');
+ form.reset();
 
-  form.elements.id.value = movie.id;
-  form.elements.title.value = movie.title || '';
-  form.elements.genre.value = movie.genre || '';
-  form.elements.description.value = movie.description || '';
+ form.elements.id.value = movie.id;
+ form.elements.title.value = movie.title || '';
+ form.elements.description.value = movie.description || '';
 
-  $('editStatus').textContent = '';
-  $('editPanel').hidden = false;
+ const category = movie.category || movie.genre || 'Other';
 
-  $('editPanel').scrollIntoView({
-    behavior: 'smooth',
-    block: 'start'
-  });
+ if (!categories.includes(category)) {
+  categories.push(category);
+ }
+
+ const options = categories.map(item =>
+  `<option value="${esc(item)}">${esc(item)}</option>`
+ ).join('');
+
+ $('editCategory').innerHTML = options;
+ $('editCategory').value = category;
+
+ $('editStatus').textContent = '';
+ $('editPanel').hidden = false;
+
+ $('editPanel').scrollIntoView({
+  behavior:'smooth',
+  block:'start'
+ });
 }
 
 // Cancel edit
 $('cancelEdit').addEventListener('click', () => {
-  $('editForm').reset();
-  $('editPanel').hidden = true;
-  $('editStatus').textContent = '';
+ $('editForm').reset();
+ $('editPanel').hidden = true;
+ $('editStatus').textContent = '';
 });
 
-// Save edited movie
+// Save edit
 $('editForm').addEventListener('submit', async event => {
-  event.preventDefault();
+ event.preventDefault();
 
-  const form = event.target;
-  const id = form.elements.id.value;
-  const button = $('saveEditButton');
+ const form = event.target;
+ const id = form.elements.id.value;
+ const button = $('saveEditButton');
 
-  button.disabled = true;
-  button.textContent = 'Saving...';
-  $('editStatus').textContent = 'Updating movie...';
+ button.disabled = true;
+ button.textContent = 'Saving...';
+ $('editStatus').textContent = 'Updating movie...';
 
-  try {
-    const formData = new FormData();
+ try {
+  const formData = new FormData();
 
-    formData.append('title', form.elements.title.value);
-    formData.append('genre', form.elements.genre.value);
-    formData.append('description', form.elements.description.value);
+  formData.append('title', form.elements.title.value);
+  formData.append('category', form.elements.category.value);
+  formData.append('description', form.elements.description.value);
 
-    const poster = form.elements.poster.files[0];
+  const poster = form.elements.poster.files[0];
 
-    if (poster) {
-      formData.append('poster', poster);
-    }
+  if (poster) formData.append('poster', poster);
 
-    await api('/api/movies/' + encodeURIComponent(id), {
-      method: 'PUT',
-      body: formData
-    });
+  await api('/api/movies/' + encodeURIComponent(id), {
+   method:'PUT',
+   body:formData
+  });
 
-    $('editPanel').hidden = true;
-    form.reset();
+  $('editPanel').hidden = true;
+  form.reset();
 
-    message('Movie updated successfully!');
-    await listMovies();
+  message('Movie updated successfully!');
+  await listMovies();
 
-  } catch (error) {
-    $('editStatus').textContent = error.message;
-  } finally {
-    button.disabled = false;
-    button.textContent = 'Save Changes';
-  }
+ } catch (error) {
+  $('editStatus').textContent = error.message;
+ } finally {
+  button.disabled = false;
+  button.textContent = 'Save Changes';
+ }
 });
 
 // Movie list
 async function listMovies() {
-  try {
-    const movies = await api('/api/movies');
+ try {
+  const movies = await api('/api/movies');
 
-    currentMovies = Array.isArray(movies) ? movies : [];
+  currentMovies = Array.isArray(movies) ? movies : [];
 
-    if (currentMovies.length === 0) {
-      $('adminMovies').innerHTML =
-        '<p class="muted">No movies uploaded yet.</p>';
-      return;
-    }
-
-    $('adminMovies').innerHTML = currentMovies.map(movie => `
-      <div class="movie-row">
-        <div>
-          <b>${esc(movie.title)}</b>
-          <small>${esc(movie.genre)}</small>
-        </div>
-
-        <div class="movie-actions">
-          <button class="edit-btn"
-            data-edit="${esc(movie.id)}"
-            type="button">Edit</button>
-
-          <button class="danger"
-            data-delete="${esc(movie.id)}"
-            type="button">Delete</button>
-        </div>
-      </div>
-    `).join('');
-
-    $('adminMovies').querySelectorAll('[data-edit]').forEach(button => {
-      button.addEventListener('click', () => {
-        openEdit(button.dataset.edit);
-      });
-    });
-
-    $('adminMovies').querySelectorAll('[data-delete]').forEach(button => {
-      button.addEventListener('click', async () => {
-        const id = button.dataset.delete;
-
-        if (!confirm('Delete this movie permanently?')) return;
-
-        button.disabled = true;
-
-        try {
-          await api('/api/movies/' + encodeURIComponent(id), {
-            method: 'DELETE'
-          });
-
-          $('editPanel').hidden = true;
-          await listMovies();
-          message('Movie deleted.');
-
-        } catch (error) {
-          message(error.message);
-          button.disabled = false;
-        }
-      });
-    });
-
-  } catch (error) {
-    $('adminMovies').textContent = error.message;
+  if (!currentMovies.length) {
+   $('adminMovies').innerHTML =
+    '<p class="muted">No movies uploaded yet.</p>';
+   return;
   }
+
+  $('adminMovies').innerHTML = currentMovies.map(movie => `
+   <div class="movie-row">
+    <div>
+     <b>${esc(movie.title)}</b>
+     <small>📁 ${esc(movie.category || movie.genre || 'Other')}</small>
+    </div>
+
+    <div class="movie-actions">
+     <button class="edit-btn"
+      data-edit="${esc(movie.id)}"
+      type="button">Edit</button>
+
+     <button class="danger"
+      data-delete="${esc(movie.id)}"
+      type="button">Delete</button>
+    </div>
+   </div>
+  `).join('');
+
+  $('adminMovies').querySelectorAll('[data-edit]').forEach(button => {
+   button.addEventListener('click', () => openEdit(button.dataset.edit));
+  });
+
+  $('adminMovies').querySelectorAll('[data-delete]').forEach(button => {
+   button.addEventListener('click', async () => {
+    const id = button.dataset.delete;
+
+    if (!confirm('Delete this movie permanently?')) return;
+
+    button.disabled = true;
+
+    try {
+     await api('/api/movies/' + encodeURIComponent(id), {
+      method:'DELETE'
+     });
+
+     $('editPanel').hidden = true;
+     await listMovies();
+     message('Movie deleted.');
+
+    } catch (error) {
+     message(error.message);
+     button.disabled = false;
+    }
+   });
+  });
+
+ } catch (error) {
+  $('adminMovies').textContent = error.message;
+ }
 }
 
-// Escape HTML
-function esc(value) {
-  return String(value || '').replace(/[&<>"']/g, char => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  }[char]));
-}
-
-// Start
 refresh();
 </script>
-
 </body>
 </html>
-```
