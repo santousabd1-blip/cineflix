@@ -4,52 +4,57 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#09090d">
+<meta name="theme-color" content="#080808">
 <title>CineFlix - Watch Movies</title>
 
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-:root{--bg:#09090d;--panel:#17171f;--red:#e50914;--text:#fff;--muted:#aaa}
-body{background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
-a{color:inherit;text-decoration:none}
-header{height:65px;padding:0 5%;display:flex;align-items:center;justify-content:space-between;background:#09090df2;position:sticky;top:0;z-index:20;border-bottom:1px solid #25252d}
-.logo{font-size:27px;font-weight:900;color:#e50914;letter-spacing:1px}
-.nav{display:flex;align-items:center;gap:20px}
-.nav a{font-size:14px;color:#ddd}
-.admin-link{background:#e50914;padding:9px 14px;border-radius:5px;color:white!important}
-.search-wrap{padding:18px 5% 5px}
-.search{width:100%;background:#17171f;border:1px solid #333;color:white;padding:14px 16px;border-radius:8px;font-size:15px;outline:none}
-.search:focus{border-color:#e50914}
-.hero{min-height:330px;padding:55px 6%;display:flex;align-items:center;background:linear-gradient(90deg,#09090d 5%,#09090dcc 55%,#09090d33),linear-gradient(0deg,#09090d,#17171f);position:relative;overflow:hidden}
-.hero-content{max-width:600px;position:relative;z-index:1}
-.hero h1{font-size:clamp(35px,7vw,65px);font-weight:900;margin-bottom:12px}
-.hero p{color:#ccc;line-height:1.6;margin-bottom:22px}
+:root{--bg:#080808;--red:#e50914;--panel:#181818;--muted:#aaa}
+body{background:var(--bg);color:white;font-family:Arial,sans-serif}
+a{text-decoration:none;color:inherit}
+header{height:65px;padding:0 5%;display:flex;align-items:center;justify-content:space-between;background:#080808ed;position:sticky;top:0;z-index:50}
+.logo{font-size:29px;font-weight:900;color:var(--red);letter-spacing:1px}
+.nav{display:flex;align-items:center;gap:22px}
+.nav a{font-size:14px;color:#eee}
+.admin-link{background:var(--red);padding:9px 15px;border-radius:4px}
+.search-wrap{padding:14px 5%;background:#101010}
+.search{width:100%;padding:14px 17px;background:#202020;border:1px solid #444;border-radius:5px;color:white;font-size:15px;outline:none}
+.search:focus{border-color:var(--red)}
+.hero{min-height:440px;position:relative;display:flex;align-items:center;padding:55px 6%;background:linear-gradient(90deg,#080808 2%,#080808df 35%,#08080855 100%),linear-gradient(0deg,#080808 0%,transparent 65%),#202020;background-size:cover;background-position:center}
+.hero-content{max-width:580px;position:relative;z-index:2}
+.hero-tag{color:#ddd;font-size:13px;letter-spacing:3px;margin-bottom:15px}
+.hero h1{font-size:clamp(38px,7vw,68px);font-weight:900;line-height:1.05;margin-bottom:18px;text-shadow:0 3px 10px #000}
+.hero p{font-size:15px;color:#ddd;line-height:1.7;margin-bottom:24px;max-width:520px}
 .hero-buttons{display:flex;gap:12px;flex-wrap:wrap}
-.btn{padding:12px 22px;border-radius:5px;font-weight:bold;display:inline-block}
-.btn-red{background:#e50914;color:white}
-.btn-dark{background:#333;color:white}
+.btn{padding:13px 23px;border-radius:4px;font-weight:bold;display:inline-flex;align-items:center;gap:8px}
+.btn-red{background:var(--red);color:white}
+.btn-light{background:#ffffffd9;color:#111}
+.btn:hover{opacity:.85}
 .section{padding:24px 5%}
-.section h2{font-size:22px;margin-bottom:17px}
-.categories{display:flex;gap:10px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
-.categories button{flex-shrink:0;background:#202029;border:1px solid #363640;color:#ddd;padding:9px 17px;border-radius:22px;cursor:pointer}
-.categories button.active,.categories button:hover{background:#e50914;border-color:#e50914;color:white}
-.movie-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:18px}
-.movie-card{background:#17171f;border-radius:9px;overflow:hidden;transition:.2s}
-.movie-card:hover{transform:translateY(-5px);box-shadow:0 8px 25px #0009}
-.poster{width:100%;aspect-ratio:2/3;object-fit:cover;background:#25252d;display:block}
-.movie-info{padding:11px}
+.section h2{font-size:21px;margin-bottom:17px}
+.categories{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.categories button{flex-shrink:0;background:#222;border:1px solid #444;color:white;padding:9px 17px;border-radius:20px;cursor:pointer}
+.categories button.active,.categories button:hover{background:var(--red);border-color:var(--red)}
+.movie-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:17px}
+.movie-card{background:#171717;border-radius:6px;overflow:hidden;transition:transform .25s,box-shadow .25s}
+.movie-card:hover{transform:scale(1.04);box-shadow:0 8px 25px #000b;z-index:2}
+.poster{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;background:#252525}
+.movie-info{padding:10px}
 .movie-info h3{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:7px}
 .movie-info p{font-size:12px;color:#aaa}
-.empty{text-align:center;color:#aaa;padding:40px 10px;grid-column:1/-1}
-footer{text-align:center;padding:30px 15px;color:#777;border-top:1px solid #222;margin-top:35px;font-size:13px}
-.snow{position:fixed;top:-10px;color:white;pointer-events:none;z-index:30;animation:fall linear forwards}
-@keyframes fall{to{transform:translateY(110vh);opacity:.2}}
+.empty{grid-column:1/-1;text-align:center;padding:45px 10px;color:#aaa}
+.search-count{font-size:12px;color:#aaa;margin-top:-8px;margin-bottom:16px}
+footer{border-top:1px solid #222;text-align:center;color:#777;padding:30px 15px;margin-top:35px;font-size:13px}
+.snow{position:fixed;top:-15px;color:white;pointer-events:none;z-index:100;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh);opacity:.1}}
 @media(max-width:600px){
  header{height:58px;padding:0 4%}
  .logo{font-size:23px}
  .nav{gap:12px}
  .nav a{font-size:12px}
- .hero{min-height:290px;padding:38px 5%}
+ .search-wrap{padding:12px 4%}
+ .hero{min-height:340px;padding:38px 5%}
+ .hero p{font-size:14px}
  .section{padding:20px 4%}
  .movie-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
  .movie-info{padding:9px}
@@ -72,26 +77,26 @@ footer{text-align:center;padding:30px 15px;color:#777;border-top:1px solid #222;
  <input id="search" class="search" type="search" placeholder="Search movies, actors, language...">
 </div>
 
-<section class="hero">
+<section class="hero" id="hero">
  <div class="hero-content">
-  <h1>Unlimited Movies.</h1>
-  <p>Discover your favourite movies and web series. Watch anytime, anywhere.</p>
+  <div class="hero-tag">CINEFLIX ORIGINAL EXPERIENCE</div>
+  <h1 id="hero-title">Unlimited Movies.</h1>
+  <p id="hero-description">Discover your favourite movies and web series. Watch anytime, anywhere.</p>
   <div class="hero-buttons">
-   <a href="#movies" class="btn btn-red">Browse Movies</a>
-   <a href="/admin.html" class="btn btn-dark">Admin Panel</a>
+   <a href="#movies" class="btn btn-red" id="hero-play">▶ Explore Movies</a>
+   <a href="#movies" class="btn btn-light">ⓘ Browse</a>
   </div>
  </div>
 </section>
 
 <section class="section">
- <h2>Explore Categories</h2>
- <div class="categories" id="categories">
-  <button class="active" data-category="All">All</button>
- </div>
+ <h2>Browse by Category</h2>
+ <div class="categories" id="categories"></div>
 </section>
 
 <section class="section" id="movies">
- <h2 id="movie-heading">Popular Movies</h2>
+ <h2 id="movie-heading">Popular on CineFlix</h2>
+ <div class="search-count" id="search-count"></div>
  <div class="movie-grid" id="movie-grid">
   <div class="empty">Loading movies...</div>
  </div>
@@ -110,9 +115,28 @@ let selectedCategory='All';
 const grid=document.getElementById('movie-grid');
 const search=document.getElementById('search');
 const heading=document.getElementById('movie-heading');
+const count=document.getElementById('search-count');
 
 function normalize(value){
- return String(value??'').toLowerCase().trim();
+ return String(value??'')
+ .toLowerCase()
+ .normalize('NFKC')
+ .replace(/[^\p{L}\p{N}\s]/gu,' ')
+ .replace(/\s+/g,' ')
+ .trim();
+}
+
+function movieSearchText(movie){
+ return normalize([
+  movie.title,
+  movie.description,
+  movie.category,
+  movie.genre,
+  movie.language,
+  movie.year,
+  movie.cast,
+  movie.director
+ ].join(' '));
 }
 
 function renderCategories(){
@@ -122,7 +146,6 @@ function renderCategories(){
  ['All',...categories].forEach(category=>{
   const button=document.createElement('button');
   button.textContent=category;
-  button.dataset.category=category;
 
   if(category===selectedCategory)button.classList.add('active');
 
@@ -136,35 +159,52 @@ function renderCategories(){
  });
 }
 
+function updateHero(){
+ if(!movies.length)return;
+
+ const movie=movies[0];
+ const title=movie.title||'Unlimited Movies.';
+ const description=movie.description||'Discover your favourite movies and web series. Watch anytime, anywhere.';
+ const poster=movie.poster||movie.posterUrl||'';
+
+ document.getElementById('hero-title').textContent=title;
+ document.getElementById('hero-description').textContent=description;
+ document.getElementById('hero-play').href='/watch.html?id='+encodeURIComponent(movie.id);
+
+ if(poster){
+  document.getElementById('hero').style.backgroundImage=
+   `linear-gradient(90deg,#080808 2%,#080808df 35%,#08080855 100%),linear-gradient(0deg,#080808 0%,transparent 65%),url("${poster}")`;
+ }
+}
+
 function renderMovies(){
  const query=normalize(search.value);
+ const words=query.split(' ').filter(Boolean);
 
  let filtered=movies.filter(movie=>{
-  const searchable=[
-   movie.title,
-   movie.description,
-   movie.category,
-   movie.genre,
-   movie.language,
-   movie.year,
-   movie.cast,
-   movie.director
-  ].map(normalize).join(' ');
+  const text=movieSearchText(movie);
 
-  const matchesSearch=!query||searchable.includes(query);
-  const matchesCategory=query||selectedCategory==='All'||
+  // প্রতিটি শব্দ আলাদাভাবে খুঁজবে
+  const matchesSearch=words.every(word=>text.includes(word));
+
+  // Search করলে সব Category থেকে খুঁজবে
+  const matchesCategory=query!==''||
+   selectedCategory==='All'||
    normalize(movie.category)===normalize(selectedCategory);
 
   return matchesSearch&&matchesCategory;
  });
 
  heading.textContent=query?'Search Results':
-  selectedCategory==='All'?'Popular Movies':selectedCategory+' Movies';
+  selectedCategory==='All'?'Popular on CineFlix':selectedCategory+' Movies';
+
+ count.textContent=query?
+  filtered.length+' movie(s) found':'';
 
  grid.innerHTML='';
 
  if(!filtered.length){
-  grid.innerHTML='<div class="empty">No movies found.</div>';
+  grid.innerHTML='<div class="empty">No movies found. Try another search.</div>';
   return;
  }
 
@@ -178,7 +218,10 @@ function renderMovies(){
   poster.loading='lazy';
   poster.alt=movie.title||'Movie poster';
   poster.src=movie.poster||movie.posterUrl||'';
-  poster.onerror=()=>{poster.style.background='#25252d';};
+  poster.onerror=()=>{
+   poster.removeAttribute('src');
+   poster.style.background='#252525';
+  };
 
   const info=document.createElement('div');
   info.className='movie-info';
@@ -204,9 +247,11 @@ async function loadMovies(){
 
   const data=await response.json();
   movies=Array.isArray(data)?data:(data.movies||[]);
+
+  updateHero();
   renderMovies();
  }catch(error){
-  grid.innerHTML='<div class="empty">Could not load movies. Please refresh the page.</div>';
+  grid.innerHTML='<div class="empty">Could not load movies. Please refresh.</div>';
  }
 }
 
@@ -234,7 +279,7 @@ function makeSnow(){
  setTimeout(()=>snow.remove(),11000);
 }
 
-setInterval(makeSnow,450);
+setInterval(makeSnow,500);
 
 loadCategories();
 loadMovies();
