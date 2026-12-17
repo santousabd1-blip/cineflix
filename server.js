@@ -139,7 +139,18 @@ async function getAdmin() {
 
 // Categories
 async function getCategories() {
-  const saved = await getJson(KEYS.categories, []);
+  const saved = await getJson(KEYS.categories, null);
+
+  // New format: saved category list is authoritative
+  if (
+    saved &&
+    !Array.isArray(saved) &&
+    Array.isArray(saved.categories)
+  ) {
+    return saved.categories;
+  }
+
+  // Old format: preserve existing custom categories
   const categories = [...DEFAULT_CATEGORIES];
 
   if (Array.isArray(saved)) {
@@ -161,7 +172,7 @@ async function getCategories() {
 }
 
 async function saveCategories(categories) {
-  await putJson(KEYS.categories, categories);
+  await putJson(KEYS.categories, { categories });
 }
 
 async function cleanCategory(value) {
@@ -171,6 +182,14 @@ async function cleanCategory(value) {
   return categories.find(
     item => item.toLowerCase() === name.toLowerCase()
   ) || 'Other';
+}
+
+function validCategoryName(name) {
+  return (
+    name.length >= 1 &&
+    name.length <= 40 &&
+    /^[\p{L}\p{N} _-]+$/u.test(name)
+  );
 }
 
 function categorySlug(value) {
@@ -303,15 +322,9 @@ app.post('/api/categories', requireAdmin, async (req, res) => {
   try {
     const name = String(req.body.name || '').trim();
 
-    if (!name || name.length > 40) {
+    if (!validCategoryName(name)) {
       return res.status(400).json({
-        error: 'Category name must be 1 to 40 characters.'
-      });
-    }
-
-    if (!/^[\p{L}\p{N} _-]+$/u.test(name)) {
-      return res.status(400).json({
-        error: 'Use letters, numbers, spaces, hyphens or underscores only.'
+        error: 'Category name must be 1 to 40 valid characters.'
       });
     }
 
@@ -337,6 +350,137 @@ app.post('/api/categories', requireAdmin, async (req, res) => {
     console.error('Create category error:', error);
     res.status(500).json({
       error: 'Could not create category.'
+    });
+  }
+});
+
+// Rename category
+app.put('/api/categories', requireAdmin, async (req, res) => {
+  try {
+    const oldName = String(req.body.oldName || '').trim();
+    const newName = String(req.body.newName || '').trim();
+
+    if (
+      !validCategoryName(oldName) ||
+      !validCategoryName(newName)
+    ) {
+      return res.status(400).json({
+        error: 'Category names must be 1 to 40 valid characters.'
+      });
+    }
+
+    if (oldName.toLowerCase() === 'other') {
+      return res.status(400).json({
+        error: 'The Other category cannot be renamed.'
+      });
+    }
+
+    const categories = await getCategories();
+
+    const oldCategory = categories.find(
+      item => item.toLowerCase() === oldName.toLowerCase()
+    );
+
+    if (!oldCategory) {
+      return res.status(404).json({
+        error: 'Category not found.'
+      });
+    }
+
+    if (categories.some(
+      item => item.toLowerCase() === newName.toLowerCase()
+    )) {
+      return res.status(409).json({
+        error: 'This category name already exists.'
+      });
+    }
+
+    const updatedCategories = categories.map(
+      item => item === oldCategory ? newName : item
+    );
+
+    const movies = await getMovies();
+
+    for (const movie of movies) {
+      const category = movie.category || movie.genre || 'Other';
+
+      if (category.toLowerCase() === oldCategory.toLowerCase()) {
+        movie.category = newName;
+        movie.genre = newName;
+      }
+    }
+
+    await saveMovies(movies);
+    await saveCategories(updatedCategories);
+
+    res.json({
+      success: true,
+      categories: updatedCategories
+    });
+  } catch (error) {
+    console.error('Rename category error:', error);
+    res.status(500).json({
+      error: 'Could not rename category.'
+    });
+  }
+});
+
+// Delete category
+app.delete('/api/categories', requireAdmin, async (req, res) => {
+  try {
+    const name = String(req.body.name || '').trim();
+
+    if (!name) {
+      return res.status(400).json({
+        error: 'Category name is required.'
+      });
+    }
+
+    if (name.toLowerCase() === 'other') {
+      return res.status(400).json({
+        error: 'The Other category cannot be deleted.'
+      });
+    }
+
+    const categories = await getCategories();
+
+    const category = categories.find(
+      item => item.toLowerCase() === name.toLowerCase()
+    );
+
+    if (!category) {
+      return res.status(404).json({
+        error: 'Category not found.'
+      });
+    }
+
+    const movies = await getMovies();
+
+    const hasMovies = movies.some(movie => {
+      const movieCategory = movie.category || movie.genre || 'Other';
+      return movieCategory.toLowerCase() === category.toLowerCase();
+    });
+
+    if (hasMovies) {
+      return res.status(409).json({
+        error: 'This category has movies. Move or delete those movies first.'
+      });
+    }
+
+    const updatedCategories = categories.filter(
+      item => item !== category
+    );
+
+    await saveCategories(updatedCategories);
+
+    res.json({
+      success: true,
+      categories: updatedCategories
+    });
+  } catch (error) {
+    console.error('Delete category error:', error);
+    res.status(500).json({
+      error: 'Could not delete category.'
     });
   }
 });
