@@ -555,7 +555,7 @@ async function loadVisitors(){
   button.addEventListener('click',async()=>{
    if(!confirm('Delete this visitor account permanently?'))return;
 
-   button.disabled=true;
+   button.disabled=true;w
 
    try{
     await api('/api/admin/visitors/'+encodeURIComponent(button.dataset.visitorDelete),{
@@ -577,27 +577,45 @@ async function loadVisitors(){
 // ADMIN REFRESH
 // ------------------------------------
 
+
 async function refresh(){
  try{
   const status=await api('/api/status');
 
   if(!status.setupComplete){
    show('setup');
-  }else if(status.loggedIn){
-   show('dashboard');
-
-   await loadAccessSetting();
-   await loadCategories();
-   await listMovies();
-   await loadVisitors();
-  }else{
-   show('login');
+   return;
   }
+
+  if(!status.loggedIn){
+   show('login');
+   return;
+  }
+
+  // Keep dashboard open even if one API fails.
+  show('dashboard');
+  message('');
+
+  const results=await Promise.allSettled([
+   loadAccessSetting(),
+   loadCategories(),
+   listMovies(),
+   loadVisitors()
+  ]);
+
+  results.forEach((result,index)=>{
+   if(result.status==='rejected'){
+    console.error('Dashboard loading error:',index,result.reason);
+    message('Some dashboard data could not load. Please refresh.');
+   }
+  });
+
  }catch(error){
-  show('login');
-  message(error.message);
+  console.error('Dashboard status error:',error);
+  message('Server connection problem: '+error.message);
  }
 }
+
 
 // ------------------------------------
 // ADMIN SETUP
