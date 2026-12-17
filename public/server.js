@@ -681,6 +681,7 @@ app.post(
 // ADMIN: LIST VISITOR ACCOUNTS
 // --------------------------------------------------
 
+
 app.get('/api/admin/visitors', requireAdmin, async (req, res) => {
   try {
     const visitors = await getVisitors();
@@ -706,6 +707,7 @@ app.get('/api/admin/visitors', requireAdmin, async (req, res) => {
 // ADMIN: CREATE VISITOR ACCOUNT
 // --------------------------------------------------
 
+
 app.post('/api/admin/visitors', requireAdmin, async (req, res) => {
   try {
     const username = String(req.body.username || '').trim();
@@ -723,12 +725,16 @@ app.post('/api/admin/visitors', requireAdmin, async (req, res) => {
       });
     }
 
+    console.log('Creating visitor:', username);
+
     const visitors = await getVisitors();
 
-    if (visitors.some(
-      item =>
-        String(item.username || '').toLowerCase() ===
-        username.toLowerCase()
+    if (!Array.isArray(visitors)) {
+      throw new Error('Visitor storage did not return an array.');
+    }
+
+    if (visitors.some(item =>
+      String(item.username || '').toLowerCase() === username.toLowerCase()
     )) {
       return res.status(409).json({
         error: 'This username already exists.'
@@ -746,7 +752,9 @@ app.post('/api/admin/visitors', requireAdmin, async (req, res) => {
     visitors.push(visitor);
     await saveVisitors(visitors);
 
-    res.json({
+    console.log('Visitor created successfully:', username);
+
+    return res.json({
       success: true,
       visitor: {
         id: visitor.id,
@@ -755,14 +763,16 @@ app.post('/api/admin/visitors', requireAdmin, async (req, res) => {
         createdAt: visitor.createdAt
       }
     });
+
   } catch (error) {
     console.error('Create visitor error:', error);
 
-    res.status(500).json({
-      error: 'Could not create visitor account.'
+    return res.status(500).json({
+      error: error.message || 'Could not create visitor account.'
     });
   }
 });
+
 
 // --------------------------------------------------
 // ADMIN: ENABLE / DISABLE VISITOR ACCOUNT
