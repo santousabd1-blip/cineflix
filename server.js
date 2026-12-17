@@ -48,8 +48,18 @@ const BUCKET = process.env.S3_BUCKET;
 
 const KEYS = {
   site: 'cineflix/site.json',
-  admin: 'cineflix/admin.json'
+  admin: 'cineflix/admin.json',
+  categories: 'cineflix/categories.json'
 };
+
+const DEFAULT_CATEGORIES = [
+  'Bangla',
+  'Hindi',
+  'English',
+  'Web Series',
+  'Cartoon',
+  'Other'
+];
 
 app.use(helmet({
   contentSecurityPolicy: false,
@@ -83,9 +93,11 @@ const loginLimiter = rateLimit({
 });
 
 function isMissing(error) {
-  return error.name === 'NoSuchKey' ||
+  return !!error && (
+    error.name === 'NoSuchKey' ||
     error.name === 'NotFound' ||
-    error.$metadata?.httpStatusCode === 404;
+    error.$metadata?.httpStatusCode === 404
+  );
 }
 
 async function getJson(key, fallback) {
@@ -125,10 +137,71 @@ async function getAdmin() {
   return getJson(KEYS.admin, null);
 }
 
+// Categories
+async function getCategories() {
+  const saved = await getJson(KEYS.categories, []);
+  const categories = [...DEFAULT_CATEGORIES];
+
+  if (Array.isArray(saved)) {
+    for (const item of saved) {
+      const name = String(item || '').trim();
+
+      if (
+        name &&
+        !categories.some(
+          existing => existing.toLowerCase() === name.toLowerCase()
+        )
+      ) {
+        categories.push(name);
+      }
+    }
+  }
+
+  return categories;
+}
+
+async function saveCategories(categories) {
+  await putJson(KEYS.categories, categories);
+}
+
+async function cleanCategory(value) {
+  const name = String(value || 'Other').trim();
+  const categories = await getCategories();
+
+  return categories.find(
+    item => item.toLowerCase() === name.toLowerCase()
+  ) || 'Other';
+}
+
+function categorySlug(value) {
+  const name = String(value || 'Other').trim();
+
+  const slug = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 30);
+
+  if (!slug) {
+    return 'category-' + crypto
+      .createHash('sha256')
+      .update(name)
+      .digest('hex')
+      .slice(0, 10);
+  }
+
+  return slug;
+}
+
 function requireAdmin(req, res, next) {
   if (!req.session || !req.session.isAdmin) {
-    return res.status(401).json({ error: 'Please log in first.' });
+    return res.status(401).json({
+      error: 'Please log in first.'
+    });
   }
+
   next();
 }
 
@@ -139,15 +212,16 @@ function cleanFile(file) {
 }
 
 function makeFilename(file) {
-  const ext = path.extname(file.originalname).toLowerCase();
-  return crypto.randomUUID() + ext;
+  return crypto.randomUUID() +
+    path.extname(file.originalname).toLowerCase();
 }
 
-async function uploadToStorage(file, folder) {
+async function uploadToStorage(file, folder, category = 'Other') {
   if (!file) return null;
 
   const filename = makeFilename(file);
-  const key = `media/${folder}/${filename}`;
+  const slug = categorySlug(category);
+  const key = `media/${folder}/${slug}/${filename}`;
 
   await s3.send(new PutObjectCommand({
     Bucket: BUCKET,
@@ -157,7 +231,21 @@ async function uploadToStorage(file, folder) {
     ContentType: file.mimetype
   }));
 
-  return `/media/${folder}/${filename}`;
+  return `/media/${folder}/${slug}/${filename}`;
+}
+
+function getStorageKeyFromUrl(url) {
+  if (!url) return null;
+
+  const match = String(url).match(
+    /^\/media\/(videos|posters)\/(?:([a-z0-9-]+)\/)?([a-zA-Z0-9-]+\.[a-zA-Z0-9]+)$/
+  );
+
+  if (!match) return null;
+
+  return match[2]
+    ? `media/${match[1]}/${match[2]}/${match[3]}`
+    : `media/${match[1]}/${match[3]}`;
 }
 
 const storage = multer.diskStorage({
@@ -192,6 +280,67 @@ const upload = multer({
   }
 });
 
+// Health
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok' });
+});
+
+// Get categories
+app.get('/api/categories', async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json(await getCategories());
+  } catch (error) {
+    console.error('Categories error:', error);
+    res.status(500).json({
+      error: 'Could not load categories.'
+    });
+  }
+});
+
+// Create category
+app.post('/api/categories', requireAdmin, async (req, res) => {
+  try {
+    const name = String(req.body.name || '').trim();
+
+    if (!name || name.length > 40) {
+      return res.status(400).json({
+        error: 'Category name must be 1 to 40 characters.'
+      });
+    }
+
+    if (!/^[\p{L}\p{N} _-]+$/u.test(name)) {
+      return res.status(400).json({
+        error: 'Use letters, numbers, spaces, hyphens or underscores only.'
+      });
+    }
+
+    const categories = await getCategories();
+
+    if (categories.some(
+      item => item.toLowerCase() === name.toLowerCase()
+    )) {
+      return res.status(409).json({
+        error: 'This category already exists.'
+      });
+    }
+
+    categories.push(name);
+    await saveCategories(categories);
+
+    res.json({
+      success: true,
+      category: name,
+      categories
+    });
+  } catch (error) {
+    console.error('Create category error:', error);
+    res.status(500).json({
+      error: 'Could not create category.'
+    });
+  }
+});
+
 // Admin status
 app.get('/api/status', async (req, res) => {
   try {
@@ -203,11 +352,13 @@ app.get('/api/status', async (req, res) => {
     });
   } catch (error) {
     console.error('Status error:', error);
-    res.status(500).json({ error: 'Storage connection failed.' });
+    res.status(500).json({
+      error: 'Storage connection failed.'
+    });
   }
 });
 
-// First-time admin setup
+// First-time setup
 app.post('/api/setup', async (req, res) => {
   try {
     const existing = await getAdmin();
@@ -237,9 +388,8 @@ app.post('/api/setup', async (req, res) => {
 
     req.session.save(error => {
       if (error) {
-        console.error(error);
         return res.status(500).json({
-          error: 'Account created, but session could not be saved.'
+          error: 'Session could not be saved.'
         });
       }
 
@@ -247,11 +397,13 @@ app.post('/api/setup', async (req, res) => {
     });
   } catch (error) {
     console.error('Setup error:', error);
-    res.status(500).json({ error: 'Admin setup failed.' });
+    res.status(500).json({
+      error: 'Admin setup failed.'
+    });
   }
 });
 
-// Admin login
+// Login
 app.post('/api/login', loginLimiter, async (req, res) => {
   try {
     const username = String(req.body.username || '');
@@ -270,7 +422,9 @@ app.post('/api/login', loginLimiter, async (req, res) => {
 
     req.session.regenerate(error => {
       if (error) {
-        return res.status(500).json({ error: 'Login failed.' });
+        return res.status(500).json({
+          error: 'Login failed.'
+        });
       }
 
       req.session.isAdmin = true;
@@ -287,7 +441,9 @@ app.post('/api/login', loginLimiter, async (req, res) => {
     });
   } catch (error) {
     console.error('Login error:', error);
-    res.status(500).json({ error: 'Login failed.' });
+    res.status(500).json({
+      error: 'Login failed.'
+    });
   }
 });
 
@@ -295,7 +451,9 @@ app.post('/api/login', loginLimiter, async (req, res) => {
 app.post('/api/logout', (req, res) => {
   req.session.destroy(error => {
     if (error) {
-      return res.status(500).json({ error: 'Logout failed.' });
+      return res.status(500).json({
+        error: 'Logout failed.'
+      });
     }
 
     res.clearCookie('cineflix.sid');
@@ -303,14 +461,22 @@ app.post('/api/logout', (req, res) => {
   });
 });
 
-// Public movie list
+// Public movies
 app.get('/api/movies', async (req, res) => {
   try {
     res.set('Cache-Control', 'no-store');
-    res.json(await getMovies());
+
+    const movies = await getMovies();
+
+    res.json(movies.map(movie => ({
+      ...movie,
+      category: movie.category || movie.genre || 'Other'
+    })));
   } catch (error) {
     console.error('Movie list error:', error);
-    res.status(500).json({ error: 'Could not load movies.' });
+    res.status(500).json({
+      error: 'Could not load movies.'
+    });
   }
 });
 
@@ -341,15 +507,25 @@ app.post(
         });
       }
 
-      const videoUrl = await uploadToStorage(video, 'videos');
-      const posterUrl = await uploadToStorage(poster, 'posters');
+      const category = await cleanCategory(
+        req.body.category || req.body.genre
+      );
+
+      const videoUrl = await uploadToStorage(
+        video, 'videos', category
+      );
+
+      const posterUrl = await uploadToStorage(
+        poster, 'posters', category
+      );
 
       const movies = await getMovies();
 
       const movie = {
         id: crypto.randomUUID(),
         title,
-        genre: String(req.body.genre || '').slice(0, 40),
+        category,
+        genre: category,
         description: String(req.body.description || '').slice(0, 1000),
         videoUrl,
         posterUrl,
@@ -372,21 +548,19 @@ app.post(
   }
 );
 
-
-// Edit movie details and poster
+// Edit movie
 app.put(
   '/api/movies/:id',
   requireAdmin,
-  upload.fields([
-    { name: 'poster', maxCount: 1 }
-  ]),
+  upload.fields([{ name: 'poster', maxCount: 1 }]),
   async (req, res) => {
     const poster = req.files?.poster?.[0];
 
     try {
       const movies = await getMovies();
+
       const index = movies.findIndex(
-        m => m.id === req.params.id
+        movie => movie.id === req.params.id
       );
 
       if (index === -1) {
@@ -396,7 +570,6 @@ app.put(
       }
 
       const movie = movies[index];
-
       const title = String(req.body.title || '').trim();
 
       if (!title || title.length > 100) {
@@ -405,14 +578,24 @@ app.put(
         });
       }
 
+      const category = await cleanCategory(
+        req.body.category || req.body.genre || movie.category || movie.genre
+      );
+
       movie.title = title;
-      movie.genre = String(req.body.genre || '').slice(0, 40);
-      movie.description = String(req.body.description || '').slice(0, 1000);
+      movie.category = category;
+      movie.genre = category;
+      movie.description = String(
+        req.body.description || ''
+      ).slice(0, 1000);
 
       let oldPoster = null;
 
       if (poster) {
-        const newPosterUrl = await uploadToStorage(poster, 'posters');
+        const newPosterUrl = await uploadToStorage(
+          poster, 'posters', category
+        );
+
         oldPoster = movie.posterUrl;
         movie.posterUrl = newPosterUrl;
       }
@@ -422,20 +605,17 @@ app.put(
       await saveMovies(movies);
 
       if (oldPoster) {
-        const match = oldPoster.match(
-          /^\/media\/posters\/([a-zA-Z0-9-]+\.[a-zA-Z0-9]+)$/
-        );
+        const oldKey = getStorageKeyFromUrl(oldPoster);
 
-        if (match) {
+        if (oldKey) {
           await s3.send(new DeleteObjectCommand({
             Bucket: BUCKET,
-            Key: `media/posters/${match[1]}`
+            Key: oldKey
           })).catch(console.error);
         }
       }
 
       res.json({ success: true, movie });
-
     } catch (error) {
       console.error('Edit movie error:', error);
       res.status(500).json({
@@ -447,55 +627,84 @@ app.put(
   }
 );
 
-
 // Delete movie
 app.delete('/api/movies/:id', requireAdmin, async (req, res) => {
   try {
     const movies = await getMovies();
-    const movie = movies.find(m => m.id === req.params.id);
+
+    const movie = movies.find(
+      item => item.id === req.params.id
+    );
 
     if (!movie) {
-      return res.status(404).json({ error: 'Movie not found.' });
+      return res.status(404).json({
+        error: 'Movie not found.'
+      });
     }
 
-    const updated = movies.filter(m => m.id !== req.params.id);
+    const updated = movies.filter(
+      item => item.id !== req.params.id
+    );
+
     await saveMovies(updated);
 
     for (const url of [movie.videoUrl, movie.posterUrl]) {
-      if (!url) continue;
+      const key = getStorageKeyFromUrl(url);
 
-      const match = url.match(/^\/media\/(videos|posters)\/([a-zA-Z0-9-]+\.[a-zA-Z0-9]+)$/);
-
-      if (match) {
+      if (key) {
         await s3.send(new DeleteObjectCommand({
           Bucket: BUCKET,
-          Key: `media/${match[1]}/${match[2]}`
-        })).catch(error => {
-          console.error('Media delete error:', error);
-        });
+          Key: key
+        })).catch(console.error);
       }
     }
 
     res.json({ success: true });
   } catch (error) {
     console.error('Delete error:', error);
-    res.status(500).json({ error: 'Could not delete movie.' });
+    res.status(500).json({
+      error: 'Could not delete movie.'
+    });
   }
 });
 
-// Stream private Tigris media, including video Range requests
-app.get('/media/:type/:filename', async (req, res) => {
+// Stream old and category-based media
+app.get('/media/:type/*', async (req, res) => {
   try {
-    const { type, filename } = req.params;
+    const type = req.params.type;
+    const parts = String(req.params[0] || '').split('/');
+
+    if (!['videos', 'posters'].includes(type)) {
+      return res.sendStatus(404);
+    }
+
+    let category = null;
+    let filename = null;
+
+    if (parts.length === 1) {
+      filename = parts[0];
+    } else if (parts.length === 2) {
+      category = parts[0];
+      filename = parts[1];
+    } else {
+      return res.sendStatus(404);
+    }
 
     if (
-      !['videos', 'posters'].includes(type) ||
-      !/^[a-zA-Z0-9-]+\.[a-zA-Z0-9]+$/.test(filename)
+      category &&
+      !/^[a-z0-9-]{1,40}$/.test(category)
     ) {
       return res.sendStatus(404);
     }
 
-    const key = `media/${type}/${filename}`;
+    if (!/^[a-zA-Z0-9-]+\.[a-zA-Z0-9]+$/.test(filename)) {
+      return res.sendStatus(404);
+    }
+
+    const key = category
+      ? `media/${type}/${category}/${filename}`
+      : `media/${type}/${filename}`;
+
     const range = req.headers.range;
 
     const result = await s3.send(new GetObjectCommand({
@@ -522,8 +731,12 @@ app.get('/media/:type/:filename', async (req, res) => {
 
     result.Body.on('error', error => {
       console.error('Stream error:', error);
-      if (!res.headersSent) res.sendStatus(500);
-      else res.destroy(error);
+
+      if (!res.headersSent) {
+        res.sendStatus(500);
+      } else {
+        res.destroy(error);
+      }
     });
 
     result.Body.pipe(res);
@@ -535,13 +748,9 @@ app.get('/media/:type/:filename', async (req, res) => {
     }
 
     console.error('Media error:', error);
+
     if (!res.headersSent) res.sendStatus(500);
   }
-});
-
-// Basic health check
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok' });
 });
 
 app.listen(PORT, () => {
