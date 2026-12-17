@@ -151,6 +151,74 @@ footer{padding:25px;text-align:center;color:#777;border-top:1px solid #222;font-
  .rec-genre{font-size:11px}
  .movie-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 11px}
 }
+ 
+/* CineFlix Watch Page - Premium Design */
+body{
+ background:radial-gradient(ellipse at top,#20202b 0%,#09090d 55%);
+}
+header{
+ background:rgba(9,9,13,.96);
+ backdrop-filter:blur(14px);
+ border-bottom:1px solid #ffffff12;
+}
+.logo{letter-spacing:-1px}
+.back-link{
+ border:1px solid #ffffff20;
+ border-radius:20px;
+ transition:.2s;
+}
+.back-link:hover{
+ background:#e50914;
+}
+.player-shell{
+ box-shadow:0 15px 45px #000b;
+}
+.details{
+ background:linear-gradient(135deg,#191923,#101016);
+ border:1px solid #ffffff12;
+ border-radius:12px;
+ margin-bottom:25px;
+}
+.details h1{
+ font-size:clamp(21px,3vw,30px);
+ letter-spacing:-.5px;
+}
+.description{color:#c1c1ca}
+.rec-title,.section-title{
+ font-size:23px;
+ padding-left:12px;
+ border-left:4px solid #e50914;
+}
+.rec-card{
+ background:#17171f;
+ border:1px solid #ffffff0d;
+ border-radius:9px;
+ padding:8px;
+ transition:transform .2s,border-color .2s;
+}
+.rec-card:hover{
+ transform:translateY(-3px);
+ border-color:#e50914;
+}
+.rec-poster{border-radius:7px}
+.movie-card{
+ transition:transform .2s;
+}
+.movie-card:hover{transform:translateY(-5px)}
+.poster{
+ border:1px solid #ffffff12;
+ box-shadow:0 5px 15px #0005;
+}
+.movie-name{font-size:14px}
+.play-circle{box-shadow:0 0 20px #e5091477}
+footer{background:#09090d}
+@media(max-width:600px){
+ .details{border-radius:0;margin-bottom:22px}
+ .rec-title,.section-title{font-size:19px}
+ .rec-card{padding:6px}
+ .movie-card:hover{transform:none}
+}
+
 </style>
 </head>
 
