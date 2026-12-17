@@ -12,6 +12,7 @@
 :root{--bg:#080808;--red:#e50914;--panel:#181818;--muted:#aaa}
 body{background:var(--bg);color:white;font-family:Arial,sans-serif}
 a{text-decoration:none;color:inherit}
+[hidden]{display:none!important}
 
 header{
  height:65px;padding:0 5%;
@@ -20,9 +21,12 @@ header{
  border-bottom:1px solid #222
 }
 .logo{font-size:29px;font-weight:900;color:var(--red);letter-spacing:1px}
-.nav{display:flex;align-items:center;gap:22px}
-.nav a{font-size:14px;color:#eee}
-.admin-link{background:var(--red);padding:9px 15px;border-radius:4px}
+.nav{display:flex;align-items:center;gap:17px}
+.nav a{font-size:13px;color:#eee;white-space:nowrap}
+.admin-link,.login-link{
+ background:var(--red);padding:9px 13px;border-radius:4px
+}
+.logout-link{background:#333;padding:9px 13px;border-radius:4px}
 
 .search-wrap{
  padding:14px 5%;background:#101010;
@@ -34,23 +38,18 @@ header{
  border-radius:5px;color:white;font-size:15px;outline:none
 }
 .search:focus{border-color:var(--red)}
-
 .search-results{
  position:absolute;top:calc(100% - 2px);
- left:5%;right:5%;
- background:#181818;border:1px solid #383838;
- border-radius:0 0 7px 7px;
- max-height:360px;overflow-y:auto;
- box-shadow:0 12px 30px #000c;
+ left:5%;right:5%;background:#181818;
+ border:1px solid #383838;border-radius:0 0 7px 7px;
+ max-height:360px;overflow-y:auto;box-shadow:0 12px 30px #000c;
  display:none;z-index:100
 }
 .search-results.show{display:block}
 .search-result{
  display:flex;align-items:center;gap:12px;
- padding:9px 12px;border-bottom:1px solid #303030;
- cursor:pointer;transition:.2s
+ padding:9px 12px;border-bottom:1px solid #303030
 }
-.search-result:last-child{border-bottom:0}
 .search-result:hover{background:#303030}
 .search-result img{
  width:45px;height:62px;object-fit:cover;
@@ -62,13 +61,8 @@ header{
  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
 }
 .search-result-info p{font-size:11px;color:#aaa}
-.search-no-result{
- padding:18px;text-align:center;color:#aaa;font-size:13px
-}
-.search-label{
- padding:10px 12px 5px;font-size:10px;
- color:#999;letter-spacing:1px
-}
+.search-no-result{padding:18px;text-align:center;color:#aaa;font-size:13px}
+.search-label{padding:10px 12px 5px;font-size:10px;color:#999;letter-spacing:1px}
 
 .hero{
  min-height:440px;position:relative;
@@ -81,7 +75,7 @@ header{
 .hero-tag{color:#ddd;font-size:13px;letter-spacing:3px;margin-bottom:15px}
 .hero h1{
  font-size:clamp(38px,7vw,68px);font-weight:900;
- line-height:1.05;margin-bottom:18px;text-shadow:0 3px 10px #000
+ line-height:1.05;margin-bottom:18px
 }
 .hero p{font-size:15px;color:#ddd;line-height:1.7;margin-bottom:24px;max-width:520px}
 .hero-buttons{display:flex;gap:12px;flex-wrap:wrap}
@@ -95,7 +89,6 @@ header{
 
 .section{padding:24px 5%}
 .section h2{font-size:21px;margin-bottom:17px}
-
 .categories{
  display:flex;gap:10px;overflow-x:auto;
  padding-bottom:8px;scrollbar-width:none
@@ -108,61 +101,39 @@ header{
  background:var(--red);border-color:var(--red)
 }
 
-/* Horizontal movie slider */
 .movie-grid{
- display:flex;
- gap:15px;
- overflow-x:auto;
- overflow-y:hidden;
- scroll-behavior:smooth;
- scroll-snap-type:x mandatory;
- padding:8px 3px 18px;
- scrollbar-width:none;
- -webkit-overflow-scrolling:touch;
+ display:flex;gap:15px;overflow-x:auto;overflow-y:hidden;
+ scroll-behavior:smooth;scroll-snap-type:x mandatory;
+ padding:8px 3px 18px;scrollbar-width:none;
+ -webkit-overflow-scrolling:touch
 }
 .movie-grid::-webkit-scrollbar{display:none}
-
 .movie-card{
- flex:0 0 175px;
- min-width:0;
- background:#171717;border-radius:6px;overflow:hidden;
- scroll-snap-align:start;
- transition:transform .25s,box-shadow .25s;
+ flex:0 0 175px;min-width:0;background:#171717;
+ border-radius:6px;overflow:hidden;scroll-snap-align:start;
+ transition:transform .25s,box-shadow .25s
 }
-.movie-card:hover{
- transform:scale(1.04);box-shadow:0 8px 25px #000b;z-index:2
-}
+.movie-card:hover{transform:scale(1.04);box-shadow:0 8px 25px #000b;z-index:2}
 .poster{
  width:100%;aspect-ratio:2/3;object-fit:cover;
  display:block;background:#252525
 }
 .movie-info{padding:10px}
 .movie-info h3{
- font-size:14px;white-space:nowrap;
- overflow:hidden;text-overflow:ellipsis;margin-bottom:7px
+ font-size:14px;white-space:nowrap;overflow:hidden;
+ text-overflow:ellipsis;margin-bottom:7px
 }
 .movie-info p{font-size:12px;color:#aaa}
-
-.empty{
- flex:0 0 100%;
- text-align:center;padding:45px 10px;color:#aaa
-}
+.empty{flex:0 0 100%;text-align:center;padding:45px 10px;color:#aaa}
 .search-count{font-size:12px;color:#aaa;margin-top:-8px;margin-bottom:10px}
-
 .slider-controls{
- display:flex;
- justify-content:flex-end;
- gap:8px;
- margin-top:-42px;
- margin-bottom:12px;
+ display:flex;justify-content:flex-end;gap:8px;
+ margin-top:-42px;margin-bottom:12px
 }
 .slider-controls button{
- width:36px;height:32px;
- border:1px solid #444;
- border-radius:5px;
- background:#222;color:white;
- font-size:23px;line-height:1;
- cursor:pointer;
+ width:36px;height:32px;border:1px solid #444;
+ border-radius:5px;background:#222;color:white;
+ font-size:23px;line-height:1;cursor:pointer
 }
 .slider-controls button:hover{background:var(--red);border-color:var(--red)}
 
@@ -170,20 +141,18 @@ footer{
  border-top:1px solid #222;text-align:center;
  color:#777;padding:30px 15px;margin-top:35px;font-size:13px
 }
-
 .snow{
  position:fixed;top:-15px;color:white;
  pointer-events:none;z-index:100;animation:fall linear forwards
 }
-@keyframes fall{
- to{transform:translateY(110vh);opacity:.1}
-}
+@keyframes fall{to{transform:translateY(110vh);opacity:.1}}
 
 @media(max-width:600px){
- header{height:58px;padding:0 4%}
- .logo{font-size:23px}
- .nav{gap:12px}
- .nav a{font-size:12px}
+ header{height:58px;padding:0 3%}
+ .logo{font-size:21px}
+ .nav{gap:9px}
+ .nav a{font-size:11px}
+ .admin-link,.login-link,.logout-link{padding:8px 9px}
  .search-wrap{padding:12px 4%}
  .search-results{left:4%;right:4%;max-height:300px}
  .hero{min-height:340px;padding:38px 5%}
@@ -204,13 +173,15 @@ footer{
  <nav class="nav">
   <a href="/">Home</a>
   <a href="#movies">Movies</a>
+  <a href="/visitor-login.html" class="login-link" id="visitorLoginLink">Login</a>
   <a href="/admin.html" class="admin-link">Admin</a>
+  <a href="#" class="logout-link" id="visitorLogoutLink" hidden>Logout</a>
  </nav>
 </header>
 
 <div class="search-wrap">
  <input id="search" class="search" type="search"
-  autocomplete="off" placeholder="Search movies, actors, language...">
+ autocomplete="off" placeholder="Search movies, actors, language...">
  <div id="search-results" class="search-results"></div>
 </div>
 
@@ -236,12 +207,10 @@ footer{
 <section class="section" id="movies">
  <h2 id="movie-heading">Popular on CineFlix</h2>
  <div class="search-count" id="search-count"></div>
-
- <div class="slider-controls" id="slider-controls">
-  <button type="button" id="slide-left" aria-label="Previous movies">‹</button>
-  <button type="button" id="slide-right" aria-label="Next movies">›</button>
+ <div class="slider-controls">
+  <button type="button" id="slide-left">‹</button>
+  <button type="button" id="slide-right">›</button>
  </div>
-
  <div class="movie-grid" id="movie-grid">
   <div class="empty">Loading movies...</div>
  </div>
@@ -257,19 +226,17 @@ let movies=[];
 let categories=[];
 let selectedCategory='All';
 
-const grid=document.getElementById('movie-grid');
-const search=document.getElementById('search');
-const heading=document.getElementById('movie-heading');
-const count=document.getElementById('search-count');
-const searchResults=document.getElementById('search-results');
+const $=id=>document.getElementById(id);
+const grid=$('movie-grid');
+const search=$('search');
+const heading=$('movie-heading');
+const count=$('search-count');
+const searchResults=$('search-results');
 
 function normalize(value){
- return String(value??'')
- .toLowerCase()
- .normalize('NFKC')
+ return String(value??'').toLowerCase().normalize('NFKC')
  .replace(/[^\p{L}\p{N}\s]/gu,' ')
- .replace(/\s+/g,' ')
- .trim();
+ .replace(/\s+/g,' ').trim();
 }
 
 function movieSearchText(movie){
@@ -281,13 +248,12 @@ function movieSearchText(movie){
 }
 
 function renderCategories(){
- const box=document.getElementById('categories');
+ const box=$('categories');
  box.innerHTML='';
 
  ['All',...categories].forEach(category=>{
   const button=document.createElement('button');
   button.textContent=category;
-
   if(category===selectedCategory)button.classList.add('active');
 
   button.onclick=()=>{
@@ -295,7 +261,6 @@ function renderCategories(){
    renderCategories();
    renderMovies();
   };
-
   box.appendChild(button);
  });
 }
@@ -304,19 +269,16 @@ function updateHero(){
  if(!movies.length)return;
 
  const movie=movies[0];
- const title=movie.title||'Unlimited Movies.';
- const description=movie.description||
-  'Discover your favourite movies and web series. Watch anytime, anywhere.';
- const poster=movie.poster||movie.posterUrl||'';
+ $('hero-title').textContent=movie.title||'Unlimited Movies.';
+ $('hero-description').textContent=movie.description||
+ 'Discover your favourite movies and web series. Watch anytime, anywhere.';
 
- document.getElementById('hero-title').textContent=title;
- document.getElementById('hero-description').textContent=description;
- document.getElementById('hero-play').href=
-  '/watch.html?id='+encodeURIComponent(movie.id);
+ const poster=movie.posterUrl||movie.poster||'';
+ $('hero-play').href='/watch.html?id='+encodeURIComponent(movie.id);
 
  if(poster){
-  document.getElementById('hero').style.backgroundImage=
-   `linear-gradient(90deg,#080808 2%,#080808df 35%,#08080855 100%),linear-gradient(0deg,#080808 0%,transparent 65%),url("${poster}")`;
+  $('hero').style.backgroundImage=
+  `linear-gradient(90deg,#080808 2%,#080808df 35%,#08080855 100%),linear-gradient(0deg,#080808 0%,transparent 65%),url("${poster}")`;
  }
 }
 
@@ -327,19 +289,15 @@ function renderMovies(){
  const filtered=movies.filter(movie=>{
   const text=movieSearchText(movie);
   const matchesSearch=words.every(word=>text.includes(word));
-
-  const matchesCategory=query!==''||
-   selectedCategory==='All'||
-   normalize(movie.category)===normalize(selectedCategory);
-
+  const matchesCategory=query!==''||selectedCategory==='All'||
+  normalize(movie.category||movie.genre)===normalize(selectedCategory);
   return matchesSearch&&matchesCategory;
  });
 
  heading.textContent=query?'Search Results':
-  selectedCategory==='All'?'Popular on CineFlix':selectedCategory+' Movies';
+ selectedCategory==='All'?'Popular on CineFlix':selectedCategory+' Movies';
 
  count.textContent=query?filtered.length+' movie(s) found':'';
-
  grid.innerHTML='';
 
  if(!filtered.length){
@@ -356,7 +314,7 @@ function renderMovies(){
   poster.className='poster';
   poster.loading='lazy';
   poster.alt=movie.title||'Movie poster';
-  poster.src=movie.poster||movie.posterUrl||'';
+  poster.src=movie.posterUrl||movie.poster||'';
   poster.onerror=()=>{
    poster.removeAttribute('src');
    poster.style.background='#252525';
@@ -369,27 +327,23 @@ function renderMovies(){
   title.textContent=movie.title||'Untitled Movie';
 
   const detail=document.createElement('p');
-  detail.textContent=[movie.category,movie.year]
-   .filter(Boolean).join(' • ');
+  detail.textContent=[movie.category||movie.genre,movie.year]
+  .filter(Boolean).join(' • ');
 
   info.append(title,detail);
   card.append(poster,info);
   grid.appendChild(card);
  });
-
  grid.scrollLeft=0;
 }
 
-/* Horizontal slider controls */
-document.getElementById('slide-left').addEventListener('click',()=>{
- grid.scrollBy({left:-grid.clientWidth*0.8,behavior:'smooth'});
+$('slide-left').addEventListener('click',()=>{
+ grid.scrollBy({left:-grid.clientWidth*.8,behavior:'smooth'});
+});
+$('slide-right').addEventListener('click',()=>{
+ grid.scrollBy({left:grid.clientWidth*.8,behavior:'smooth'});
 });
 
-document.getElementById('slide-right').addEventListener('click',()=>{
- grid.scrollBy({left:grid.clientWidth*0.8,behavior:'smooth'});
-});
-
-/* Small live search dropdown */
 function renderSearchSuggestions(){
  const query=normalize(search.value);
  searchResults.innerHTML='';
@@ -400,7 +354,6 @@ function renderSearchSuggestions(){
  }
 
  const words=query.split(' ').filter(Boolean);
-
  const results=movies.filter(movie=>{
   const text=movieSearchText(movie);
   return words.every(word=>text.includes(word));
@@ -428,7 +381,7 @@ function renderSearchSuggestions(){
   const img=document.createElement('img');
   img.alt=movie.title||'Movie poster';
   img.loading='lazy';
-  img.src=movie.poster||movie.posterUrl||'';
+  img.src=movie.posterUrl||movie.poster||'';
   img.onerror=()=>{
    img.removeAttribute('src');
    img.style.background='#333';
@@ -441,8 +394,8 @@ function renderSearchSuggestions(){
   title.textContent=movie.title||'Untitled Movie';
 
   const detail=document.createElement('p');
-  detail.textContent=[movie.category,movie.year]
-   .filter(Boolean).join(' • ');
+  detail.textContent=[movie.category||movie.genre,movie.year]
+  .filter(Boolean).join(' • ');
 
   info.append(title,detail);
   item.append(img,info);
@@ -456,9 +409,7 @@ search.addEventListener('input',()=>{
  renderMovies();
  renderSearchSuggestions();
 });
-
 search.addEventListener('focus',renderSearchSuggestions);
-
 search.addEventListener('keydown',event=>{
  if(event.key==='Escape'){
   searchResults.classList.remove('show');
@@ -474,27 +425,23 @@ document.addEventListener('click',event=>{
 
 async function loadMovies(){
  try{
-  const response=await fetch('/api/movies');
+  const response=await fetch('/api/movies',{cache:'no-store'});
   if(!response.ok)throw new Error('Movies request failed');
 
   const data=await response.json();
   movies=Array.isArray(data)?data:(data.movies||[]);
-
   updateHero();
   renderMovies();
 
-  if(document.activeElement===search){
-   renderSearchSuggestions();
-  }
+  if(document.activeElement===search)renderSearchSuggestions();
  }catch(error){
-  grid.innerHTML=
-   '<div class="empty">Could not load movies. Please refresh.</div>';
+  grid.innerHTML='<div class="empty">Could not load movies. Please refresh.</div>';
  }
 }
 
 async function loadCategories(){
  try{
-  const response=await fetch('/api/categories');
+  const response=await fetch('/api/categories',{cache:'no-store'});
   if(!response.ok)throw new Error('Categories request failed');
 
   const data=await response.json();
@@ -505,6 +452,44 @@ async function loadCategories(){
  }
 }
 
+/* Visitor/Admin login menu */
+async function updateVisitorMenu(){
+ try{
+  const response=await fetch('/api/visitor/status',{
+   credentials:'same-origin',
+   cache:'no-store'
+  });
+  if(!response.ok)throw new Error('Status unavailable');
+
+  const status=await response.json();
+  const login=$('visitorLoginLink');
+  const logout=$('visitorLogoutLink');
+
+  if(status.loggedIn||status.isAdmin){
+   login.hidden=true;
+   logout.hidden=false;
+  }else{
+   login.hidden=false;
+   logout.hidden=true;
+  }
+ }catch(error){
+  console.error('Visitor status:',error);
+ }
+}
+
+$('visitorLogoutLink').addEventListener('click',async event=>{
+ event.preventDefault();
+ try{
+  await fetch('/api/visitor/logout',{
+   method:'POST',
+   credentials:'same-origin'
+  });
+  location.reload();
+ }catch(error){
+  alert('Logout failed. Please try again.');
+ }
+});
+
 /* Snow effect */
 function makeSnow(){
  const snow=document.createElement('div');
@@ -513,7 +498,6 @@ function makeSnow(){
  snow.style.left=Math.random()*100+'vw';
  snow.style.fontSize=(10+Math.random()*12)+'px';
  snow.style.animationDuration=(5+Math.random()*6)+'s';
-
  document.body.appendChild(snow);
  setTimeout(()=>snow.remove(),11000);
 }
@@ -522,6 +506,7 @@ setInterval(makeSnow,500);
 
 loadCategories();
 loadMovies();
+updateVisitorMenu();
 </script>
 
 </body>
