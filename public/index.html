@@ -4,412 +4,55 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080808">
+<meta name="theme-color" content="#09090d">
 <title>CineFlix - Watch Movies</title>
 
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-
-:root{
- --bg:#080808;
- --panel:#181818;
- --red:#e50914;
- --text:#fff;
- --muted:#aaa;
-}
-
-html{scroll-behavior:smooth}
-
-body{
- background:var(--bg);
- color:var(--text);
- font-family:Arial,Helvetica,sans-serif;
- overflow-x:hidden;
-}
-
+:root{--bg:#09090d;--panel:#17171f;--red:#e50914;--text:#fff;--muted:#aaa}
+body{background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
 a{color:inherit;text-decoration:none}
-button,input{font:inherit}
-
-/* HEADER */
-
-header{
- height:68px;
- padding:0 5%;
- display:flex;
- align-items:center;
- justify-content:space-between;
- position:sticky;
- top:0;
- z-index:50;
- background:linear-gradient(180deg,#080808 0%,#080808f5 100%);
- border-bottom:1px solid #252525;
-}
-
-.logo{
- font-size:29px;
- font-weight:900;
- color:var(--red);
- letter-spacing:-1px;
-}
-
-.logo span{color:white}
-
-.header-right{
- display:flex;
- align-items:center;
- gap:15px;
-}
-
-.search{
- width:240px;
- padding:11px 14px;
- background:#171717;
- border:1px solid #555;
- border-radius:5px;
- color:white;
- outline:none;
-}
-
-.search:focus{border-color:white}
-
-.admin-link{
- background:var(--red);
- padding:10px 17px;
- border-radius:4px;
- font-size:13px;
- font-weight:bold;
-}
-
-/* HERO */
-
-.hero{
- min-height:490px;
- position:relative;
- display:flex;
- align-items:center;
- padding:65px 6%;
- overflow:hidden;
- background:#171717;
-}
-
-.hero-backdrop{
- position:absolute;
- inset:0;
- background-size:cover;
- background-position:center 25%;
- opacity:.58;
- transition:background-image .3s;
-}
-
-.hero-gradient{
- position:absolute;
- inset:0;
- background:
- linear-gradient(90deg,#080808 0%,#080808dd 35%,#08080855 75%,#08080822 100%),
- linear-gradient(0deg,#080808 0%,transparent 45%,#08080855 100%);
-}
-
-.hero-content{
- position:relative;
- z-index:2;
- max-width:620px;
-}
-
-.hero-tag{
- color:#ff414a;
- letter-spacing:4px;
- font-size:12px;
- font-weight:bold;
- margin-bottom:17px;
-}
-
-.hero h1{
- font-size:clamp(38px,6vw,68px);
- font-weight:900;
- line-height:1.05;
- margin-bottom:17px;
- text-shadow:0 3px 20px #000;
-}
-
-.hero-description{
- color:#ddd;
- font-size:16px;
- line-height:1.7;
- max-width:540px;
- margin-bottom:25px;
- text-shadow:0 2px 8px #000;
-}
-
-.hero-actions{
- display:flex;
- gap:12px;
- flex-wrap:wrap;
-}
-
-.hero-btn{
- border:0;
- border-radius:4px;
- padding:13px 24px;
- display:inline-flex;
- align-items:center;
- justify-content:center;
- gap:9px;
- font-weight:bold;
- cursor:pointer;
- transition:.2s;
-}
-
-.play-btn{
- background:white;
- color:black;
-}
-
-.play-btn:hover{background:#ddd}
-
-.browse-btn{
- background:#555b;
- color:white;
-}
-
-.browse-btn:hover{background:#777b}
-
-.hero-empty{
- font-size:clamp(35px,6vw,60px);
- font-weight:900;
-}
-
-/* CATEGORY */
-
-.section{
- padding:25px 5%;
- position:relative;
- z-index:4;
-}
-
-.section-title{
- font-size:23px;
- font-weight:800;
- margin-bottom:19px;
-}
-
-.category-nav{
- display:flex;
- gap:10px;
- overflow-x:auto;
- padding:4px 0 16px;
- scrollbar-width:none;
-}
-
-.category-nav::-webkit-scrollbar{display:none}
-
-.category-btn{
- border:1px solid #444;
- background:#202020;
- color:#ddd;
- padding:10px 18px;
- border-radius:22px;
- white-space:nowrap;
- cursor:pointer;
- transition:.2s;
-}
-
-.category-btn:hover,
-.category-btn.active{
- background:var(--red);
- border-color:var(--red);
- color:white;
-}
-
-/* MOVIES */
-
-.movie-grid{
- display:grid;
- grid-template-columns:repeat(auto-fill,minmax(155px,1fr));
- gap:25px 15px;
-}
-
-.movie-card{
- display:block;
- min-width:0;
- cursor:pointer;
- transition:transform .25s;
-}
-
-.movie-card:hover{transform:scale(1.045)}
-
-.poster{
- aspect-ratio:2/3;
- background:#202020;
- border-radius:7px;
- overflow:hidden;
- position:relative;
- box-shadow:0 5px 15px #0008;
-}
-
-.poster img{
- width:100%;
- height:100%;
- object-fit:cover;
- display:block;
-}
-
-.poster-placeholder{
- width:100%;
- height:100%;
- display:flex;
- align-items:center;
- justify-content:center;
- font-size:40px;
- color:#777;
- background:linear-gradient(135deg,#242424,#111);
-}
-
-.play-overlay{
- position:absolute;
- inset:0;
- background:#0009;
- display:flex;
- align-items:center;
- justify-content:center;
- opacity:0;
- transition:.2s;
-}
-
-.movie-card:hover .play-overlay{opacity:1}
-
-.play-circle{
- width:52px;
- height:52px;
- background:var(--red);
- border-radius:50%;
- display:flex;
- align-items:center;
- justify-content:center;
- font-size:22px;
- padding-left:3px;
-}
-
-.movie-info{padding:11px 2px}
-
-.movie-title{
- font-size:14px;
- font-weight:bold;
- white-space:nowrap;
- overflow:hidden;
- text-overflow:ellipsis;
-}
-
-.movie-genre{
- font-size:12px;
- color:#999;
- margin-top:6px;
-}
-
-.empty{
- padding:45px 12px;
- color:#999;
- text-align:center;
- grid-column:1/-1;
-}
-
-.empty strong{
- display:block;
- color:white;
- margin-bottom:9px;
- font-size:19px;
-}
-
-/* TRENDING LABEL */
-
-.trending-label{
- display:inline-block;
- color:#ff414a;
- font-size:11px;
- font-weight:bold;
- letter-spacing:2px;
- margin-bottom:8px;
-}
-
-/* FOOTER */
-
-footer{
- padding:30px 15px;
- text-align:center;
- color:#777;
- border-top:1px solid #222;
- font-size:13px;
- position:relative;
- z-index:4;
-}
-
-/* MOBILE */
-
+header{height:65px;padding:0 5%;display:flex;align-items:center;justify-content:space-between;background:#09090df2;position:sticky;top:0;z-index:20;border-bottom:1px solid #25252d}
+.logo{font-size:27px;font-weight:900;color:#e50914;letter-spacing:1px}
+.nav{display:flex;align-items:center;gap:20px}
+.nav a{font-size:14px;color:#ddd}
+.admin-link{background:#e50914;padding:9px 14px;border-radius:5px;color:white!important}
+.search-wrap{padding:18px 5% 5px}
+.search{width:100%;background:#17171f;border:1px solid #333;color:white;padding:14px 16px;border-radius:8px;font-size:15px;outline:none}
+.search:focus{border-color:#e50914}
+.hero{min-height:330px;padding:55px 6%;display:flex;align-items:center;background:linear-gradient(90deg,#09090d 5%,#09090dcc 55%,#09090d33),linear-gradient(0deg,#09090d,#17171f);position:relative;overflow:hidden}
+.hero-content{max-width:600px;position:relative;z-index:1}
+.hero h1{font-size:clamp(35px,7vw,65px);font-weight:900;margin-bottom:12px}
+.hero p{color:#ccc;line-height:1.6;margin-bottom:22px}
+.hero-buttons{display:flex;gap:12px;flex-wrap:wrap}
+.btn{padding:12px 22px;border-radius:5px;font-weight:bold;display:inline-block}
+.btn-red{background:#e50914;color:white}
+.btn-dark{background:#333;color:white}
+.section{padding:24px 5%}
+.section h2{font-size:22px;margin-bottom:17px}
+.categories{display:flex;gap:10px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
+.categories button{flex-shrink:0;background:#202029;border:1px solid #363640;color:#ddd;padding:9px 17px;border-radius:22px;cursor:pointer}
+.categories button.active,.categories button:hover{background:#e50914;border-color:#e50914;color:white}
+.movie-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:18px}
+.movie-card{background:#17171f;border-radius:9px;overflow:hidden;transition:.2s}
+.movie-card:hover{transform:translateY(-5px);box-shadow:0 8px 25px #0009}
+.poster{width:100%;aspect-ratio:2/3;object-fit:cover;background:#25252d;display:block}
+.movie-info{padding:11px}
+.movie-info h3{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:7px}
+.movie-info p{font-size:12px;color:#aaa}
+.empty{text-align:center;color:#aaa;padding:40px 10px;grid-column:1/-1}
+footer{text-align:center;padding:30px 15px;color:#777;border-top:1px solid #222;margin-top:35px;font-size:13px}
+.snow{position:fixed;top:-10px;color:white;pointer-events:none;z-index:30;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh);opacity:.2}}
 @media(max-width:600px){
- header{
-  height:60px;
-  padding:0 4%;
- }
-
+ header{height:58px;padding:0 4%}
  .logo{font-size:23px}
-
- .header-right{gap:8px}
-
- .search{
-  width:125px;
-  padding:9px;
-  font-size:12px;
- }
-
- .admin-link{
-  padding:9px 11px;
-  font-size:11px;
- }
-
- .hero{
-  min-height:390px;
-  padding:45px 5%;
-  align-items:flex-end;
- }
-
- .hero-backdrop{background-position:center}
-
- .hero-gradient{
-  background:
-   linear-gradient(0deg,#080808 0%,#080808dd 25%,transparent 100%),
-   linear-gradient(90deg,#08080855,transparent);
- }
-
- .hero h1{font-size:39px}
-
- .hero-description{
-  font-size:13px;
-  line-height:1.6;
- }
-
- .hero-btn{
-  padding:11px 17px;
-  font-size:13px;
- }
-
- .section{padding:20px 4% 27px}
-
- .section-title{font-size:19px}
-
- .movie-grid{
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:19px 11px;
- }
-
- .movie-title{font-size:13px}
-
- .poster{border-radius:6px}
-}
-
-@media(min-width:900px){
- .hero{min-height:540px}
- .movie-grid{
-  grid-template-columns:repeat(6,minmax(0,1fr));
- }
+ .nav{gap:12px}
+ .nav a{font-size:12px}
+ .hero{min-height:290px;padding:38px 5%}
+ .section{padding:20px 4%}
+ .movie-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .movie-info{padding:9px}
 }
 </style>
 </head>
@@ -417,396 +60,184 @@ footer{
 <body>
 
 <header>
- <a class="logo" href="/">Cine<span>Flix</span></a>
-
- <div class="header-right">
-  <input
-   class="search"
-   id="search"
-   type="search"
-   placeholder="Search movies..."
-   aria-label="Search movies"
-  >
-  <a class="admin-link" href="/admin.html">Admin</a>
- </div>
+ <a href="/" class="logo">CINEFLIX</a>
+ <nav class="nav">
+  <a href="/">Home</a>
+  <a href="#movies">Movies</a>
+  <a href="/admin.html" class="admin-link">Admin</a>
+ </nav>
 </header>
 
-<!-- HERO -->
+<div class="search-wrap">
+ <input id="search" class="search" type="search" placeholder="Search movies, actors, language...">
+</div>
 
-<section class="hero" id="hero">
- <div class="hero-backdrop" id="heroBackdrop"></div>
- <div class="hero-gradient"></div>
-
+<section class="hero">
  <div class="hero-content">
-  <div class="hero-tag">WELCOME TO CINEFLIX</div>
-
-  <h1 id="heroTitle">Unlimited Movies.</h1>
-
-  <p class="hero-description" id="heroDescription">
-   Discover your favorite movies and enjoy an amazing entertainment experience.
-   Watch anytime, anywhere.
-  </p>
-
-  <div class="hero-actions">
-   <a class="hero-btn play-btn" id="heroPlay" href="#movies">
-    ▶ Play Now
-   </a>
-
-   <a class="hero-btn browse-btn" href="#movies">
-    Browse Movies
-   </a>
+  <h1>Unlimited Movies.</h1>
+  <p>Discover your favourite movies and web series. Watch anytime, anywhere.</p>
+  <div class="hero-buttons">
+   <a href="#movies" class="btn btn-red">Browse Movies</a>
+   <a href="/admin.html" class="btn btn-dark">Admin Panel</a>
   </div>
  </div>
 </section>
-
-<!-- CATEGORIES -->
 
 <section class="section">
- <h2 class="section-title">Explore Categories</h2>
-
- <div class="category-nav" id="categoryNav">
-  <button class="category-btn active" data-category="all">
-   All Movies
-  </button>
+ <h2>Explore Categories</h2>
+ <div class="categories" id="categories">
+  <button class="active" data-category="All">All</button>
  </div>
 </section>
 
-<!-- MOVIE LIST -->
-
-<section class="section" id="movies" style="padding-top:0">
-
- <div class="trending-label">CINEFLIX COLLECTION</div>
-
- <h2 class="section-title" id="listTitle">Trending Movies</h2>
-
- <div class="movie-grid" id="movieGrid">
-  <div class="empty">
-   <strong>Loading movies...</strong>
-   Please wait
-  </div>
+<section class="section" id="movies">
+ <h2 id="movie-heading">Popular Movies</h2>
+ <div class="movie-grid" id="movie-grid">
+  <div class="empty">Loading movies...</div>
  </div>
-
 </section>
 
 <footer>
- © <span id="year"></span> CineFlix. All rights reserved.
+ <p>© 2026 CineFlix. All rights reserved.</p>
+ <p style="margin-top:8px">Your Movie Entertainment Destination</p>
 </footer>
 
 <script>
-const grid=document.getElementById('movieGrid');
-const search=document.getElementById('search');
-const categoryNav=document.getElementById('categoryNav');
-const listTitle=document.getElementById('listTitle');
-
-const heroTitle=document.getElementById('heroTitle');
-const heroDescription=document.getElementById('heroDescription');
-const heroBackdrop=document.getElementById('heroBackdrop');
-const heroPlay=document.getElementById('heroPlay');
-
 let movies=[];
 let categories=[];
-let selectedCategory='all';
+let selectedCategory='All';
 
-document.getElementById('year').textContent=new Date().getFullYear();
+const grid=document.getElementById('movie-grid');
+const search=document.getElementById('search');
+const heading=document.getElementById('movie-heading');
 
-function escapeHTML(value){
- return String(value??'').replace(/[&<>"']/g,c=>({
-  '&':'&amp;',
-  '<':'&lt;',
-  '>':'&gt;',
-  '"':'&quot;',
-  "'":'&#39;'
- }[c]));
+function normalize(value){
+ return String(value??'').toLowerCase().trim();
 }
 
-function safeURL(value){
- try{
-  const u=new URL(value,location.origin);
+function renderCategories(){
+ const box=document.getElementById('categories');
+ box.innerHTML='';
 
-  if(u.protocol==='http:'||u.protocol==='https:'){
-   return u.href;
-  }
- }catch(e){}
+ ['All',...categories].forEach(category=>{
+  const button=document.createElement('button');
+  button.textContent=category;
+  button.dataset.category=category;
 
- return '';
-}
+  if(category===selectedCategory)button.classList.add('active');
 
-function getCategory(movie){
- return String(movie.category||movie.genre||'Other').trim()||'Other';
-}
+  button.onclick=()=>{
+   selectedCategory=category;
+   renderCategories();
+   renderMovies();
+  };
 
-/* FEATURED MOVIE */
-
-function renderHero(){
- const featured=movies.find(movie=>movie.posterUrl)||movies[0];
-
- if(!featured){
-  heroTitle.textContent='Unlimited Movies.';
-  heroDescription.textContent=
-   'Discover your favorite movies and enjoy an amazing entertainment experience.';
-  heroBackdrop.style.backgroundImage='';
-  heroPlay.href='#movies';
-  return;
- }
-
- heroTitle.textContent=featured.title||'Featured Movie';
-
- heroDescription.textContent=
-  featured.description||'Discover and enjoy your favorite movie on CineFlix.';
-
- const poster=safeURL(featured.posterUrl);
-
- if(poster){
-  heroBackdrop.style.backgroundImage=
-   `url("${poster}")`;
- }else{
-  heroBackdrop.style.backgroundImage='';
- }
-
- heroPlay.href='/watch.html?id='+encodeURIComponent(featured.id);
-}
-
-/* LOAD MOVIES */
-
-async function loadMovies(){
- try{
-  const response=await fetch('/api/movies',{cache:'no-store'});
-
-  if(!response.ok){
-   throw new Error('Movies request failed');
-  }
-
-  const data=await response.json();
-
-  movies=Array.isArray(data)?data:(data.movies||[]);
-
-  renderHero();
-
-  await loadCategories();
-
-  renderAll();
-
- }catch(error){
-  grid.innerHTML=
-   '<div class="empty"><strong>Unable to load movies</strong>Please refresh the page.</div>';
- }
-}
-
-/* LOAD CATEGORIES */
-
-async function loadCategories(){
- try{
-  const response=await fetch('/api/categories',{cache:'no-store'});
-
-  if(!response.ok){
-   throw new Error('Categories unavailable');
-  }
-
-  const data=await response.json();
-
-  categories=Array.isArray(data)?data:(data.categories||[]);
-
- }catch(error){
-  categories=[];
- }
-
- const movieCategories=movies.map(getCategory);
-
- categories=[...new Set([...categories,...movieCategories])];
-
- renderCategoryButtons();
-}
-
-/* CATEGORY BUTTONS */
-
-function renderCategoryButtons(){
-
- const allButton=
-  '<button class="category-btn" data-category="all">All Movies</button>';
-
- const buttons=categories.map(category=>
-  `<button class="category-btn" data-category="${escapeHTML(category)}">${escapeHTML(category)}</button>`
- ).join('');
-
- categoryNav.innerHTML=allButton+buttons;
-
- categoryNav.querySelectorAll('.category-btn').forEach(button=>{
-
-  if(button.dataset.category===selectedCategory){
-   button.classList.add('active');
-  }
-
-  button.addEventListener('click',()=>{
-
-   selectedCategory=button.dataset.category;
-
-   categoryNav.querySelectorAll('.category-btn').forEach(b=>{
-    b.classList.remove('active');
-   });
-
-   button.classList.add('active');
-
-   renderAll();
-
-  });
+  box.appendChild(button);
  });
 }
 
-/* POSTER */
+function renderMovies(){
+ const query=normalize(search.value);
 
-function posterHTML(movie){
+ let filtered=movies.filter(movie=>{
+  const searchable=[
+   movie.title,
+   movie.description,
+   movie.category,
+   movie.genre,
+   movie.language,
+   movie.year,
+   movie.cast,
+   movie.director
+  ].map(normalize).join(' ');
 
- const poster=safeURL(movie.posterUrl);
+  const matchesSearch=!query||searchable.includes(query);
+  const matchesCategory=query||selectedCategory==='All'||
+   normalize(movie.category)===normalize(selectedCategory);
 
- return poster
-  ?`<img src="${escapeHTML(poster)}" alt="${escapeHTML(movie.title||'Movie poster')}" loading="lazy" onerror="this.outerHTML='<div class=&quot;poster-placeholder&quot;>🎬</div>'">`
-  :'<div class="poster-placeholder">🎬</div>';
-}
+  return matchesSearch&&matchesCategory;
+ });
 
-/* MOVIE CARD */
+ heading.textContent=query?'Search Results':
+  selectedCategory==='All'?'Popular Movies':selectedCategory+' Movies';
 
-function movieCard(movie){
-
- return `
- <a class="movie-card"
- href="/watch.html?id=${encodeURIComponent(movie.id??'')}"
- style="color:white">
-
-  <div class="poster">
-   ${posterHTML(movie)}
-
-   <div class="play-overlay">
-    <div class="play-circle">▶</div>
-   </div>
-  </div>
-
-  <div class="movie-info">
-   <div class="movie-title">
-    ${escapeHTML(movie.title||'Untitled Movie')}
-   </div>
-
-   <div class="movie-genre">
-    ${escapeHTML(getCategory(movie))}
-   </div>
-  </div>
-
- </a>`;
-}
-
-/* RENDER MOVIES */
-
-function renderAll(){
-
- 
-const term = search.value.toLowerCase().trim();
-
-const filtered = movies.filter(movie => {
-  const matchesSearch =
-    !term ||
-    [
-      movie.title,
-      movie.description,
-      movie.category,
-      movie.genre,
-      movie.language
-    ].some(value =>
-      String(value || '').toLowerCase().includes(term)
-    );
-
-  const matchesCategory =
-    selectedCategory === 'all' ||
-    getCategory(movie).toLowerCase() === selectedCategory.toLowerCase();
-
-  return matchesSearch && matchesCategory;
-});
-
- listTitle.textContent=
-  selectedCategory==='all'?'Trending Movies':selectedCategory+' Movies';
+ grid.innerHTML='';
 
  if(!filtered.length){
-
-  grid.innerHTML=
-   '<div class="empty"><strong>No movies found</strong>Try another search or category.</div>';
-
+  grid.innerHTML='<div class="empty">No movies found.</div>';
   return;
  }
 
- grid.innerHTML=filtered.map(movieCard).join('');
+ filtered.forEach(movie=>{
+  const card=document.createElement('a');
+  card.className='movie-card';
+  card.href='/watch.html?id='+encodeURIComponent(movie.id);
+
+  const poster=document.createElement('img');
+  poster.className='poster';
+  poster.loading='lazy';
+  poster.alt=movie.title||'Movie poster';
+  poster.src=movie.poster||movie.posterUrl||'';
+  poster.onerror=()=>{poster.style.background='#25252d';};
+
+  const info=document.createElement('div');
+  info.className='movie-info';
+
+  const title=document.createElement('h3');
+  title.textContent=movie.title||'Untitled Movie';
+
+  const detail=document.createElement('p');
+  detail.textContent=[movie.category,movie.year].filter(Boolean).join(' • ');
+
+  info.append(title,detail);
+  card.append(poster,info);
+  grid.appendChild(card);
+ });
 }
 
-search.addEventListener('input',renderAll);
+search.addEventListener('input',renderMovies);
 
-/* SNOWFALL EFFECT */
+async function loadMovies(){
+ try{
+  const response=await fetch('/api/movies');
+  if(!response.ok)throw new Error('Movies request failed');
 
-(function(){
-
- const canvas=document.createElement('canvas');
-
- canvas.style.cssText=
-  'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;opacity:.35';
-
- document.body.appendChild(canvas);
-
- const ctx=canvas.getContext('2d');
-
- let flakes=[];
-
- function resize(){
-
-  canvas.width=window.innerWidth;
-  canvas.height=window.innerHeight;
-
-  flakes=Array.from({length:55},()=>({
-
-   x:Math.random()*canvas.width,
-   y:Math.random()*canvas.height,
-   r:Math.random()*2+1,
-   s:Math.random()*1.2+.4,
-   d:Math.random()-.5
-
-  }));
+  const data=await response.json();
+  movies=Array.isArray(data)?data:(data.movies||[]);
+  renderMovies();
+ }catch(error){
+  grid.innerHTML='<div class="empty">Could not load movies. Please refresh the page.</div>';
  }
+}
 
- function draw(){
+async function loadCategories(){
+ try{
+  const response=await fetch('/api/categories');
+  if(!response.ok)throw new Error('Categories request failed');
 
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-
-  ctx.fillStyle='rgba(255,255,255,.8)';
-
-  flakes.forEach(f=>{
-
-   ctx.beginPath();
-   ctx.arc(f.x,f.y,f.r,0,Math.PI*2);
-   ctx.fill();
-
-   f.y+=f.s;
-   f.x+=f.d;
-
-   if(f.y>canvas.height){
-    f.y=-5;
-    f.x=Math.random()*canvas.width;
-   }
-
-   if(f.x>canvas.width)f.x=0;
-   if(f.x<0)f.x=canvas.width;
-
-  });
-
-  requestAnimationFrame(draw);
+  const data=await response.json();
+  categories=Array.isArray(data)?data:(data.categories||[]);
+  renderCategories();
+ }catch(error){
+  renderCategories();
  }
+}
 
- resize();
+function makeSnow(){
+ const snow=document.createElement('div');
+ snow.className='snow';
+ snow.textContent='❄';
+ snow.style.left=Math.random()*100+'vw';
+ snow.style.fontSize=(10+Math.random()*12)+'px';
+ snow.style.animationDuration=(5+Math.random()*6)+'s';
+ document.body.appendChild(snow);
+ setTimeout(()=>snow.remove(),11000);
+}
 
- window.addEventListener('resize',resize);
+setInterval(makeSnow,450);
 
- draw();
-
-})();
-
-/* START */
-
+loadCategories();
 loadMovies();
-
 </script>
 
 </body>
