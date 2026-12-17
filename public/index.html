@@ -697,21 +697,28 @@ function movieCard(movie){
 
 function renderAll(){
 
- const term=search.value.toLowerCase().trim();
+ 
+const term = search.value.toLowerCase().trim();
 
- const filtered=movies.filter(movie=>{
+const filtered = movies.filter(movie => {
+  const matchesSearch =
+    !term ||
+    [
+      movie.title,
+      movie.description,
+      movie.category,
+      movie.genre,
+      movie.language
+    ].some(value =>
+      String(value || '').toLowerCase().includes(term)
+    );
 
-  const matchesSearch=
-   String(movie.title||'').toLowerCase().includes(term)||
-   String(movie.description||'').toLowerCase().includes(term)||
-   getCategory(movie).toLowerCase().includes(term);
+  const matchesCategory =
+    selectedCategory === 'all' ||
+    getCategory(movie).toLowerCase() === selectedCategory.toLowerCase();
 
-  const matchesCategory=
-   selectedCategory==='all'||
-   getCategory(movie).toLowerCase()===selectedCategory.toLowerCase();
-
-  return matchesSearch&&matchesCategory;
- });
+  return matchesSearch && matchesCategory;
+});
 
  listTitle.textContent=
   selectedCategory==='all'?'Trending Movies':selectedCategory+' Movies';
