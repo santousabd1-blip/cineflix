@@ -896,7 +896,18 @@ app.get('/media/:type/*', async (req, res) => {
     if (!res.headersSent) res.sendStatus(500);
   }
 });
+function checkRoute(routePath, method) {
+  return app._router.stack.some(layer =>
+    layer.route &&
+    layer.route.path === routePath &&
+    layer.route.methods[method]
+  );
+}
 
+console.log('VISITOR GET ROUTE:', checkRoute('/api/admin/visitors', 'get'));
+console.log('VISITOR POST ROUTE:', checkRoute('/api/admin/visitors', 'post'));
+console.log('VISITOR PUT ROUTE:', checkRoute('/api/admin/visitors/:id', 'put'));
+console.log('VISITOR DELETE ROUTE:', checkRoute('/api/admin/visitors/:id', 'delete'));
 app.listen(PORT, () => {
   console.log(`CineFlix running on port ${PORT}`);
 });
