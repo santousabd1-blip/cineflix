@@ -1,0 +1,111 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080808">
+<title>CineFlix - Visitor Login</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+ min-height:100vh;background:#080808;color:white;
+ font-family:Arial,sans-serif;display:flex;
+ align-items:center;justify-content:center;padding:20px
+}
+.box{
+ width:100%;max-width:390px;background:#181818;
+ padding:30px;border-radius:12px;
+ box-shadow:0 10px 40px #000
+}
+.logo{
+ color:#e50914;text-align:center;
+ font-size:30px;font-weight:900;margin-bottom:12px
+}
+h2{text-align:center;margin:15px 0}
+p{color:#aaa;text-align:center;font-size:13px;line-height:1.6}
+label{display:block;margin-top:18px;font-size:14px}
+input{
+ display:block;width:100%;margin-top:8px;
+ padding:13px;border-radius:6px;
+ border:1px solid #444;background:#101010;
+ color:white;font-size:15px;outline:none
+}
+input:focus{border-color:#e50914}
+button{
+ width:100%;margin-top:22px;padding:13px;
+ border:0;border-radius:6px;background:#e50914;
+ color:white;font-weight:bold;font-size:16px;cursor:pointer
+}
+button:disabled{opacity:.6}
+#message{margin-top:16px;color:#ff7777;min-height:20px}
+a{display:block;text-align:center;margin-top:20px;color:#ddd;text-decoration:none;font-size:14px}
+a:hover{color:#e50914}
+</style>
+</head>
+<body>
+<main class="box">
+ <div class="logo">CINEFLIX</div>
+ <h2>Visitor Login</h2>
+ <p>Login with the account provided by CineFlix Admin.</p>
+
+ <form id="loginForm">
+  <label>Username
+   <input id="username" type="text" required
+    maxlength="30" autocomplete="username">
+  </label>
+
+  <label>Password
+   <input id="password" type="password" required
+    autocomplete="current-password">
+  </label>
+
+  <button id="loginButton" type="submit">Login & Watch</button>
+ </form>
+
+ <p id="message" role="status"></p>
+ <a href="/">← Back to Home</a>
+</main>
+
+<script>
+const form=document.getElementById('loginForm');
+const button=document.getElementById('loginButton');
+const message=document.getElementById('message');
+
+form.addEventListener('submit',async event=>{
+ event.preventDefault();
+
+ button.disabled=true;
+ button.textContent='Logging in...';
+ message.textContent='';
+
+ try{
+  const response=await fetch('/api/visitor/login',{
+   method:'POST',
+   credentials:'same-origin',
+   cache:'no-store',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({
+    username:document.getElementById('username').value.trim(),
+    password:document.getElementById('password').value
+   })
+  });
+
+  const data=await response.json().catch(()=>({}));
+
+  if(!response.ok){
+   throw new Error(data.error||'Login failed.');
+  }
+
+  location.href='/';
+
+ }catch(error){
+  message.textContent=error.message;
+ }finally{
+  button.disabled=false;
+  button.textContent='Login & Watch';
+ }
+});
+</script>
+</body>
+</html>
