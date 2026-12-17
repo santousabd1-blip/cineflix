@@ -9,39 +9,39 @@
 <link rel="stylesheet" href="/style.css">
 
 <style>
-.admin {max-width:850px;margin:30px auto;padding:16px}
-.panel {background:#181820;padding:20px;border-radius:14px;margin:18px 0}
-.panel label {display:block;margin:15px 0}
-.panel input,.panel textarea,.panel select {
- display:block;width:100%;box-sizing:border-box;margin-top:8px;
- padding:12px;border-radius:8px;border:1px solid #444;
- background:#101016;color:white;font-size:15px
+.admin{max-width:850px;margin:30px auto;padding:16px}
+.panel{background:#181820;padding:20px;border-radius:14px;margin:18px 0}
+.panel label{display:block;margin:15px 0}
+.panel input,.panel textarea,.panel select{
+display:block;width:100%;box-sizing:border-box;margin-top:8px;
+padding:12px;border-radius:8px;border:1px solid #444;
+background:#101016;color:white;font-size:15px
 }
-.panel select option {background:#101016;color:white}
-.status {margin-top:12px;color:white}
-.movie-row {
- display:flex;justify-content:space-between;align-items:center;
- padding:12px 0;border-bottom:1px solid #444;gap:12px
+.panel select option{background:#101016;color:white}
+.status{margin-top:12px;color:white}
+.movie-row,.category-row{
+display:flex;justify-content:space-between;align-items:center;
+padding:12px 0;border-bottom:1px solid #444;gap:12px
 }
-.movie-row small {display:block;color:#aaa;margin-top:5px}
-.movie-actions {display:flex;gap:8px;flex-wrap:wrap}
-.danger,.edit-btn,.create-btn {
- color:white;padding:10px 14px;border:0;border-radius:7px;cursor:pointer
+.movie-row small{display:block;color:#aaa;margin-top:5px}
+.movie-actions,.category-actions{display:flex;gap:8px;flex-wrap:wrap}
+.danger,.edit-btn,.create-btn,.rename-btn{
+color:white;padding:10px 14px;border:0;border-radius:7px;cursor:pointer
 }
-.danger {background:#a32232}
-.edit-btn {background:#315dba}
-.create-btn {background:#16865b}
-.category-create {
- display:flex;gap:9px;align-items:center;flex-wrap:wrap
-}
-.category-create input {flex:1;min-width:150px}
-.category-create button {white-space:nowrap}
-[hidden] {display:none!important}
-button:disabled {opacity:.5;cursor:not-allowed}
-@media(max-width:550px) {
- .admin {padding:12px}
- .panel {padding:15px}
- .movie-row {align-items:flex-start;flex-direction:column}
+.danger{background:#a32232}
+.edit-btn{background:#315dba}
+.create-btn{background:#16865b}
+.rename-btn{background:#7651b5}
+.category-create{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.category-create input{flex:1;min-width:150px}
+.category-create button{white-space:nowrap}
+.category-row span{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:550px){
+.admin{padding:12px}
+.panel{padding:15px}
+.movie-row,.category-row{align-items:flex-start;flex-direction:column}
 }
 </style>
 </head>
@@ -119,21 +119,14 @@ accept="image/jpeg,image/png,image/webp">
 </form>
 </div>
 
-<!-- Category management -->
 <div class="panel">
 <h2>Create New Category / Folder</h2>
-<p class="muted">
-নিজের পছন্দমতো নতুন Folder তৈরি করো। তৈরি হলে Upload ও Edit তালিকায় দেখা যাবে।
-</p>
+<p class="muted">Create your own movie categories.</p>
 
 <form id="categoryForm">
 <div class="category-create">
-<input
- id="newCategory"
- type="text"
- maxlength="40"
- placeholder="Example: Korean, Anime, Documentary"
- required>
+<input id="newCategory" type="text" maxlength="40"
+placeholder="Example: Korean, Anime, Documentary" required>
 <button class="create-btn" id="createCategoryButton" type="submit">
 + Create Folder
 </button>
@@ -167,7 +160,7 @@ accept="image/jpeg,image/png,image/webp">
 <textarea name="description" rows="3" maxlength="1000"></textarea>
 </label>
 
-<p class="muted">Current poster will remain unless you select a new one.</p>
+<p class="muted">Current poster remains unless you select a new one.</p>
 
 <label>Change Poster (optional)
 <input name="poster" type="file"
@@ -236,7 +229,6 @@ function esc(value) {
  }[char]));
 }
 
-// Load categories from Tigris
 async function loadCategories(selectedUpload, selectedEdit) {
  const result = await api('/api/categories');
  categories = Array.isArray(result) ? result : [];
@@ -256,14 +248,92 @@ async function loadCategories(selectedUpload, selectedEdit) {
  upload.innerHTML = options;
  edit.innerHTML = options;
 
- upload.value = categories.includes(oldUpload) ? oldUpload : 'Bangla';
- edit.value = categories.includes(oldEdit) ? oldEdit : 'Bangla';
+ upload.value = categories.includes(oldUpload) ? oldUpload : 'Other';
+ edit.value = categories.includes(oldEdit) ? oldEdit : 'Other';
 
- $('categoryList').innerHTML = categories.map(category =>
-  `<div style="padding:7px 0;border-bottom:1px solid #444">
-    <span>📁 ${esc(category)}</span>
-   </div>`
- ).join('');
+ $('categoryList').innerHTML = categories.map(category => `
+  <div class="category-row">
+   <span>📁 <b>${esc(category)}</b></span>
+
+   <div class="category-actions">
+    <button class="rename-btn" type="button"
+     data-rename="${esc(category)}">Rename</button>
+
+    ${category.toLowerCase() !== 'other' ? `
+    <button class="danger" type="button"
+     data-category-delete="${esc(category)}">Delete</button>
+    ` : ''}
+   </div>
+  </div>
+ `).join('');
+
+ $('categoryList').querySelectorAll('[data-rename]').forEach(button => {
+  button.addEventListener('click', () => renameCategory(button.dataset.rename));
+ });
+
+ $('categoryList').querySelectorAll('[data-category-delete]').forEach(button => {
+  button.addEventListener('click', () => deleteCategory(button.dataset.categoryDelete));
+ });
+}
+
+// Rename category
+async function renameCategory(oldName) {
+ const newName = prompt('Enter the new name for "' + oldName + '"');
+
+ if (newName === null) return;
+
+ const name = newName.trim();
+
+ if (!name) {
+  $('categoryStatus').textContent = 'Category name cannot be empty.';
+  return;
+ }
+
+ if (!confirm('Rename "' + oldName + '" to "' + name + '"?')) return;
+
+ $('categoryStatus').textContent = 'Renaming category...';
+
+ try {
+  await api('/api/categories', {
+   method:'PUT',
+   body:JSON.stringify({
+    oldName:oldName,
+    newName:name
+   })
+  });
+
+  await loadCategories(name, name);
+  await listMovies();
+
+  $('categoryStatus').textContent =
+   'Category renamed successfully!';
+
+ } catch (error) {
+  $('categoryStatus').textContent = error.message;
+ }
+}
+
+// Delete category
+async function deleteCategory(name) {
+ if (!confirm(
+  'Delete category "' + name + '"?\n\nCategories containing movies cannot be deleted.'
+ )) return;
+
+ $('categoryStatus').textContent = 'Deleting category...';
+
+ try {
+  await api('/api/categories', {
+   method:'DELETE',
+   body:JSON.stringify({name})
+  });
+
+  await loadCategories();
+  $('categoryStatus').textContent =
+   'Category deleted successfully!';
+
+ } catch (error) {
+  $('categoryStatus').textContent = error.message;
+ }
 }
 
 // Refresh admin status
@@ -350,7 +420,7 @@ $('loginForm').addEventListener('submit', async event => {
  }
 });
 
-// Create new category
+// Create category
 $('categoryForm').addEventListener('submit', async event => {
  event.preventDefault();
 
@@ -446,13 +516,11 @@ function openEdit(id) {
   categories.push(category);
  }
 
- const options = categories.map(item =>
+ $('editCategory').innerHTML = categories.map(item =>
   `<option value="${esc(item)}">${esc(item)}</option>`
  ).join('');
 
- $('editCategory').innerHTML = options;
  $('editCategory').value = category;
-
  $('editStatus').textContent = '';
  $('editPanel').hidden = false;
 
@@ -532,12 +600,10 @@ async function listMovies() {
     </div>
 
     <div class="movie-actions">
-     <button class="edit-btn"
-      data-edit="${esc(movie.id)}"
+     <button class="edit-btn" data-edit="${esc(movie.id)}"
       type="button">Edit</button>
 
-     <button class="danger"
-      data-delete="${esc(movie.id)}"
+     <button class="danger" data-delete="${esc(movie.id)}"
       type="button">Delete</button>
     </div>
    </div>
