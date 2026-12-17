@@ -54,7 +54,8 @@ const KEYS = {
   site: 'cineflix/site.json',
   admin: 'cineflix/admin.json',
   categories: 'cineflix/categories.json',
-  visitors: 'cineflix/visitors.json'
+  visitors: 'cineflix/visitors.json',
+  settings: 'cineflix/settings.json'
 };
 
 const DEFAULT_CATEGORIES = [
@@ -65,6 +66,10 @@ const DEFAULT_CATEGORIES = [
   'Cartoon',
   'Other'
 ];
+
+const DEFAULT_SETTINGS = {
+  requireVisitorLogin: false
+};
 
 app.use(helmet({
   contentSecurityPolicy: false,
@@ -99,6 +104,10 @@ const loginLimiter = rateLimit({
   }
 });
 
+// --------------------------------------------------
+// STORAGE HELPERS
+// --------------------------------------------------
+
 function isMissing(error) {
   return !!error && (
     error.name === 'NoSuchKey' ||
@@ -132,6 +141,10 @@ async function putJson(key, value) {
   }));
 }
 
+// --------------------------------------------------
+// MOVIES
+// --------------------------------------------------
+
 async function getMovies() {
   const data = await getJson(KEYS.site, { movies: [] });
   return Array.isArray(data.movies) ? data.movies : [];
@@ -141,9 +154,27 @@ async function saveMovies(movies) {
   await putJson(KEYS.site, { movies });
 }
 
+// --------------------------------------------------
+// ADMIN
+// --------------------------------------------------
+
 async function getAdmin() {
   return getJson(KEYS.admin, null);
 }
+
+function requireAdmin(req, res, next) {
+  if (!req.session?.isAdmin) {
+    return res.status(401).json({
+      error: 'Admin login required.'
+    });
+  }
+
+  next();
+}
+
+// --------------------------------------------------
+// VISITOR ACCOUNTS
+// --------------------------------------------------
 
 async function getVisitors() {
   const data = await getJson(KEYS.visitors, []);
@@ -153,6 +184,41 @@ async function getVisitors() {
 async function saveVisitors(visitors) {
   await putJson(KEYS.visitors, visitors);
 }
+
+async function getActiveVisitor(visitorId) {
+  if (!visitorId) return null;
+
+  const visitors = await getVisitors();
+
+  return visitors.find(visitor =>
+    visitor.id === visitorId &&
+    visitor.active !== false
+  ) || null;
+}
+
+// --------------------------------------------------
+// WEBSITE SETTINGS
+// --------------------------------------------------
+
+async function getSettings() {
+  const saved = await getJson(KEYS.settings, {});
+
+  return {
+    ...DEFAULT_SETTINGS,
+    ...(saved && typeof saved === 'object' ? saved : {})
+  };
+}
+
+async function saveSettings(settings) {
+  await putJson(KEYS.settings, {
+    ...DEFAULT_SETTINGS,
+    ...settings
+  });
+}
+
+// --------------------------------------------------
+// CATEGORIES
+// --------------------------------------------------
 
 async function getCategories() {
   const saved = await getJson(KEYS.categories, []);
@@ -212,28 +278,9 @@ function categorySlug(value) {
   return slug;
 }
 
-function requireAdmin(req, res, next) {
-  if (!req.session || !req.session.isAdmin) {
-    return res.status(401).json({
-      error: 'Admin login required.'
-    });
-  }
-
-  next();
-}
-
-function requireViewer(req, res, next) {
-  if (
-    req.session?.isAdmin ||
-    req.session?.visitorId
-  ) {
-    return next();
-  }
-
-  return res.status(401).json({
-    error: 'Please log in to watch videos.'
-  });
-}
+// --------------------------------------------------
+// FILE HELPERS
+// --------------------------------------------------
 
 function cleanFile(file) {
   if (file?.path) {
@@ -278,6 +325,10 @@ function getStorageKeyFromUrl(url) {
     : `media/${match[1]}/${match[3]}`;
 }
 
+// --------------------------------------------------
+// UPLOAD CONFIGURATION
+// --------------------------------------------------
+
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, TEMP),
   filename: (req, file, cb) => cb(null, crypto.randomUUID())
@@ -310,15 +361,110 @@ const upload = multer({
   }
 });
 
-// Health
+// --------------------------------------------------
+// HEALTH
+// --------------------------------------------------
+
 app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
-// Current login status
+// --------------------------------------------------
+// PUBLIC WEBSITE SETTINGS
+// --------------------------------------------------
+
+app.get('/api/settings', async (req, res) => {
+  try {
+    const settings = await getSettings();
+
+    res.set('Cache-Control', 'no-store');
+
+    res.json({
+      requireVisitorLogin: settings.requireVisitorLogin === true
+    });
+  } catch (error) {
+    console.error('Public settings error:', error);
+
+    res.status(500).json({
+      error: 'Could not load website settings.'
+    });
+  }
+});
+
+// --------------------------------------------------
+// ADMIN SETTINGS: GET
+// --------------------------------------------------
+
+app.get(
+  '/api/admin/settings',
+  requireAdmin,
+  async (req, res) => {
+    try {
+      const settings = await getSettings();
+
+      res.set('Cache-Control', 'no-store');
+
+      res.json({
+        requireVisitorLogin: settings.requireVisitorLogin === true
+      });
+    } catch (error) {
+      console.error('Admin settings error:', error);
+
+      res.status(500).json({
+        error: 'Could not load settings.'
+      });
+    }
+  }
+);
+
+// --------------------------------------------------
+// ADMIN SETTINGS: ON / OFF
+// --------------------------------------------------
+
+app.put(
+  '/api/admin/settings',
+  requireAdmin,
+  async (req, res) => {
+    try {
+      if (typeof req.body.requireVisitorLogin !== 'boolean') {
+        return res.status(400).json({
+          error: 'Invalid visitor login setting.'
+        });
+      }
+
+      const settings = {
+        requireVisitorLogin: req.body.requireVisitorLogin
+      };
+
+      await saveSettings(settings);
+
+      res.set('Cache-Control', 'no-store');
+
+      res.json({
+        success: true,
+        requireVisitorLogin: settings.requireVisitorLogin,
+        message: settings.requireVisitorLogin
+          ? 'Visitor login is now required.'
+          : 'Public video watching is now enabled.'
+      });
+    } catch (error) {
+      console.error('Update settings error:', error);
+
+      res.status(500).json({
+        error: 'Could not save settings.'
+      });
+    }
+  }
+);
+
+// --------------------------------------------------
+// CURRENT LOGIN STATUS
+// --------------------------------------------------
+
 app.get('/api/status', async (req, res) => {
   try {
     const admin = await getAdmin();
+    const settings = await getSettings();
 
     res.set('Cache-Control', 'no-store');
 
@@ -326,28 +472,47 @@ app.get('/api/status', async (req, res) => {
       setupComplete: !!admin,
       loggedIn: !!req.session?.isAdmin,
       visitorLoggedIn: !!req.session?.visitorId,
-      visitorUsername: req.session?.visitorUsername || null
+      visitorUsername: req.session?.visitorUsername || null,
+      requireVisitorLogin: settings.requireVisitorLogin === true
     });
   } catch (error) {
     console.error('Status error:', error);
+
     res.status(500).json({
       error: 'Storage connection failed.'
     });
   }
 });
 
-// Visitor login status
-app.get('/api/visitor/status', (req, res) => {
-  res.set('Cache-Control', 'no-store');
+// --------------------------------------------------
+// VISITOR LOGIN STATUS
+// --------------------------------------------------
 
-  res.json({
-    loggedIn: !!req.session?.visitorId,
-    username: req.session?.visitorUsername || null,
-    isAdmin: !!req.session?.isAdmin
-  });
+app.get('/api/visitor/status', async (req, res) => {
+  try {
+    const settings = await getSettings();
+
+    res.set('Cache-Control', 'no-store');
+
+    res.json({
+      loggedIn: !!req.session?.visitorId,
+      username: req.session?.visitorUsername || null,
+      isAdmin: !!req.session?.isAdmin,
+      requireVisitorLogin: settings.requireVisitorLogin === true
+    });
+  } catch (error) {
+    console.error('Visitor status error:', error);
+
+    res.status(500).json({
+      error: 'Could not load visitor status.'
+    });
+  }
 });
 
-// Admin first-time setup
+// --------------------------------------------------
+// ADMIN FIRST-TIME SETUP
+// --------------------------------------------------
+
 app.post('/api/setup', async (req, res) => {
   try {
     const existing = await getAdmin();
@@ -394,13 +559,17 @@ app.post('/api/setup', async (req, res) => {
     });
   } catch (error) {
     console.error('Setup error:', error);
+
     res.status(500).json({
       error: 'Admin setup failed.'
     });
   }
 });
 
-// Admin login
+// --------------------------------------------------
+// ADMIN LOGIN
+// --------------------------------------------------
+
 app.post('/api/login', loginLimiter, async (req, res) => {
   try {
     const username = String(req.body.username || '');
@@ -438,13 +607,17 @@ app.post('/api/login', loginLimiter, async (req, res) => {
     });
   } catch (error) {
     console.error('Admin login error:', error);
+
     res.status(500).json({
       error: 'Login failed.'
     });
   }
 });
 
-// Visitor login
+// --------------------------------------------------
+// VISITOR LOGIN
+// --------------------------------------------------
+
 app.post(
   '/api/visitor/login',
   loginLimiter,
@@ -456,7 +629,9 @@ app.post(
       const visitors = await getVisitors();
 
       const visitor = visitors.find(
-        item => item.username.toLowerCase() === username.toLowerCase()
+        item =>
+          String(item.username || '').toLowerCase() ===
+          username.toLowerCase()
       );
 
       if (
@@ -494,6 +669,7 @@ app.post(
       });
     } catch (error) {
       console.error('Visitor login error:', error);
+
       res.status(500).json({
         error: 'Visitor login failed.'
       });
@@ -501,7 +677,10 @@ app.post(
   }
 );
 
-// Admin: list visitor accounts
+// --------------------------------------------------
+// ADMIN: LIST VISITOR ACCOUNTS
+// --------------------------------------------------
+
 app.get('/api/admin/visitors', requireAdmin, async (req, res) => {
   try {
     const visitors = await getVisitors();
@@ -516,13 +695,17 @@ app.get('/api/admin/visitors', requireAdmin, async (req, res) => {
     })));
   } catch (error) {
     console.error('Visitor list error:', error);
+
     res.status(500).json({
       error: 'Could not load visitor accounts.'
     });
   }
 });
 
-// Admin: create visitor account
+// --------------------------------------------------
+// ADMIN: CREATE VISITOR ACCOUNT
+// --------------------------------------------------
+
 app.post('/api/admin/visitors', requireAdmin, async (req, res) => {
   try {
     const username = String(req.body.username || '').trim();
@@ -543,7 +726,9 @@ app.post('/api/admin/visitors', requireAdmin, async (req, res) => {
     const visitors = await getVisitors();
 
     if (visitors.some(
-      item => item.username.toLowerCase() === username.toLowerCase()
+      item =>
+        String(item.username || '').toLowerCase() ===
+        username.toLowerCase()
     )) {
       return res.status(409).json({
         error: 'This username already exists.'
@@ -572,13 +757,17 @@ app.post('/api/admin/visitors', requireAdmin, async (req, res) => {
     });
   } catch (error) {
     console.error('Create visitor error:', error);
+
     res.status(500).json({
       error: 'Could not create visitor account.'
     });
   }
 });
 
-// Admin: enable or disable visitor account
+// --------------------------------------------------
+// ADMIN: ENABLE / DISABLE VISITOR ACCOUNT
+// --------------------------------------------------
+
 app.put('/api/admin/visitors/:id', requireAdmin, async (req, res) => {
   try {
     const visitors = await getVisitors();
@@ -603,21 +792,20 @@ app.put('/api/admin/visitors/:id', requireAdmin, async (req, res) => {
 
     await saveVisitors(visitors);
 
-    // Invalidate an active session when the account is disabled.
-    if (!visitor.active) {
-      // The session is checked again on every video request.
-    }
-
     res.json({ success: true });
   } catch (error) {
     console.error('Update visitor error:', error);
+
     res.status(500).json({
       error: 'Could not update visitor account.'
     });
   }
 });
 
-// Admin: delete visitor account
+// --------------------------------------------------
+// ADMIN: DELETE VISITOR ACCOUNT
+// --------------------------------------------------
+
 app.delete('/api/admin/visitors/:id', requireAdmin, async (req, res) => {
   try {
     const visitors = await getVisitors();
@@ -637,13 +825,17 @@ app.delete('/api/admin/visitors/:id', requireAdmin, async (req, res) => {
     res.json({ success: true });
   } catch (error) {
     console.error('Delete visitor error:', error);
+
     res.status(500).json({
       error: 'Could not delete visitor account.'
     });
   }
 });
 
-// Logout
+// --------------------------------------------------
+// ADMIN LOGOUT
+// --------------------------------------------------
+
 app.post('/api/logout', (req, res) => {
   req.session.destroy(error => {
     if (error) {
@@ -657,7 +849,10 @@ app.post('/api/logout', (req, res) => {
   });
 });
 
-// Visitor logout
+// --------------------------------------------------
+// VISITOR LOGOUT
+// --------------------------------------------------
+
 app.post('/api/visitor/logout', (req, res) => {
   req.session.destroy(error => {
     if (error) {
@@ -671,18 +866,26 @@ app.post('/api/visitor/logout', (req, res) => {
   });
 });
 
-// Categories
+// --------------------------------------------------
+// CATEGORIES: GET
+// --------------------------------------------------
+
 app.get('/api/categories', async (req, res) => {
   try {
     res.set('Cache-Control', 'no-store');
     res.json(await getCategories());
   } catch (error) {
     console.error('Categories error:', error);
+
     res.status(500).json({
       error: 'Could not load categories.'
     });
   }
 });
+
+// --------------------------------------------------
+// CATEGORIES: CREATE
+// --------------------------------------------------
 
 app.post('/api/categories', requireAdmin, async (req, res) => {
   try {
@@ -718,13 +921,17 @@ app.post('/api/categories', requireAdmin, async (req, res) => {
     });
   } catch (error) {
     console.error('Create category error:', error);
+
     res.status(500).json({
       error: 'Could not create category.'
     });
   }
 });
 
-// Rename category and update movie metadata.
+// --------------------------------------------------
+// CATEGORIES: RENAME
+// --------------------------------------------------
+
 app.put('/api/categories', requireAdmin, async (req, res) => {
   try {
     const oldName = String(req.body.oldName || '').trim();
@@ -792,13 +999,17 @@ app.put('/api/categories', requireAdmin, async (req, res) => {
     });
   } catch (error) {
     console.error('Rename category error:', error);
+
     res.status(500).json({
       error: 'Could not rename category.'
     });
   }
 });
 
-// Delete category only if no movies use it.
+// --------------------------------------------------
+// CATEGORIES: DELETE
+// --------------------------------------------------
+
 app.delete('/api/categories', requireAdmin, async (req, res) => {
   try {
     const name = String(req.body.name || '').trim();
@@ -845,13 +1056,17 @@ app.delete('/api/categories', requireAdmin, async (req, res) => {
     });
   } catch (error) {
     console.error('Delete category error:', error);
+
     res.status(500).json({
       error: 'Could not delete category.'
     });
   }
 });
 
-// Public movie list. Video URLs are only usable with a valid session.
+// --------------------------------------------------
+// PUBLIC MOVIE LIST
+// --------------------------------------------------
+
 app.get('/api/movies', async (req, res) => {
   try {
     res.set('Cache-Control', 'no-store');
@@ -864,13 +1079,17 @@ app.get('/api/movies', async (req, res) => {
     })));
   } catch (error) {
     console.error('Movie list error:', error);
+
     res.status(500).json({
       error: 'Could not load movies.'
     });
   }
 });
 
-// Upload movie
+// --------------------------------------------------
+// UPLOAD MOVIE
+// --------------------------------------------------
+
 app.post(
   '/api/movies',
   requireAdmin,
@@ -937,6 +1156,7 @@ app.post(
       });
     } catch (error) {
       console.error('Upload error:', error);
+
       res.status(500).json({
         error: 'Movie upload failed. Please try again.'
       });
@@ -947,7 +1167,10 @@ app.post(
   }
 );
 
-// Edit movie
+// --------------------------------------------------
+// EDIT MOVIE
+// --------------------------------------------------
+
 app.put(
   '/api/movies/:id',
   requireAdmin,
@@ -1022,6 +1245,7 @@ app.put(
       });
     } catch (error) {
       console.error('Edit movie error:', error);
+
       res.status(500).json({
         error: 'Could not update movie.'
       });
@@ -1031,7 +1255,10 @@ app.put(
   }
 );
 
-// Delete movie
+// --------------------------------------------------
+// DELETE MOVIE
+// --------------------------------------------------
+
 app.delete('/api/movies/:id', requireAdmin, async (req, res) => {
   try {
     const movies = await getMovies();
@@ -1066,14 +1293,20 @@ app.delete('/api/movies/:id', requireAdmin, async (req, res) => {
     res.json({ success: true });
   } catch (error) {
     console.error('Delete movie error:', error);
+
     res.status(500).json({
       error: 'Could not delete movie.'
     });
   }
 });
 
-// Private video stream, public poster stream.
-// Range requests are supported for video playback.
+// --------------------------------------------------
+// MEDIA STREAMING
+// Posters are public.
+// Video access depends on Admin setting.
+// Range requests are supported.
+// --------------------------------------------------
+
 app.get('/media/:type/*', async (req, res) => {
   try {
     const type = req.params.type;
@@ -1083,21 +1316,39 @@ app.get('/media/:type/*', async (req, res) => {
       return res.sendStatus(404);
     }
 
+    // Video access control
     if (type === 'videos') {
-      if (!req.session?.isAdmin && !req.session?.visitorId) {
-        return res.status(401).send('Please log in to watch videos.');
-      }
+      const settings = await getSettings();
 
-      if (req.session?.visitorId) {
-        const visitors = await getVisitors();
+      // Admin can always watch.
+      if (!req.session?.isAdmin) {
 
-        const visitor = visitors.find(
-          item => item.id === req.session.visitorId
-        );
+        // Check visitor login only when Admin enables it.
+        if (settings.requireVisitorLogin === true) {
+          const visitor = await getActiveVisitor(
+            req.session?.visitorId
+          );
 
-        if (!visitor || visitor.active === false) {
-          req.session.destroy(() => {});
-          return res.status(401).send('Visitor account is disabled.');
+          if (!visitor) {
+            return res.status(401).send(
+              'Please log in to watch videos.'
+            );
+          }
+        } else if (req.session?.visitorId) {
+
+          // If a visitor session exists, check whether
+          // that visitor account is still active.
+          const visitor = await getActiveVisitor(
+            req.session.visitorId
+          );
+
+          if (!visitor) {
+            req.session.destroy(() => {});
+
+            return res.status(401).send(
+              'Visitor account is disabled.'
+            );
+          }
         }
       }
     }
@@ -1145,7 +1396,9 @@ app.get('/media/:type/*', async (req, res) => {
 
     res.set(
       'Cache-Control',
-      type === 'videos' ? 'private, no-store' : 'public, max-age=86400'
+      type === 'videos'
+        ? 'private, no-store'
+        : 'public, max-age=86400'
     );
 
     if (result.ContentLength !== undefined) {
@@ -1168,6 +1421,7 @@ app.get('/media/:type/*', async (req, res) => {
     });
 
     result.Body.pipe(res);
+
   } catch (error) {
     if (isMissing(error)) {
       return res.sendStatus(404);
@@ -1184,6 +1438,10 @@ app.get('/media/:type/*', async (req, res) => {
     }
   }
 });
+
+// --------------------------------------------------
+// START SERVER
+// --------------------------------------------------
 
 app.listen(PORT, () => {
   console.log(`CineFlix running on port ${PORT}`);
