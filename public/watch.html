@@ -1,108 +1,150 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#09090d">
 <title>Watch Movie - CineFlix</title>
 
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--bg:#09090d;--red:#e50914}
-body{background:var(--bg);color:white;font-family:Arial,sans-serif;overflow-x:hidden}
+body{background:radial-gradient(ellipse at top,#20202b,#09090d 55%);color:white;font-family:Arial,sans-serif;overflow-x:hidden}
 
 header{
  height:62px;padding:0 5%;display:flex;align-items:center;
  justify-content:space-between;background:#09090d;
- border-bottom:1px solid #25252d;
+ border-bottom:1px solid #ffffff12;
  position:sticky;top:0;z-index:100
 }
-.logo{font-size:26px;font-weight:900;color:#e50914;text-decoration:none}
+.logo{font-size:26px;font-weight:900;color:#e50914;text-decoration:none;letter-spacing:-1px}
 .logo span{color:white}
-.back-link{color:white;text-decoration:none;background:#25252e;padding:10px 15px;border-radius:6px;font-size:13px}
+.back-link{color:white;text-decoration:none;background:#25252e;padding:10px 15px;border-radius:20px;font-size:13px;border:1px solid #ffffff20}
 
-/* Fixed player */
-.player-holder{
- width:100%;
- aspect-ratio:16/9;
-}
+.player-holder{width:100%;aspect-ratio:16/9}
 .player-shell{
- position:fixed;
- top:62px;
- left:0;
- width:100%;
- aspect-ratio:16/9;
- background:#000;
- z-index:90;
- overflow:hidden;
- box-shadow:0 8px 25px #0009;
+ position:fixed;top:62px;left:0;width:100%;
+ aspect-ratio:16/9;background:#000;z-index:90;
+ overflow:hidden;box-shadow:0 15px 45px #000b;
+ touch-action:pan-y;
 }
 #video{width:100%;height:100%;object-fit:contain;background:#000;display:block}
 
 .player-top{
- position:absolute;top:0;left:0;right:0;
- padding:15px;background:linear-gradient(#000c,transparent);
+ position:absolute;top:0;left:0;right:0;padding:16px;
+ background:linear-gradient(#000d,transparent);
  display:flex;justify-content:space-between;align-items:center;
- z-index:5;transition:.25s
+ z-index:5;transition:opacity .25s;pointer-events:none
 }
 .now-title{font-size:15px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:10px}
 .top-badge{font-size:10px;background:#e50914;padding:5px 8px;border-radius:4px}
 
+.player-bottom{
+ position:absolute;bottom:0;left:0;right:0;
+ padding:35px 17px 13px;
+ background:linear-gradient(transparent,#000f);
+ z-index:6;transition:opacity .25s
+}
+.progress-wrap{
+ height:6px;background:#ffffff55;border-radius:10px;
+ cursor:pointer;margin-bottom:13px;position:relative;
+ touch-action:pan-y
+}
+.progress{height:100%;width:0;background:#e50914;border-radius:10px;position:relative}
+.progress:after{
+ content:"";position:absolute;right:-6px;top:-4px;
+ width:14px;height:14px;border-radius:50%;background:white;
+ box-shadow:0 0 8px #e50914
+}
+.controls{display:flex;align-items:center;gap:15px}
+.control-btn{
+ border:0;background:transparent;color:white;
+ font-size:24px;cursor:pointer;min-width:36px;min-height:40px;
+ display:flex;align-items:center;justify-content:center;
+ border-radius:8px
+}
+.control-btn:active{background:#ffffff20}
+.time{font-size:13px;color:#ddd;white-space:nowrap}
+.spacer{flex:1}
+.volume{width:75px;accent-color:#e50914}
+
+.fullscreen-btn{
+ width:48px;height:44px;min-width:48px;
+ font-size:30px!important;
+ background:#ffffff13;border:1px solid #ffffff30;
+ border-radius:10px
+}
 .center-play{
  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
- width:60px;height:60px;border:0;border-radius:50%;
- background:#e50914;color:white;font-size:25px;cursor:pointer;
+ width:72px;height:72px;border:0;border-radius:50%;
+ background:#e50914;color:white;font-size:29px;cursor:pointer;
  display:flex;align-items:center;justify-content:center;
- opacity:0;z-index:5
+ opacity:0;z-index:7;transition:.2s;
+ box-shadow:0 0 35px #e5091480
 }
 .player-shell.paused .center-play{opacity:1}
 
-.player-bottom{
- position:absolute;bottom:0;left:0;right:0;
- padding:30px 15px 12px;
- background:linear-gradient(transparent,#000e);
- z-index:5;transition:.25s
+.player-shell.hide-controls .player-top,
+.player-shell.hide-controls .player-bottom{opacity:0;pointer-events:none}
+
+.seek-feedback{
+ position:absolute;top:50%;transform:translateY(-50%);
+ background:#000b;padding:16px 20px;border-radius:12px;
+ font-size:18px;font-weight:bold;z-index:8;
+ opacity:0;pointer-events:none;transition:opacity .15s;
+ display:flex;align-items:center;gap:8px
 }
-.progress-wrap{height:5px;background:#ffffff55;border-radius:10px;cursor:pointer;margin-bottom:12px}
-.progress{height:100%;width:0;background:#e50914;border-radius:10px;position:relative}
-.progress:after{content:"";position:absolute;right:-5px;top:-4px;width:13px;height:13px;border-radius:50%;background:white}
-.controls{display:flex;align-items:center;gap:12px}
-.control-btn{border:0;background:none;color:white;font-size:19px;cursor:pointer}
-.control-btn:hover{color:#ff414a}
-.time{font-size:12px;color:#ddd;white-space:nowrap}
-.spacer{flex:1}
-.volume{width:65px;accent-color:#e50914}
+.seek-feedback.left{left:12%}
+.seek-feedback.right{right:12%}
+.seek-feedback.show{opacity:1}
 
 .loading,.player-message{
  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
- background:#000c;padding:12px 17px;border-radius:7px;
- z-index:8;font-size:13px;display:none;text-align:center
+ background:#000c;padding:13px 18px;border-radius:9px;
+ z-index:9;font-size:13px;display:none;text-align:center
 }
-.spinner{width:35px;height:35px;border:4px solid #ffffff44;border-top-color:#e50914;border-radius:50%;animation:spin .8s linear infinite;margin:auto auto 10px}
+.spinner{
+ width:35px;height:35px;border:4px solid #ffffff44;
+ border-top-color:#e50914;border-radius:50%;
+ animation:spin .8s linear infinite;margin:auto auto 10px
+}
 @keyframes spin{to{transform:rotate(360deg)}}
-
-.player-shell.hide-controls .player-top,
-.player-shell.hide-controls .player-bottom{opacity:0;pointer-events:none}
 
 .player-shell:fullscreen{
  position:relative;top:auto;left:auto;width:100%;height:100%;
  max-width:none;aspect-ratio:auto;border-radius:0
 }
 .player-shell:fullscreen #video{width:100%;height:100%}
+.player-shell:fullscreen .player-top{padding:22px}
+.player-shell:fullscreen .player-bottom{padding:45px 25px 22px}
+.player-shell:fullscreen .control-btn{font-size:29px;min-width:45px;min-height:48px}
+.player-shell:fullscreen .fullscreen-btn{font-size:36px!important;width:55px;height:50px}
 
-/* Content */
 .container{max-width:1450px;margin:auto;padding:25px 4% 45px}
-.details{padding:18px 2% 25px}
-.details h1{font-size:25px;margin-bottom:10px}
+.details{
+ padding:20px 2% 25px;
+ background:linear-gradient(135deg,#191923,#101016);
+ border:1px solid #ffffff12;border-radius:12px;margin-bottom:25px
+}
+.details h1{font-size:clamp(21px,3vw,30px);margin-bottom:10px}
 .meta{display:flex;gap:12px;align-items:center;flex-wrap:wrap;color:#aaa;font-size:13px;margin-bottom:14px}
 .meta span:first-child{color:#ff414a}
-.description{font-size:14px;line-height:1.8;color:#aaa;white-space:pre-wrap}
+.description{font-size:14px;line-height:1.8;color:#c1c1ca;white-space:pre-wrap}
 
-.rec-title,.section-title{font-size:21px;margin-bottom:17px}
+.rec-title,.section-title{
+ font-size:23px;margin-bottom:17px;padding-left:12px;
+ border-left:4px solid #e50914
+}
 .rec-list{display:flex;flex-direction:column;gap:14px}
-.rec-card{display:flex;gap:11px;cursor:pointer;min-width:0;text-decoration:none;color:white}
-.rec-card:hover .rec-name{color:#ff414a}
-.rec-poster{width:125px;aspect-ratio:16/10;flex-shrink:0;background:#20202a;border-radius:6px;overflow:hidden}
+.rec-card{
+ display:flex;gap:11px;cursor:pointer;min-width:0;
+ text-decoration:none;color:white;background:#17171f;
+ border:1px solid #ffffff0d;border-radius:9px;padding:8px;
+ transition:transform .2s,border-color .2s
+}
+.rec-card:hover{transform:translateY(-3px);border-color:#e50914}
+.rec-poster{width:125px;aspect-ratio:16/10;flex-shrink:0;background:#20202a;border-radius:7px;overflow:hidden}
 .rec-poster img{width:100%;height:100%;object-fit:cover}
 .placeholder{height:100%;display:flex;align-items:center;justify-content:center;font-size:30px;color:#777}
 .rec-info{min-width:0;padding:4px 0}
@@ -111,18 +153,19 @@ header{
 
 .more-section{margin-top:35px}
 .movie-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:20px 14px}
-.movie-card{cursor:pointer;min-width:0;text-decoration:none;color:white}
-.poster{aspect-ratio:2/3;background:#20202a;border-radius:8px;overflow:hidden;position:relative}
+.movie-card{cursor:pointer;min-width:0;text-decoration:none;color:white;transition:transform .2s}
+.movie-card:hover{transform:translateY(-5px)}
+.poster{aspect-ratio:2/3;background:#20202a;border-radius:8px;overflow:hidden;position:relative;border:1px solid #ffffff12;box-shadow:0 5px 15px #0005}
 .poster img{width:100%;height:100%;object-fit:cover}
 .poster-placeholder{height:100%;display:flex;align-items:center;justify-content:center;font-size:40px;color:#777}
 .play-overlay{position:absolute;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;opacity:0;transition:.2s}
 .movie-card:hover .play-overlay{opacity:1}
-.play-circle{width:48px;height:48px;background:#e50914;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.play-circle{width:48px;height:48px;background:#e50914;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 0 20px #e5091477}
 .movie-info{padding:9px 2px}
 .movie-name{font-size:14px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .movie-genre{font-size:12px;color:#999;margin-top:5px}
 .empty{padding:25px;color:#888;text-align:center}
-footer{padding:25px;text-align:center;color:#777;border-top:1px solid #222;font-size:13px}
+footer{padding:25px;text-align:center;color:#777;border-top:1px solid #222;font-size:13px;background:#09090d}
 
 @media(max-width:600px){
  header{height:57px;padding:0 4%}
@@ -130,95 +173,34 @@ footer{padding:25px;text-align:center;color:#777;border-top:1px solid #222;font-
  .back-link{padding:9px 12px;font-size:12px}
  .player-shell{top:57px}
  .container{padding:15px 0 30px}
- .details{padding:15px 4% 22px}
+ .details{padding:15px 4% 22px;border-radius:0;margin-bottom:22px}
  .details h1{font-size:20px}
  .description{font-size:13px}
  .meta{font-size:12px}
- .player-top{padding:10px}
- .now-title{font-size:13px}
+ .player-top{padding:9px}
+ .now-title{font-size:12px}
  .player-bottom{padding:22px 9px 9px}
- .controls{gap:8px}
- .control-btn{font-size:17px}
+ .controls{gap:5px}
+ .control-btn{font-size:21px;min-width:34px;min-height:39px}
  .time{font-size:10px}
  .volume{width:42px}
- .center-play{width:50px;height:50px}
+ .fullscreen-btn{width:43px;height:42px;min-width:43px;font-size:28px!important}
+ .center-play{width:55px;height:55px;font-size:23px}
  .recommendations,.more-section{padding-left:4%;padding-right:4%}
+ .rec-title,.section-title{font-size:19px}
  .rec-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
- .rec-card{display:block}
+ .rec-card{display:block;padding:6px}
  .rec-poster{width:100%;aspect-ratio:16/10}
  .rec-info{padding:7px 1px}
  .rec-name{font-size:12px}
  .rec-genre{font-size:11px}
  .movie-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 11px}
-}
- 
-/* CineFlix Watch Page - Premium Design */
-body{
- background:radial-gradient(ellipse at top,#20202b 0%,#09090d 55%);
-}
-header{
- background:rgba(9,9,13,.96);
- backdrop-filter:blur(14px);
- border-bottom:1px solid #ffffff12;
-}
-.logo{letter-spacing:-1px}
-.back-link{
- border:1px solid #ffffff20;
- border-radius:20px;
- transition:.2s;
-}
-.back-link:hover{
- background:#e50914;
-}
-.player-shell{
- box-shadow:0 15px 45px #000b;
-}
-.details{
- background:linear-gradient(135deg,#191923,#101016);
- border:1px solid #ffffff12;
- border-radius:12px;
- margin-bottom:25px;
-}
-.details h1{
- font-size:clamp(21px,3vw,30px);
- letter-spacing:-.5px;
-}
-.description{color:#c1c1ca}
-.rec-title,.section-title{
- font-size:23px;
- padding-left:12px;
- border-left:4px solid #e50914;
-}
-.rec-card{
- background:#17171f;
- border:1px solid #ffffff0d;
- border-radius:9px;
- padding:8px;
- transition:transform .2s,border-color .2s;
-}
-.rec-card:hover{
- transform:translateY(-3px);
- border-color:#e50914;
-}
-.rec-poster{border-radius:7px}
-.movie-card{
- transition:transform .2s;
-}
-.movie-card:hover{transform:translateY(-5px)}
-.poster{
- border:1px solid #ffffff12;
- box-shadow:0 5px 15px #0005;
-}
-.movie-name{font-size:14px}
-.play-circle{box-shadow:0 0 20px #e5091477}
-footer{background:#09090d}
-@media(max-width:600px){
- .details{border-radius:0;margin-bottom:22px}
- .rec-title,.section-title{font-size:19px}
- .rec-card{padding:6px}
  .movie-card:hover{transform:none}
+ .player-shell:fullscreen .player-bottom{padding:30px 15px 15px}
 }
-
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
 </style>
 </head>
 
@@ -229,18 +211,20 @@ footer{background:#09090d}
  <a class="back-link" href="/">← Home</a>
 </header>
 
-<!-- Fixed player -->
 <div class="player-holder" id="playerHolder"></div>
 
 <div class="player-shell paused" id="playerShell">
- <video id="video" playsinline preload="metadata"></video>
+ <video id="video" playsinline webkit-playsinline preload="metadata"></video>
 
  <div class="player-top">
   <div class="now-title" id="nowTitle">Loading Movie...</div>
   <div class="top-badge">CINEFLIX</div>
  </div>
 
- <button class="center-play" id="centerPlay">▶</button>
+ <button class="center-play" id="centerPlay" aria-label="Play">▶</button>
+
+ <div class="seek-feedback left" id="seekLeft">↶ 10 seconds</div>
+ <div class="seek-feedback right" id="seekRight">10 seconds ↷</div>
 
  <div class="loading" id="loading">
   <div class="spinner"></div>Loading video...
@@ -252,21 +236,20 @@ footer{background:#09090d}
    <div class="progress" id="progress"></div>
   </div>
   <div class="controls">
-   <button class="control-btn" id="playBtn">▶</button>
-   <button class="control-btn" id="backBtn">↶10</button>
-   <button class="control-btn" id="forwardBtn">10↷</button>
+   <button class="control-btn" id="playBtn" aria-label="Play/Pause">▶</button>
+   <button class="control-btn" id="backBtn" aria-label="Rewind 10 seconds">↶</button>
+   <button class="control-btn" id="forwardBtn" aria-label="Forward 10 seconds">↷</button>
    <span class="time" id="timeDisplay">0:00 / 0:00</span>
    <div class="spacer"></div>
-   <button class="control-btn" id="muteBtn">🔊</button>
+   <button class="control-btn" id="muteBtn" aria-label="Mute">🔊</button>
    <input class="volume" id="volume" type="range" min="0" max="1" step=".05" value="1">
-   <button class="control-btn" id="fullscreenBtn">⛶</button>
+   <button class="control-btn fullscreen-btn" id="fullscreenBtn" aria-label="Fullscreen">⛶</button>
   </div>
  </div>
 </div>
 
 <div class="container">
- <main class="main">
-
+ <main>
   <section class="details">
    <h1 id="detailTitle">Loading Movie...</h1>
    <div class="meta">
@@ -279,18 +262,13 @@ footer{background:#09090d}
 
   <section class="recommendations">
    <h2 class="rec-title">Recommended Movies</h2>
-   <div class="rec-list" id="recList">
-    <div class="empty">Loading movies...</div>
-   </div>
+   <div class="rec-list" id="recList"><div class="empty">Loading movies...</div></div>
   </section>
 
   <section class="more-section">
    <h2 class="section-title">More Movies</h2>
-   <div class="movie-grid" id="movieGrid">
-    <div class="empty">Loading movies...</div>
-   </div>
+   <div class="movie-grid" id="movieGrid"><div class="empty">Loading movies...</div></div>
   </section>
-
  </main>
 </div>
 
@@ -307,6 +285,10 @@ const grid=document.getElementById('movieGrid');
 let movies=[];
 let currentMovie=null;
 let controlsTimer=null;
+let feedbackTimer=null;
+let tapTimer=null;
+let lastTap=0;
+let tapX=0;
 
 document.getElementById('year').textContent=new Date().getFullYear();
 
@@ -329,7 +311,7 @@ function getCategory(movie){
 }
 
 function posterHTML(movie){
- const poster=safeURL(movie.posterUrl);
+ const poster=safeURL(movie.posterUrl||movie.poster);
  return poster
  ?`<img src="${escapeHTML(poster)}" alt="${escapeHTML(movie.title||'Movie')}" loading="lazy" onerror="this.outerHTML='<div class=&quot;placeholder&quot;>🎬</div>'">`
  :'<div class="placeholder">🎬</div>';
@@ -434,9 +416,46 @@ function togglePlay(){
  else video.pause();
 }
 
+function seek(seconds){
+ if(!Number.isFinite(video.duration))return;
+ video.currentTime=Math.max(0,Math.min(video.duration,video.currentTime+seconds));
+ showSeekFeedback(seconds>0?'right':'left');
+ showControls();
+}
+
+function showSeekFeedback(side){
+ const el=document.getElementById(side==='left'?'seekLeft':'seekRight');
+ const other=document.getElementById(side==='left'?'seekRight':'seekLeft');
+ other.classList.remove('show');
+ el.classList.add('show');
+ clearTimeout(feedbackTimer);
+ feedbackTimer=setTimeout(()=>el.classList.remove('show'),650);
+}
+
 document.getElementById('playBtn').addEventListener('click',togglePlay);
 document.getElementById('centerPlay').addEventListener('click',togglePlay);
-video.addEventListener('click',togglePlay);
+
+/* Video touch: single tap only shows controls.
+   Double tap left/right seeks 10 seconds. */
+video.addEventListener('click',e=>{
+ const now=Date.now();
+ const x=e.clientX;
+ const rect=video.getBoundingClientRect();
+ const side=x<rect.left+rect.width/2?'left':'right';
+
+ if(now-lastTap<320){
+  clearTimeout(tapTimer);
+  lastTap=0;
+  seek(side==='left'?-10:10);
+  return;
+ }
+
+ lastTap=now;
+ tapTimer=setTimeout(()=>{
+  showControls();
+  lastTap=0;
+ },320);
+});
 
 video.addEventListener('play',()=>{
  document.getElementById('playBtn').textContent='Ⅱ';
@@ -459,15 +478,8 @@ video.addEventListener('error',()=>{
  showMessage('Video could not be loaded. Please try again.');
 });
 
-document.getElementById('backBtn').addEventListener('click',()=>{
- video.currentTime=Math.max(0,video.currentTime-10);
-});
-
-document.getElementById('forwardBtn').addEventListener('click',()=>{
- if(Number.isFinite(video.duration)){
-  video.currentTime=Math.min(video.duration,video.currentTime+10);
- }
-});
+document.getElementById('backBtn').addEventListener('click',()=>seek(-10));
+document.getElementById('forwardBtn').addEventListener('click',()=>seek(10));
 
 function fmt(s){
  if(!Number.isFinite(s))return '0:00';
@@ -487,6 +499,7 @@ document.getElementById('progressWrap').addEventListener('click',e=>{
  const rect=e.currentTarget.getBoundingClientRect();
  const percent=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));
  video.currentTime=percent*video.duration;
+ showControls();
 });
 
 const volume=document.getElementById('volume');
@@ -512,13 +525,21 @@ function updateMute(){
 document.getElementById('fullscreenBtn').addEventListener('click',async()=>{
  try{
   if(!document.fullscreenElement){
-   await shell.requestFullscreen();
+   if(shell.requestFullscreen)await shell.requestFullscreen();
+   else if(video.webkitEnterFullscreen)video.webkitEnterFullscreen();
+   else throw new Error('Not supported');
   }else{
    await document.exitFullscreen();
   }
  }catch(error){
   showMessage('Fullscreen is not supported on this device.');
  }
+});
+
+document.addEventListener('fullscreenchange',()=>{
+ const btn=document.getElementById('fullscreenBtn');
+ btn.textContent=document.fullscreenElement?'⛶':'⛶';
+ showControls();
 });
 
 function showControls(){
@@ -531,8 +552,12 @@ function showControls(){
  }
 }
 
+/* Touching controls does not pause the video */
+shell.addEventListener('touchstart',e=>{
+ if(e.target.closest('.controls')||e.target.closest('.progress-wrap'))showControls();
+},{passive:true});
+
 shell.addEventListener('mousemove',showControls);
-shell.addEventListener('touchstart',showControls,{passive:true});
 
 document.addEventListener('keydown',e=>{
  if(e.target.tagName==='INPUT')return;
@@ -540,8 +565,8 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();
   togglePlay();
  }
- if(e.key==='ArrowRight'&&video.src)video.currentTime+=10;
- if(e.key==='ArrowLeft'&&video.src)video.currentTime=Math.max(0,video.currentTime-10);
+ if(e.key==='ArrowRight')seek(10);
+ if(e.key==='ArrowLeft')seek(-10);
  if(e.key==='Escape'&&document.fullscreenElement){
   document.exitFullscreen().catch(()=>{});
  }
