@@ -107,9 +107,10 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
+        
         webView.addJavascriptInterface(
-    new CineFlixBridge(),
-    "CineFlixNative"
+            new CineFlixBridge(),
+              "CineFlixNative"
 );
 
         webView.setBackgroundColor(Color.BLACK);
