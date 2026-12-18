@@ -10,6 +10,7 @@ import android.webkit.WebViewClient;
 import android.webkit.WebSettings;
 import android.widget.ProgressBar;
 import android.widget.FrameLayout;
+import android.webkit.WebChromeClient;
 
 public class MainActivity extends Activity {
 
@@ -33,7 +34,7 @@ public class MainActivity extends Activity {
         webView.setBackgroundColor(Color.BLACK);
         webView.setWebViewClient(new WebViewClient());
 
-        webView.setWebChromeClient(new android.webkit.WebChromeClient() {
+        webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onProgressChanged(WebView view, int progress) {
                 progressBar.setVisibility(
@@ -47,7 +48,9 @@ public class MainActivity extends Activity {
 
         setContentView(layout);
 
-        webView.loadUrl("https://cineflix-ib2u.onrender.com");
+        webView.loadUrl(
+            "https://cineflix-ib2u.onrender.com/visitor-login.html"
+        );
     }
 
     @Override
