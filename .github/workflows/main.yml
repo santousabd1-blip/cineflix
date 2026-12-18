@@ -1,5 +1,6 @@
-- name: Build Debug APK
-  run: gradle assembleDebug
+
+name: Android APK Build
+
 on:
   workflow_dispatch:
   push:
@@ -28,9 +29,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build Debug APK
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug
+        run: gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
