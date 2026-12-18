@@ -1,3 +1,4 @@
+
 name: CineFlix Movie APK
 
 on:
@@ -29,14 +30,14 @@ jobs:
 
       - name: Validate Manifest
         run: |
-          python3 -c "import xml.etree.ElementTree as ET; ET.parse('cineflix-movie/app/src/main/AndroidManifest.xml'); print('Manifest valid')"
+          python3 -c "import xml.etree.ElementTree as ET; ET.parse('cineflix-movie/cineflix-movie/app/src/main/AndroidManifest.xml'); print('Manifest valid')"
 
       - name: Build APK
-        run: gradle -p cineflix-movie assembleDebug --stacktrace
+        run: gradle -p cineflix-movie/cineflix-movie assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: CineFlix-Movie-APK
-          path: cineflix-movie/app/build/outputs/apk/debug/*.apk
+          path: cineflix-movie/cineflix-movie/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
