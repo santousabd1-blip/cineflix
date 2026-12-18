@@ -1,4 +1,5 @@
 package com.cineflix.movie;
+package com.cineflix.movie;
 
 import android.app.Activity;
 import android.os.Bundle;
