@@ -1,4 +1,4 @@
-package com.cineflix.movie;
+
 package com.cineflix.movie;
 
 import android.app.Activity;
@@ -18,6 +18,8 @@ import android.webkit.WebViewClient;
 import android.webkit.WebSettings;
 import android.webkit.WebChromeClient;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -108,20 +110,19 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
-        
+
         webView.addJavascriptInterface(
             new CineFlixBridge(),
-              "CineFlixNative"
-);
+            "CineFlixNative"
+        );
 
         webView.setBackgroundColor(Color.BLACK);
 
         webView.setWebViewClient(new WebViewClient() {
-
             @Override
             public boolean shouldOverrideUrlLoading(
                 WebView view,
-                android.webkit.WebResourceRequest request
+                WebResourceRequest request
             ) {
                 Uri uri = request.getUrl();
 
@@ -196,7 +197,6 @@ public class MainActivity extends Activity {
     }
 
     private void createSlideshow() {
-
         introContainer = new FrameLayout(this);
         introContainer.setVisibility(View.GONE);
         introContainer.setBackgroundColor(Color.BLACK);
@@ -206,13 +206,13 @@ public class MainActivity extends Activity {
         content.setGravity(Gravity.CENTER);
         content.setPadding(28, 30, 28, 30);
 
-        FrameLayout.LayoutParams contentParams =
+        introContainer.addView(
+            content,
             new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
-            );
-
-        introContainer.addView(content, contentParams);
+            )
+        );
 
         TextView logo = new TextView(this);
         logo.setText("CINEFLIX");
@@ -221,7 +221,6 @@ public class MainActivity extends Activity {
         logo.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         logo.setLetterSpacing(0.12f);
         logo.setGravity(Gravity.CENTER);
-
         content.addView(logo);
 
         TextView tagline = new TextView(this);
@@ -236,7 +235,6 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             );
-
         taglineParams.topMargin = 10;
         content.addView(tagline, taglineParams);
 
@@ -252,7 +250,6 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             );
-
         titleParams.topMargin = 65;
         content.addView(slideTitle, titleParams);
 
@@ -266,7 +263,6 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             );
-
         subtitleParams.topMargin = 18;
         content.addView(slideSubtitle, subtitleParams);
 
@@ -279,7 +275,6 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             );
-
         dotsParams.topMargin = 55;
         content.addView(dotsLayout, dotsParams);
 
@@ -293,7 +288,6 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             );
-
         counterParams.topMargin = 25;
         content.addView(slideCounter, counterParams);
 
@@ -329,7 +323,6 @@ public class MainActivity extends Activity {
     }
 
     private void showSlide(int index) {
-
         GradientDrawable background =
             new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
@@ -387,14 +380,12 @@ public class MainActivity extends Activity {
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 );
-
             params.setMargins(9, 0, 9, 0);
             dotsLayout.addView(dot, params);
         }
     }
 
     private void finishSlideshow() {
-
         handler.removeCallbacks(slideRunnable);
 
         introContainer.animate()
@@ -404,14 +395,12 @@ public class MainActivity extends Activity {
                 introContainer.setVisibility(View.GONE);
                 introContainer.setAlpha(1f);
                 introShowing = false;
-
                 webView.loadUrl(homeUrl);
             })
             .start();
     }
 
     private void createPlayerView() {
-
         playerContainer = new FrameLayout(this);
         playerContainer.setBackgroundColor(Color.BLACK);
         playerContainer.setVisibility(View.GONE);
@@ -444,7 +433,6 @@ public class MainActivity extends Activity {
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.START
             );
-
         closeParams.setMargins(20, 20, 0, 0);
         playerContainer.addView(closeButton, closeParams);
 
@@ -460,9 +448,11 @@ public class MainActivity extends Activity {
     }
 
     private class CineFlixBridge {
-        @android.webkit.JavascriptInterface
+        @JavascriptInterface
         public void playVideo(String videoUrl, String title) {
-            runOnUiThread(() -> startNativePlayer(videoUrl, title));
+            runOnUiThread(() ->
+                startNativePlayer(videoUrl, title)
+            );
         }
     }
 
@@ -563,7 +553,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-
         if (player != null) player.pause();
         if (webView != null) webView.onPause();
     }
@@ -571,7 +560,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-
         if (webView != null) webView.onResume();
     }
 
