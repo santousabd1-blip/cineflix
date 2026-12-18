@@ -1,6 +1,19 @@
-/* =================================
-   CINEFLIX RESPONSIVE DESIGN
-================================= */
+
+/* =========================================
+   CINEFLIX - PREMIUM RESPONSIVE DESIGN
+========================================= */
+
+:root {
+  --bg: #09090d;
+  --surface: #14141d;
+  --surface-2: #1c1c27;
+  --red: #e50914;
+  --red-light: #ff303a;
+  --text: #ffffff;
+  --muted: #a5a5b2;
+  --border: #ffffff14;
+  --radius: 14px;
+}
 
 * {
   box-sizing: border-box;
@@ -14,16 +27,21 @@ html {
 
 body {
   margin: 0;
-  width: 100%;
   min-width: 0;
+  width: 100%;
   overflow-x: hidden;
-  background: #09090d;
-  color: #fff;
+  background: var(--bg);
+  color: var(--text);
   font: 15px system-ui, Arial, sans-serif;
 }
 
-img, video {
+img,
+video {
   max-width: 100%;
+}
+
+a {
+  color: inherit;
 }
 
 /* HEADER */
@@ -32,141 +50,161 @@ header {
   min-height: 68px;
   position: sticky;
   top: 0;
-  z-index: 10;
-  background: rgba(12, 12, 18, .96);
-  backdrop-filter: blur(15px);
+  z-index: 100;
   display: flex;
   align-items: center;
-  gap: 25px;
+  gap: 26px;
   padding: 10px 5%;
-  border-bottom: 1px solid #ffffff15;
+  background: rgba(10, 10, 15, .94);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--border);
 }
 
 .logo {
-  font-size: 25px;
+  color: white;
+  font-size: 26px;
   font-weight: 950;
-  letter-spacing: -1px;
-  color: #fff;
+  letter-spacing: -1.2px;
   text-decoration: none;
   white-space: nowrap;
 }
 
 .logo span {
-  color: #e50914;
+  color: var(--red);
 }
 
 nav {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 22px;
 }
 
 nav a {
-  color: #ddd;
-  text-decoration: none;
+  color: #c7c7d0;
   font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color .2s;
 }
 
-nav a:hover {
-  color: #e50914;
+nav a:hover,
+nav a.active {
+  color: white;
 }
 
 input,
-textarea {
-  display: block;
+textarea,
+select {
   width: 100%;
-  padding: 12px;
+  padding: 12px 14px;
   margin-top: 7px;
-  border: 1px solid #393944;
-  border-radius: 8px;
-  background: #101018;
-  color: #fff;
+  border: 1px solid #363642;
+  border-radius: 9px;
+  background: #11111a;
+  color: white;
   font: inherit;
   outline: none;
 }
 
 input:focus,
-textarea:focus {
-  border-color: #e50914;
+textarea:focus,
+select:focus {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px #e5091420;
 }
 
 header input {
-  width: min(240px, 35vw);
+  width: min(250px, 35vw);
   margin: 0 0 0 auto;
+  padding: 10px 17px;
   border-radius: 25px;
-  padding: 10px 16px;
 }
 
 /* HERO */
 
 .hero {
   width: 100%;
+  min-height: 440px;
   padding: 75px 7%;
-  min-height: 420px;
   display: flex;
   flex-direction: column;
   justify-content: center;
   background:
-    linear-gradient(90deg, #09090d 0%, #09090ddd 48%, #09090d55),
-    linear-gradient(0deg, #09090d, transparent 55%),
+    linear-gradient(90deg, #09090d 0%, #09090ddd 45%, #09090d40),
+    linear-gradient(0deg, #09090d, transparent 65%),
     url('https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=1400')
     center/cover no-repeat;
 }
 
 .hero small {
-  color: #ff646b;
+  color: #ff626b;
+  font-weight: 800;
   letter-spacing: 3px;
-  font-weight: bold;
 }
 
 .hero h1 {
-  font-size: clamp(40px, 8vw, 72px);
-  line-height: .98;
-  margin: 15px 0;
+  max-width: 750px;
+  margin: 16px 0;
+  font-size: clamp(40px, 7vw, 76px);
+  line-height: 1;
   font-weight: 950;
   letter-spacing: -2px;
 }
 
 .hero p,
 .muted {
-  color: #aaa;
+  max-width: 600px;
+  color: var(--muted);
   line-height: 1.7;
 }
 
 /* BUTTONS */
 
+.btn,
+button {
+  font: inherit;
+}
+
 .btn {
   display: inline-block;
   width: fit-content;
-  background: #e50914;
-  color: white;
+  padding: 13px 23px;
   border: 0;
-  border-radius: 7px;
-  padding: 13px 22px;
+  border-radius: 8px;
+  background: var(--red);
+  color: white;
+  font-weight: 800;
   text-decoration: none;
-  font-weight: bold;
   cursor: pointer;
+  transition: background .2s, transform .2s;
 }
 
 .btn:hover {
-  background: #ff2631;
+  background: var(--red-light);
+  transform: translateY(-2px);
 }
 
 .subtle,
 .danger {
-  border: 0;
-  border-radius: 7px;
   padding: 10px 15px;
-  background: #30303a;
-  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  color: white;
+  background: #30303c;
   cursor: pointer;
 }
 
 .danger {
-  background: #9d1820;
+  background: #a51b25;
 }
 
-/* MOVIES */
+button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+/* MAIN CONTENT */
 
 main {
   width: 100%;
@@ -174,11 +212,14 @@ main {
 }
 
 main h2 {
-  font-size: 27px;
-  margin-bottom: 22px;
-  border-left: 4px solid #e50914;
+  margin: 0 0 22px;
   padding-left: 12px;
+  border-left: 4px solid var(--red);
+  font-size: 27px;
+  font-weight: 850;
 }
+
+/* MOVIE GRID */
 
 .grid {
   display: grid;
@@ -189,90 +230,91 @@ main h2 {
 
 .movie {
   min-width: 0;
-  background: #15151d;
-  padding: 8px;
-  border-radius: 11px;
-  border: 1px solid #ffffff0d;
   overflow: hidden;
-  transition: transform .3s;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: linear-gradient(145deg, #191923, #111118);
+  transition: transform .25s, border-color .25s, box-shadow .25s;
 }
 
 .movie:hover {
   transform: translateY(-5px);
   border-color: #e5091480;
+  box-shadow: 0 12px 30px #0008;
 }
 
 .poster {
-  aspect-ratio: 2 / 3;
-  background: #20202a;
-  border-radius: 8px;
   overflow: hidden;
+  aspect-ratio: 2 / 3;
+  border-radius: 9px;
+  background: #22222c;
 }
 
 .poster img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
+  transition: transform .35s;
+}
+
+.movie:hover .poster img {
+  transform: scale(1.045);
 }
 
 .placeholder {
-  height: 100%;
   display: grid;
+  height: 100%;
   place-items: center;
-  color: #e50914;
+  color: var(--red);
   font-size: 20px;
   font-weight: 950;
 }
 
 .movie h3 {
-  font-size: 15px;
-  margin: 12px 3px 5px;
-  white-space: nowrap;
   overflow: hidden;
+  margin: 12px 3px 5px;
+  font-size: 15px;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .movie p {
-  color: #aaa;
-  font-size: 12px;
   margin: 5px 3px 10px;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .movie button {
   width: 100%;
-  background: #e50914;
-  border: 0;
-  color: #fff;
   padding: 10px;
-  border-radius: 7px;
-  font-weight: bold;
+  border: 0;
+  border-radius: 8px;
+  background: var(--red);
+  color: white;
+  font-weight: 800;
   cursor: pointer;
 }
 
-/* FOOTER */
-
-footer {
-  padding: 25px 5%;
-  border-top: 1px solid #282832;
-  color: #888;
-  font-size: 12px;
+.movie button:hover {
+  background: var(--red-light);
 }
 
-/* ADMIN */
+/* PANELS / ADMIN */
 
 .admin {
-  max-width: 780px;
   width: 100%;
+  max-width: 1000px;
   margin: auto;
 }
 
 .panel {
-  background: #171720;
-  border: 1px solid #ffffff18;
-  border-radius: 13px;
-  padding: 22px;
   margin: 20px 0;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: linear-gradient(145deg, #191923, #12121a);
   box-shadow: 0 8px 25px #0004;
 }
 
@@ -283,8 +325,8 @@ footer {
 .panel label {
   display: block;
   margin: 15px 0;
-  font-weight: 600;
   font-size: 14px;
+  font-weight: 650;
 }
 
 .panel label input,
@@ -300,62 +342,72 @@ footer {
 }
 
 .status {
-  color: #ffb2b2;
+  color: #ffaaaa;
   white-space: pre-wrap;
 }
 
 .movie-row {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
   padding: 13px 0;
-  border-bottom: 1px solid #ffffff14;
+  border-bottom: 1px solid var(--border);
 }
 
 .movie-row small {
   display: block;
-  color: #aaa;
   margin-top: 4px;
+  color: var(--muted);
 }
 
-/* VIDEO PLAYER */
+/* VIDEO PLAYER OVERLAY */
 
 .overlay {
   position: fixed;
   inset: 0;
-  background: #000e;
-  z-index: 20;
+  z-index: 200;
   display: grid;
   place-items: center;
   padding: 15px;
+  background: #000e;
   backdrop-filter: blur(8px);
 }
 
 .player {
-  background: #171720;
-  border: 1px solid #ffffff20;
-  border-radius: 13px;
-  padding: 18px;
   width: min(750px, 100%);
+  padding: 18px;
+  border: 1px solid #ffffff20;
+  border-radius: 14px;
+  background: #171720;
   box-shadow: 0 15px 50px #0009;
 }
 
 .player video {
   width: 100%;
   max-height: 65vh;
+  border-radius: 9px;
   background: #000;
-  border-radius: 8px;
 }
 
 .close {
   float: right;
+  padding: 8px 13px;
+  border: 0;
+  border-radius: 7px;
   background: #333;
   color: white;
-  border: 0;
-  padding: 8px 13px;
-  border-radius: 6px;
   cursor: pointer;
+}
+
+/* FOOTER */
+
+footer {
+  padding: 27px 5%;
+  border-top: 1px solid #282832;
+  color: #888;
+  font-size: 12px;
+  text-align: center;
 }
 
 /* SNOW */
@@ -366,6 +418,12 @@ footer {
 
 /* TABLET */
 
+@media (max-width: 1000px) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 850px) {
   .grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -374,21 +432,28 @@ footer {
   .hero {
     min-height: 370px;
   }
+
+  header {
+    gap: 16px;
+  }
+
+  nav {
+    gap: 15px;
+  }
 }
 
 /* MOBILE */
 
-@media screen and (max-width: 600px) {
-
+@media (max-width: 600px) {
   body {
-    font-size: 16px;
+    font-size: 15px;
   }
 
   header {
     min-height: auto;
-    padding: 12px 14px;
-    gap: 12px;
     flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 14px;
   }
 
   .logo {
@@ -396,17 +461,17 @@ footer {
   }
 
   nav {
-    gap: 14px;
+    gap: 13px;
   }
 
   nav a {
-    font-size: 14px;
+    font-size: 13px;
   }
 
   header input {
+    order: 3;
     width: 100%;
     max-width: 100%;
-    order: 3;
     margin: 0;
     font-size: 16px;
   }
@@ -417,7 +482,7 @@ footer {
   }
 
   .hero h1 {
-    font-size: clamp(34px, 10vw, 44px);
+    font-size: clamp(34px, 10vw, 46px);
     line-height: 1.05;
   }
 
@@ -435,7 +500,7 @@ footer {
 
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 13px 10px;
+    gap: 14px 10px;
   }
 
   .movie {
@@ -452,7 +517,7 @@ footer {
 
   .movie button {
     padding: 11px 5px;
-    font-size: 14px;
+    font-size: 13px;
   }
 
   .panel {
@@ -484,9 +549,9 @@ footer {
 
 /* SMALL MOBILE */
 
-@media screen and (max-width: 360px) {
+@media (max-width: 360px) {
   nav {
-    gap: 10px;
+    gap: 9px;
   }
 
   nav a {
