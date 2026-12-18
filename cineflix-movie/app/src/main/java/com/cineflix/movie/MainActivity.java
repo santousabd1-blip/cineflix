@@ -28,10 +28,12 @@ import android.widget.LinearLayout;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.ui.PlayerView;
+import androidx.media3.ui.AspectRatioFrameLayout;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -42,9 +44,15 @@ public class MainActivity extends Activity {
     private ProgressBar progressBar;
     private FrameLayout rootLayout;
     private FrameLayout playerContainer;
+    private FrameLayout playerFrame;
     private FrameLayout introContainer;
     private PlayerView playerView;
     private ExoPlayer player;
+    private TextView fullscreenButton;
+    private TextView playerTitle;
+
+    private boolean isFullscreen = false;
+    private boolean introShowing = false;
 
     private final String SITE_URL =
         "https://cineflix-ib2u.onrender.com/";
@@ -55,7 +63,6 @@ public class MainActivity extends Activity {
     private final Handler handler =
         new Handler(Looper.getMainLooper());
 
-    private boolean introShowing = false;
     private int slideIndex = 0;
     private String homeUrl = SITE_URL;
 
@@ -112,8 +119,7 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(false);
 
         webView.addJavascriptInterface(
-            new CineFlixBridge(),
-            "CineFlixNative"
+            new CineFlixBridge(), "CineFlixNative"
         );
 
         webView.setBackgroundColor(Color.BLACK);
@@ -139,12 +145,11 @@ public class MainActivity extends Activity {
                         .getInstance()
                         .getCookie(SITE_URL);
 
-                    boolean hasVisitorSession =
+                    boolean hasSession =
                         cookies != null
                         && cookies.contains("connect.sid=");
 
-                    if (isHome && hasVisitorSession
-                        && !introShowing) {
+                    if (isHome && hasSession && !introShowing) {
                         homeUrl = uri.toString();
                         startSlideshow();
                         return true;
@@ -160,8 +165,7 @@ public class MainActivity extends Activity {
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onProgressChanged(
-                WebView view,
-                int progress
+                WebView view, int progress
             ) {
                 if (progressBar != null) {
                     progressBar.setVisibility(
@@ -171,20 +175,13 @@ public class MainActivity extends Activity {
             }
         });
 
-        rootLayout.addView(
-            webView,
-            new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-        );
+        rootLayout.addView(webView,
+            new FrameLayout.LayoutParams(-1, -1));
 
         progressBar = new ProgressBar(this);
 
         FrameLayout.LayoutParams progressParams =
-            new FrameLayout.LayoutParams(
-                80, 80, Gravity.CENTER
-            );
+            new FrameLayout.LayoutParams(80, 80, Gravity.CENTER);
 
         rootLayout.addView(progressBar, progressParams);
 
@@ -196,6 +193,11 @@ public class MainActivity extends Activity {
         webView.loadUrl(SITE_URL + "visitor-login.html");
     }
 
+    private int dp(float value) {
+        return (int) (value *
+            getResources().getDisplayMetrics().density + 0.5f);
+    }
+
     private void createSlideshow() {
         introContainer = new FrameLayout(this);
         introContainer.setVisibility(View.GONE);
@@ -204,15 +206,10 @@ public class MainActivity extends Activity {
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setGravity(Gravity.CENTER);
-        content.setPadding(28, 30, 28, 30);
+        content.setPadding(dp(28), dp(30), dp(28), dp(30));
 
-        introContainer.addView(
-            content,
-            new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-        );
+        introContainer.addView(content,
+            new FrameLayout.LayoutParams(-1, -1));
 
         TextView logo = new TextView(this);
         logo.setText("CINEFLIX");
@@ -227,15 +224,11 @@ public class MainActivity extends Activity {
         tagline.setText("MOVIES  •  ENTERTAINMENT");
         tagline.setTextColor(0xFFAAAAAA);
         tagline.setTextSize(10);
-        tagline.setLetterSpacing(0.22f);
         tagline.setGravity(Gravity.CENTER);
 
         LinearLayout.LayoutParams taglineParams =
-            new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            );
-        taglineParams.topMargin = 10;
+            new LinearLayout.LayoutParams(-1, -2);
+        taglineParams.topMargin = dp(10);
         content.addView(tagline, taglineParams);
 
         slideTitle = new TextView(this);
@@ -246,11 +239,8 @@ public class MainActivity extends Activity {
         slideTitle.setShadowLayer(22, 0, 0, 0xFFE50914);
 
         LinearLayout.LayoutParams titleParams =
-            new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            );
-        titleParams.topMargin = 65;
+            new LinearLayout.LayoutParams(-1, -2);
+        titleParams.topMargin = dp(65);
         content.addView(slideTitle, titleParams);
 
         slideSubtitle = new TextView(this);
@@ -259,11 +249,8 @@ public class MainActivity extends Activity {
         slideSubtitle.setGravity(Gravity.CENTER);
 
         LinearLayout.LayoutParams subtitleParams =
-            new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            );
-        subtitleParams.topMargin = 18;
+            new LinearLayout.LayoutParams(-1, -2);
+        subtitleParams.topMargin = dp(18);
         content.addView(slideSubtitle, subtitleParams);
 
         dotsLayout = new LinearLayout(this);
@@ -271,11 +258,8 @@ public class MainActivity extends Activity {
         dotsLayout.setOrientation(LinearLayout.HORIZONTAL);
 
         LinearLayout.LayoutParams dotsParams =
-            new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            );
-        dotsParams.topMargin = 55;
+            new LinearLayout.LayoutParams(-2, -2);
+        dotsParams.topMargin = dp(55);
         content.addView(dotsLayout, dotsParams);
 
         slideCounter = new TextView(this);
@@ -284,20 +268,12 @@ public class MainActivity extends Activity {
         slideCounter.setGravity(Gravity.CENTER);
 
         LinearLayout.LayoutParams counterParams =
-            new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            );
-        counterParams.topMargin = 25;
+            new LinearLayout.LayoutParams(-1, -2);
+        counterParams.topMargin = dp(25);
         content.addView(slideCounter, counterParams);
 
-        rootLayout.addView(
-            introContainer,
-            new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-        );
+        rootLayout.addView(introContainer,
+            new FrameLayout.LayoutParams(-1, -1));
     }
 
     private void startSlideshow() {
@@ -306,18 +282,15 @@ public class MainActivity extends Activity {
         introShowing = true;
         slideIndex = 0;
 
-        if (progressBar != null) {
-            progressBar.setVisibility(View.GONE);
-        }
-
+        progressBar.setVisibility(View.GONE);
         introContainer.setVisibility(View.VISIBLE);
         introContainer.setAlpha(0f);
-        introContainer.animate()
-            .alpha(1f)
-            .setDuration(450)
-            .start();
+
+        introContainer.animate().alpha(1f)
+            .setDuration(450).start();
 
         showSlide(0);
+
         handler.removeCallbacks(slideRunnable);
         handler.postDelayed(slideRunnable, 1600);
     }
@@ -327,9 +300,7 @@ public class MainActivity extends Activity {
             new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 new int[] {
-                    slideColors[index],
-                    0xFF080808,
-                    0xFF050505
+                    slideColors[index], 0xFF080808, 0xFF050505
                 }
             );
 
@@ -337,32 +308,28 @@ public class MainActivity extends Activity {
 
         slideTitle.animate()
             .alpha(0f)
-            .translationY(25)
+            .translationY(dp(25))
             .setDuration(180)
             .withEndAction(() -> {
                 slideTitle.setText(slideTitles[index]);
                 slideSubtitle.setText(slideSubtitles[index]);
 
-                slideTitle.setTranslationY(-20);
+                slideTitle.setTranslationY(-dp(20));
                 slideTitle.animate()
                     .alpha(1f)
                     .translationY(0)
                     .setDuration(450)
                     .setInterpolator(
-                        new AccelerateDecelerateInterpolator()
-                    )
+                        new AccelerateDecelerateInterpolator())
                     .start();
 
                 slideSubtitle.setAlpha(0f);
                 slideSubtitle.animate()
-                    .alpha(1f)
-                    .setDuration(550)
-                    .start();
-            })
-            .start();
+                    .alpha(1f).setDuration(550).start();
+            }).start();
 
         slideCounter.setText(
-            "0" + (index + 1) + "  /  0" + slideTitles.length
+            "0" + (index + 1) + " / 0" + slideTitles.length
         );
 
         dotsLayout.removeAllViews();
@@ -376,11 +343,8 @@ public class MainActivity extends Activity {
             );
 
             LinearLayout.LayoutParams params =
-                new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                );
-            params.setMargins(9, 0, 9, 0);
+                new LinearLayout.LayoutParams(-2, -2);
+            params.setMargins(dp(9), 0, dp(9), 0);
             dotsLayout.addView(dot, params);
         }
     }
@@ -396,8 +360,7 @@ public class MainActivity extends Activity {
                 introContainer.setAlpha(1f);
                 introShowing = false;
                 webView.loadUrl(homeUrl);
-            })
-            .start();
+            }).start();
     }
 
     private void createPlayerView() {
@@ -405,58 +368,81 @@ public class MainActivity extends Activity {
         playerContainer.setBackgroundColor(Color.BLACK);
         playerContainer.setVisibility(View.GONE);
 
+        playerFrame = new FrameLayout(this);
+
         playerView = new PlayerView(this);
         playerView.setUseController(true);
         playerView.setShowBuffering(
-            PlayerView.SHOW_BUFFERING_ALWAYS
-        );
+            PlayerView.SHOW_BUFFERING_ALWAYS);
+        playerView.setResizeMode(
+            AspectRatioFrameLayout.RESIZE_MODE_FIT);
 
-        playerContainer.addView(
-            playerView,
-            new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-        );
+        playerFrame.addView(playerView,
+            new FrameLayout.LayoutParams(-1, -1));
+
+        playerContainer.addView(playerFrame,
+            new FrameLayout.LayoutParams(-1, -1));
+
+        playerTitle = new TextView(this);
+        playerTitle.setTextColor(Color.WHITE);
+        playerTitle.setTextSize(13);
+        playerTitle.setSingleLine(true);
+        playerTitle.setPadding(dp(12), dp(12), dp(12), dp(12));
+        playerTitle.setBackgroundColor(0x99000000);
+
+        FrameLayout.LayoutParams titleParams =
+            new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        playerContainer.addView(playerTitle, titleParams);
 
         TextView closeButton = new TextView(this);
         closeButton.setText("✕");
         closeButton.setTextColor(Color.WHITE);
-        closeButton.setTextSize(24);
+        closeButton.setTextSize(22);
         closeButton.setGravity(Gravity.CENTER);
         closeButton.setBackgroundColor(0x99000000);
-        closeButton.setPadding(24, 12, 24, 12);
+        closeButton.setPadding(dp(15), dp(8), dp(15), dp(8));
 
         FrameLayout.LayoutParams closeParams =
-            new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP | Gravity.START
-            );
-        closeParams.setMargins(20, 20, 0, 0);
+            new FrameLayout.LayoutParams(-2, -2,
+                Gravity.TOP | Gravity.START);
+        closeParams.setMargins(dp(8), dp(48), 0, 0);
         playerContainer.addView(closeButton, closeParams);
-
         closeButton.setOnClickListener(v -> closePlayer());
 
-        rootLayout.addView(
-            playerContainer,
+        fullscreenButton = new TextView(this);
+        fullscreenButton.setText("⛶");
+        fullscreenButton.setTextColor(Color.WHITE);
+        fullscreenButton.setTextSize(27);
+        fullscreenButton.setGravity(Gravity.CENTER);
+        fullscreenButton.setBackgroundColor(0x99000000);
+        fullscreenButton.setPadding(
+            dp(12), dp(5), dp(12), dp(5));
+
+        FrameLayout.LayoutParams fullParams =
+            new FrameLayout.LayoutParams(-2, -2,
+                Gravity.TOP | Gravity.END);
+        fullParams.setMargins(0, dp(48), dp(8), 0);
+        playerContainer.addView(fullscreenButton, fullParams);
+
+        fullscreenButton.setOnClickListener(v ->
+            toggleFullscreen());
+
+        rootLayout.addView(playerContainer,
             new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-        );
+                -1, dp(240), Gravity.CENTER));
     }
 
     private class CineFlixBridge {
         @JavascriptInterface
         public void playVideo(String videoUrl, String title) {
             runOnUiThread(() ->
-                startNativePlayer(videoUrl, title)
-            );
+                startNativePlayer(videoUrl, title));
         }
     }
 
-    private void startNativePlayer(String videoUrl, String title) {
+    private void startNativePlayer(
+        String videoUrl, String title
+    ) {
         try {
             Uri uri = Uri.parse(videoUrl);
 
@@ -468,21 +454,34 @@ public class MainActivity extends Activity {
             Map<String, String> headers = new HashMap<>();
             headers.put("Referer", SITE_URL);
 
-            String cookie = CookieManager
-                .getInstance()
+            String cookie = CookieManager.getInstance()
                 .getCookie(videoUrl);
 
-            if (cookie != null && uri.getHost().equals(SITE_HOST)) {
+            if (cookie != null &&
+                uri.getHost().equals(SITE_HOST)) {
                 headers.put("Cookie", cookie);
             }
 
             DefaultHttpDataSource.Factory httpFactory =
                 new DefaultHttpDataSource.Factory()
                     .setAllowCrossProtocolRedirects(true)
+                    .setConnectTimeoutMs(15000)
+                    .setReadTimeoutMs(30000)
                     .setDefaultRequestProperties(headers);
 
             DefaultDataSource.Factory dataFactory =
                 new DefaultDataSource.Factory(this, httpFactory);
+
+            DefaultLoadControl loadControl =
+                new DefaultLoadControl.Builder()
+                    .setBufferDurationsMs(
+                        25000,
+                        50000,
+                        1500,
+                        3000
+                    )
+                    .setPrioritizeTimeOverSizeThresholds(true)
+                    .build();
 
             DefaultMediaSourceFactory mediaFactory =
                 new DefaultMediaSourceFactory(dataFactory);
@@ -490,6 +489,7 @@ public class MainActivity extends Activity {
             releasePlayer();
 
             player = new ExoPlayer.Builder(this)
+                .setLoadControl(loadControl)
                 .setMediaSourceFactory(mediaFactory)
                 .build();
 
@@ -502,16 +502,31 @@ public class MainActivity extends Activity {
 
             if (path != null) {
                 if (path.endsWith(".m3u8")) {
-                    itemBuilder.setMimeType(MimeTypes.APPLICATION_M3U8);
+                    itemBuilder.setMimeType(
+                        MimeTypes.APPLICATION_M3U8);
                 } else if (path.endsWith(".mpd")) {
-                    itemBuilder.setMimeType(MimeTypes.APPLICATION_MPD);
+                    itemBuilder.setMimeType(
+                        MimeTypes.APPLICATION_MPD);
                 }
             }
+
+            playerTitle.setText(
+                title == null || title.trim().isEmpty()
+                    ? "CineFlix Player" : title
+            );
 
             player.setMediaItem(itemBuilder.build());
             player.prepare();
             player.play();
 
+            isFullscreen = false;
+            fullscreenButton.setText("⛶");
+
+            FrameLayout.LayoutParams params =
+                new FrameLayout.LayoutParams(
+                    -1, dp(240), Gravity.CENTER);
+
+            playerContainer.setLayoutParams(params);
             playerContainer.setVisibility(View.VISIBLE);
 
         } catch (Exception e) {
@@ -519,12 +534,36 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void toggleFullscreen() {
+        if (player == null) return;
+
+        isFullscreen = !isFullscreen;
+
+        if (isFullscreen) {
+            playerContainer.setLayoutParams(
+                new FrameLayout.LayoutParams(-1, -1));
+
+            fullscreenButton.setText("⛶");
+        } else {
+            playerContainer.setLayoutParams(
+                new FrameLayout.LayoutParams(
+                    -1, dp(240), Gravity.CENTER));
+
+            fullscreenButton.setText("⛶");
+        }
+    }
+
     private void closePlayer() {
         releasePlayer();
-        playerContainer.setVisibility(View.GONE);
+
+        if (playerContainer != null) {
+            playerContainer.setVisibility(View.GONE);
+        }
+
+        isFullscreen = false;
+
         setRequestedOrientation(
-            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        );
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
     }
 
     private void releasePlayer() {
@@ -542,7 +581,12 @@ public class MainActivity extends Activity {
             finishSlideshow();
         } else if (playerContainer != null
             && playerContainer.getVisibility() == View.VISIBLE) {
-            closePlayer();
+
+            if (isFullscreen) {
+                toggleFullscreen();
+            } else {
+                closePlayer();
+            }
         } else if (webView.canGoBack()) {
             webView.goBack();
         } else {
@@ -553,6 +597,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+
         if (player != null) player.pause();
         if (webView != null) webView.onPause();
     }
@@ -560,6 +605,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+
         if (webView != null) webView.onResume();
     }
 
@@ -568,9 +614,7 @@ public class MainActivity extends Activity {
         handler.removeCallbacks(slideRunnable);
         releasePlayer();
 
-        if (webView != null) {
-            webView.destroy();
-        }
+        if (webView != null) webView.destroy();
 
         super.onDestroy();
     }
