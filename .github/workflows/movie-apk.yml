@@ -15,15 +15,11 @@ jobs:
     name: Build CineFlix Movie
     runs-on: ubuntu-latest
 
-    defaults:
-      run:
-        working-directory: cineflix-movie
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup JDK 17
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -34,17 +30,18 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Check Android Project
+      - name: Check project
         run: |
+          ls -la
           test -f settings.gradle
           test -f build.gradle
           test -f app/build.gradle
 
-      - name: Build Movie APK
+      - name: Build APK
         run: gradle :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: CineFlix-Movie-APK
-          path: cineflix-movie/app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/*.apk
