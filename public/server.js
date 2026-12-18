@@ -54,7 +54,8 @@ const KEYS = {
   site: 'cineflix/site.json',
   admin: 'cineflix/admin.json',
   categories: 'cineflix/categories.json',
-  visitors: 'cineflix/visitors.json'
+  visitors: 'cineflix/visitors.json',
+  settings: 'cineflix/settings.json'
 };
 
 const DEFAULT_CATEGORIES = [
@@ -154,6 +155,20 @@ async function saveVisitors(visitors) {
   await putJson(KEYS.visitors, visitors);
 }
 
+async function getSettings() {
+  const settings = await getJson(KEYS.settings, {
+    requireVisitorLogin: true
+  });
+
+  return {
+    requireVisitorLogin:
+      settings?.requireVisitorLogin !== false
+  };
+}
+
+async function saveSettings(settings) {
+  await putJson(KEYS.settings, settings);
+}
 async function getCategories() {
   const saved = await getJson(KEYS.categories, []);
   const categories = [...DEFAULT_CATEGORIES];
@@ -670,7 +685,51 @@ app.post('/api/visitor/logout', (req, res) => {
     res.json({ success: true });
   });
 });
+// Admin: Get website access settings
+app.get('/api/admin/settings', requireAdmin, async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
 
+    const settings = await getSettings();
+
+    res.json(settings);
+  } catch (error) {
+    console.error('Settings load error:', error);
+
+    res.status(500).json({
+      error: 'Could not load website settings.'
+    });
+  }
+});
+
+// Admin: Update website access settings
+app.put('/api/admin/settings', requireAdmin, async (req, res) => {
+  try {
+    if (typeof req.body.requireVisitorLogin !== 'boolean') {
+      return res.status(400).json({
+        error: 'Invalid settings value.'
+      });
+    }
+
+    const settings = {
+      requireVisitorLogin: req.body.requireVisitorLogin
+    };
+
+    await saveSettings(settings);
+
+    res.json({
+      success: true,
+      ...settings,
+      message: 'Website settings saved successfully.'
+    });
+  } catch (error) {
+    console.error('Settings save error:', error);
+
+    res.status(500).json({
+      error: 'Could not save website settings.'
+    });
+  }
+});
 // Categories
 app.get('/api/categories', async (req, res) => {
   try {
@@ -1074,6 +1133,7 @@ app.delete('/api/movies/:id', requireAdmin, async (req, res) => {
 
 // Private video stream, public poster stream.
 // Range requests are supported for video playback.
+
 app.get('/media/:type/*', async (req, res) => {
   try {
     const type = req.params.type;
@@ -1083,21 +1143,31 @@ app.get('/media/:type/*', async (req, res) => {
       return res.sendStatus(404);
     }
 
+    // Video access settings
     if (type === 'videos') {
-      if (!req.session?.isAdmin && !req.session?.visitorId) {
-        return res.status(401).send('Please log in to watch videos.');
-      }
+      const settings = await getSettings();
 
-      if (req.session?.visitorId) {
-        const visitors = await getVisitors();
+      if (settings.requireVisitorLogin) {
+        if (!req.session?.isAdmin && !req.session?.visitorId) {
+          return res.status(401).send(
+            'Please log in to watch videos.'
+          );
+        }
 
-        const visitor = visitors.find(
-          item => item.id === req.session.visitorId
-        );
+        if (req.session?.visitorId) {
+          const visitors = await getVisitors();
 
-        if (!visitor || visitor.active === false) {
-          req.session.destroy(() => {});
-          return res.status(401).send('Visitor account is disabled.');
+          const visitor = visitors.find(
+            item => item.id === req.session.visitorId
+          );
+
+          if (!visitor || visitor.active === false) {
+            req.session.destroy(() => {});
+
+            return res.status(401).send(
+              'Visitor account is disabled.'
+            );
+          }
         }
       }
     }
