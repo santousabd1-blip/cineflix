@@ -1,0 +1,42 @@
+name: CineFlix Movie APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Movie APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate Manifest
+        run: |
+          python3 -c "import xml.etree.ElementTree as ET; ET.parse('cineflix-movie/app/src/main/AndroidManifest.xml'); print('Manifest valid')"
+
+      - name: Build APK
+        run: gradle -p cineflix-movie assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CineFlix-Movie-APK
+          path: cineflix-movie/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
