@@ -15,10 +15,6 @@ jobs:
     name: Build APK
     runs-on: ubuntu-latest
 
-    defaults:
-      run:
-        working-directory: android-admin
-
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -32,12 +28,12 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build Debug APK
-        run: gradle assembleDebug
+      - name: Build APK
+        run: gradle -p android-admin/android-admin assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: CineFlix-Admin-APK
-          path: android-admin/app/build/outputs/apk/debug/*.apk
+          path: android-admin/android-admin/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
