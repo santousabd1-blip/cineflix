@@ -1,1 +1,1 @@
-cineflix-movie
+CineFlix Movie App 
