@@ -1,0 +1,39 @@
+
+name: CineFlix Movie APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'cineflix-movie/**'
+      - '.github/workflows/movie-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build CineFlix Movie
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Movie APK
+        run: gradle --no-daemon -p cineflix-movie :app:assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CineFlix-Movie-APK
+          path: cineflix-movie/app/build/outputs/apk/debug/app-debug.apk
