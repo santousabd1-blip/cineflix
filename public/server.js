@@ -51,6 +51,7 @@ const s3 = new S3Client({
 const BUCKET = process.env.S3_BUCKET;
 
 const KEYS = {
+  analytics: 'cineflix/analytics.json',
   site: 'cineflix/site.json',
   admin: 'cineflix/admin.json',
   categories: 'cineflix/categories.json',
@@ -169,6 +170,59 @@ async function getSettings() {
 async function saveSettings(settings) {
   await putJson(KEYS.settings, settings);
 }
+
+// =====================================
+// ANALYTICS STORAGE
+// =====================================
+
+async function getAnalytics() {
+  const data = await getJson(KEYS.analytics, {
+    totalViews: 0,
+    movies: {},
+    recentActivity: []
+  });
+
+  return {
+    totalViews: Number(data.totalViews) || 0,
+    movies: data.movies || {},
+    recentActivity: Array.isArray(data.recentActivity)
+      ? data.recentActivity
+      : []
+  };
+}
+
+async function recordMovieView(movie) {
+  const analytics = await getAnalytics();
+  const now = new Date().toISOString();
+
+  analytics.totalViews++;
+
+  if (!analytics.movies[movie.id]) {
+    analytics.movies[movie.id] = {
+      views: 0,
+      lastViewed: null
+    };
+  }
+
+  analytics.movies[movie.id].views++;
+  analytics.movies[movie.id].lastViewed = now;
+
+  analytics.recentActivity.unshift({
+    movieId: movie.id,
+    title: movie.title,
+    viewedAt: now
+  });
+
+  analytics.recentActivity =
+    analytics.recentActivity.slice(0, 20);
+
+  await putJson(KEYS.analytics, analytics);
+}
+
+// =====================================
+// CATEGORIES
+// =====================================
+
 async function getCategories() {
   const saved = await getJson(KEYS.categories, []);
   const categories = [...DEFAULT_CATEGORIES];
@@ -227,6 +281,10 @@ function categorySlug(value) {
   return slug;
 }
 
+// =====================================
+// AUTHENTICATION
+// =====================================
+
 function requireAdmin(req, res, next) {
   if (!req.session || !req.session.isAdmin) {
     return res.status(401).json({
@@ -260,6 +318,10 @@ function makeFilename(file) {
   return crypto.randomUUID() +
     path.extname(file.originalname).toLowerCase();
 }
+
+// =====================================
+// MEDIA STORAGE
+// =====================================
 
 async function uploadToStorage(file, folder, category = 'Other') {
   if (!file) return null;
@@ -325,12 +387,18 @@ const upload = multer({
   }
 });
 
-// Health
+// =====================================
+// HEALTH
+// =====================================
+
 app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
-// Current login status
+// =====================================
+// LOGIN STATUS
+// =====================================
+
 app.get('/api/status', async (req, res) => {
   try {
     const admin = await getAdmin();
@@ -351,7 +419,6 @@ app.get('/api/status', async (req, res) => {
   }
 });
 
-// Visitor login status
 app.get('/api/visitor/status', (req, res) => {
   res.set('Cache-Control', 'no-store');
 
@@ -362,7 +429,10 @@ app.get('/api/visitor/status', (req, res) => {
   });
 });
 
-// Admin first-time setup
+// =====================================
+// ADMIN FIRST-TIME SETUP
+// =====================================
+
 app.post('/api/setup', async (req, res) => {
   try {
     const existing = await getAdmin();
@@ -415,7 +485,10 @@ app.post('/api/setup', async (req, res) => {
   }
 });
 
-// Admin login
+// =====================================
+// ADMIN LOGIN
+// =====================================
+
 app.post('/api/login', loginLimiter, async (req, res) => {
   try {
     const username = String(req.body.username || '');
@@ -459,7 +532,10 @@ app.post('/api/login', loginLimiter, async (req, res) => {
   }
 });
 
-// Visitor login
+// =====================================
+// VISITOR LOGIN
+// =====================================
+
 app.post(
   '/api/visitor/login',
   loginLimiter,
@@ -516,7 +592,10 @@ app.post(
   }
 );
 
-// Admin: list visitor accounts
+// =====================================
+// ADMIN: VISITOR ACCOUNTS
+// =====================================
+
 app.get('/api/admin/visitors', requireAdmin, async (req, res) => {
   try {
     const visitors = await getVisitors();
@@ -537,7 +616,6 @@ app.get('/api/admin/visitors', requireAdmin, async (req, res) => {
   }
 });
 
-// Admin: create visitor account
 app.post('/api/admin/visitors', requireAdmin, async (req, res) => {
   try {
     const username = String(req.body.username || '').trim();
@@ -593,7 +671,6 @@ app.post('/api/admin/visitors', requireAdmin, async (req, res) => {
   }
 });
 
-// Admin: enable or disable visitor account
 app.put('/api/admin/visitors/:id', requireAdmin, async (req, res) => {
   try {
     const visitors = await getVisitors();
@@ -618,11 +695,6 @@ app.put('/api/admin/visitors/:id', requireAdmin, async (req, res) => {
 
     await saveVisitors(visitors);
 
-    // Invalidate an active session when the account is disabled.
-    if (!visitor.active) {
-      // The session is checked again on every video request.
-    }
-
     res.json({ success: true });
   } catch (error) {
     console.error('Update visitor error:', error);
@@ -632,7 +704,6 @@ app.put('/api/admin/visitors/:id', requireAdmin, async (req, res) => {
   }
 });
 
-// Admin: delete visitor account
 app.delete('/api/admin/visitors/:id', requireAdmin, async (req, res) => {
   try {
     const visitors = await getVisitors();
@@ -658,7 +729,10 @@ app.delete('/api/admin/visitors/:id', requireAdmin, async (req, res) => {
   }
 });
 
-// Logout
+// =====================================
+// LOGOUT
+// =====================================
+
 app.post('/api/logout', (req, res) => {
   req.session.destroy(error => {
     if (error) {
@@ -672,7 +746,6 @@ app.post('/api/logout', (req, res) => {
   });
 });
 
-// Visitor logout
 app.post('/api/visitor/logout', (req, res) => {
   req.session.destroy(error => {
     if (error) {
@@ -685,7 +758,11 @@ app.post('/api/visitor/logout', (req, res) => {
     res.json({ success: true });
   });
 });
-// Admin: Get website access settings
+
+// =====================================
+// ADMIN: WEBSITE SETTINGS
+// =====================================
+
 app.get('/api/admin/settings', requireAdmin, async (req, res) => {
   try {
     res.set('Cache-Control', 'no-store');
@@ -702,7 +779,6 @@ app.get('/api/admin/settings', requireAdmin, async (req, res) => {
   }
 });
 
-// Admin: Update website access settings
 app.put('/api/admin/settings', requireAdmin, async (req, res) => {
   try {
     if (typeof req.body.requireVisitorLogin !== 'boolean') {
@@ -730,7 +806,56 @@ app.put('/api/admin/settings', requireAdmin, async (req, res) => {
     });
   }
 });
-// Categories
+
+// =====================================
+// ADMIN: ANALYTICS API
+// =====================================
+
+app.get(
+  '/api/admin/analytics',
+  requireAdmin,
+  async (req, res) => {
+    try {
+      res.set('Cache-Control', 'no-store');
+
+      const [movies, visitors, analytics] =
+        await Promise.all([
+          getMovies(),
+          getVisitors(),
+          getAnalytics()
+        ]);
+
+      const movieStats = movies.map(movie => ({
+        id: movie.id,
+        title: movie.title,
+        views: analytics.movies[movie.id]?.views || 0,
+        lastViewed:
+          analytics.movies[movie.id]?.lastViewed || null
+      }));
+
+      movieStats.sort((a, b) => b.views - a.views);
+
+      res.json({
+        totalMovies: movies.length,
+        totalVisitors: visitors.length,
+        totalViews: analytics.totalViews,
+        topMovies: movieStats.slice(0, 10),
+        recentActivity: analytics.recentActivity
+      });
+    } catch (error) {
+      console.error('Analytics error:', error);
+
+      res.status(500).json({
+        error: 'Could not load analytics.'
+      });
+    }
+  }
+);
+
+// =====================================
+// CATEGORIES API
+// =====================================
+
 app.get('/api/categories', async (req, res) => {
   try {
     res.set('Cache-Control', 'no-store');
@@ -783,7 +908,6 @@ app.post('/api/categories', requireAdmin, async (req, res) => {
   }
 });
 
-// Rename category and update movie metadata.
 app.put('/api/categories', requireAdmin, async (req, res) => {
   try {
     const oldName = String(req.body.oldName || '').trim();
@@ -857,7 +981,6 @@ app.put('/api/categories', requireAdmin, async (req, res) => {
   }
 });
 
-// Delete category only if no movies use it.
 app.delete('/api/categories', requireAdmin, async (req, res) => {
   try {
     const name = String(req.body.name || '').trim();
@@ -910,7 +1033,10 @@ app.delete('/api/categories', requireAdmin, async (req, res) => {
   }
 });
 
-// Public movie list. Video URLs are only usable with a valid session.
+// =====================================
+// PUBLIC MOVIE LIST
+// =====================================
+
 app.get('/api/movies', async (req, res) => {
   try {
     res.set('Cache-Control', 'no-store');
@@ -929,7 +1055,10 @@ app.get('/api/movies', async (req, res) => {
   }
 });
 
-// Upload movie
+// =====================================
+// UPLOAD MOVIE
+// =====================================
+
 app.post(
   '/api/movies',
   requireAdmin,
@@ -1006,7 +1135,10 @@ app.post(
   }
 );
 
-// Edit movie
+// =====================================
+// EDIT MOVIE
+// =====================================
+
 app.put(
   '/api/movies/:id',
   requireAdmin,
@@ -1090,7 +1222,10 @@ app.put(
   }
 );
 
-// Delete movie
+// =====================================
+// DELETE MOVIE
+// =====================================
+
 app.delete('/api/movies/:id', requireAdmin, async (req, res) => {
   try {
     const movies = await getMovies();
@@ -1131,8 +1266,10 @@ app.delete('/api/movies/:id', requireAdmin, async (req, res) => {
   }
 });
 
-// Private video stream, public poster stream.
-// Range requests are supported for video playback.
+// =====================================
+// PRIVATE VIDEO / PUBLIC POSTER STREAM
+// WITH ANALYTICS VIEW TRACKING
+// =====================================
 
 app.get('/media/:type/*', async (req, res) => {
   try {
@@ -1199,6 +1336,44 @@ app.get('/media/:type/*', async (req, res) => {
       ? `media/${type}/${category}/${filename}`
       : `media/${type}/${filename}`;
 
+    // =================================
+    // COUNT ONE VIEW PER MOVIE SESSION
+    // =================================
+
+    if (type === 'videos') {
+      try {
+        const videoUrl =
+          `/media/videos/${parts.join('/')}`;
+
+        const movies = await getMovies();
+
+        const movie = movies.find(
+          item => item.videoUrl === videoUrl
+        );
+
+        if (movie) {
+          if (!req.session.analyticsViews) {
+            req.session.analyticsViews = {};
+          }
+
+          if (!req.session.analyticsViews[movie.id]) {
+            req.session.analyticsViews[movie.id] = true;
+
+            await recordMovieView(movie);
+          }
+        }
+      } catch (analyticsError) {
+        console.error(
+          'View tracking error:',
+          analyticsError
+        );
+      }
+    }
+
+    // =================================
+    // STREAM VIDEO OR POSTER
+    // =================================
+
     const range = req.headers.range;
 
     const result = await s3.send(new GetObjectCommand({
@@ -1254,6 +1429,10 @@ app.get('/media/:type/*', async (req, res) => {
     }
   }
 });
+
+// =====================================
+// START SERVER
+// =====================================
 
 app.listen(PORT, () => {
   console.log(`CineFlix running on port ${PORT}`);
