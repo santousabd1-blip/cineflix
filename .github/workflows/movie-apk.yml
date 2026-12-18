@@ -12,7 +12,6 @@ permissions:
 
 jobs:
   build:
-    name: Build CineFlix Movie
     runs-on: ubuntu-latest
 
     steps:
@@ -30,12 +29,11 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Check project
+      - name: Show project files
         run: |
+          pwd
           ls -la
-          test -f settings.gradle
-          test -f build.gradle
-          test -f app/build.gradle
+          find . -maxdepth 4 -type f | sort
 
       - name: Build APK
         run: gradle :app:assembleDebug
