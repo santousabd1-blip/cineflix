@@ -30,7 +30,7 @@ jobs:
 
       - name: Validate Manifest
         run: |
-          python3 -c "import xml.etree.ElementTree as ET; ET.parse('cineflix-movie/app/src/main/AndroidManifest.xml'); print('Manifest valid')"
+          python3 -c "import xml.etree.ElementTree as ET; ET.parse('cineflix-movie/cineflix-movie/app/src/main/AndroidManifest.xml'); print('Manifest valid')"
 
       - name: Build APK
         run: gradle -p cineflix-movie assembleDebug --stacktrace
