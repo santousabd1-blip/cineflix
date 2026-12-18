@@ -1,6 +1,5 @@
-
-name: Android APK Build
-
+- name: Build Debug APK
+  run: gradle assembleDebug
 on:
   workflow_dispatch:
   push:
