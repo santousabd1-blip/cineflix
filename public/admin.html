@@ -40,9 +40,7 @@ header nav a{
  border-radius:8px;font-size:12px;font-weight:bold
 }
 header nav a:hover{background:var(--red)}
-.admin{
- max-width:1450px;margin:0 auto;padding:30px 4%;
-}
+.admin{max-width:1450px;margin:0 auto;padding:30px 4%}
 .page-heading{
  display:flex;align-items:center;justify-content:space-between;
  gap:15px;margin-bottom:25px;flex-wrap:wrap
@@ -69,24 +67,20 @@ header nav a:hover{background:var(--red)}
 .side-link{
  display:flex;align-items:center;gap:11px;
  padding:12px 11px;border-radius:9px;margin:3px 0;
- color:#b9bbc8;font-size:12px;font-weight:bold;
- transition:.2s
+ color:#b9bbc8;font-size:12px;font-weight:bold;transition:.2s
 }
 .side-link:hover,.side-link.active{
  color:white;background:linear-gradient(100deg,#e5091430,#e5091408);
  border:1px solid #e5091430
 }
 .side-link span{font-size:17px;width:21px;text-align:center}
-.side-bottom{
- border-top:1px solid var(--line);margin-top:15px;padding-top:14px
-}
+.side-bottom{border-top:1px solid var(--line);margin-top:15px;padding-top:14px}
 .main-content{min-width:0}
 .panel{
  background:linear-gradient(145deg,#181b27,#12141d);
  border:1px solid var(--line);padding:23px;
  border-radius:15px;margin:0 0 20px;
- box-shadow:0 14px 35px #0003;
- scroll-margin-top:90px
+ box-shadow:0 14px 35px #0003;scroll-margin-top:90px
 }
 .panel h2{font-size:18px;margin:0 0 9px;letter-spacing:-.3px}
 .panel h3{font-size:14px;margin:20px 0 12px}
@@ -98,8 +92,7 @@ header nav a:hover{background:var(--red)}
 .panel input,.panel textarea,.panel select{
  display:block;width:100%;margin-top:8px;padding:13px 14px;
  border-radius:9px;border:1px solid #ffffff1c;
- background:#0d0f17;color:white;font-size:14px;outline:none;
- transition:.2s
+ background:#0d0f17;color:white;font-size:14px;outline:none;transition:.2s
 }
 .panel input:focus,.panel textarea:focus,.panel select:focus{
  border-color:#e50914;box-shadow:0 0 0 3px #e5091420
@@ -114,10 +107,7 @@ button{
 }
 button:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.15)}
 button:disabled{opacity:.5;cursor:not-allowed}
-.btn{
- background:linear-gradient(135deg,#ff303c,#bd000a);
- box-shadow:0 5px 18px #e5091430
-}
+.btn{background:linear-gradient(135deg,#ff303c,#bd000a);box-shadow:0 5px 18px #e5091430}
 .subtle{background:#333746}
 .danger{background:#a52b3a}
 .edit-btn{background:#315dba}
@@ -129,8 +119,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
  display:flex;justify-content:space-between;align-items:center;
  padding:14px 0;border-bottom:1px solid var(--line);gap:12px
 }
-.movie-row:last-child,.category-row:last-child,
-.visitor-row:last-child{border-bottom:0}
+.movie-row:last-child,.category-row:last-child,.visitor-row:last-child{border-bottom:0}
 .movie-row b,.visitor-row b{font-size:13px}
 .movie-row small,.visitor-row small{
  display:block;color:#9295a4;margin-top:6px;font-size:11px
@@ -185,12 +174,65 @@ button:disabled{opacity:.5;cursor:not-allowed}
  font-weight:bold;margin-bottom:8px
 }
 #visitorList,#categoryList,#adminMovies{margin-top:10px}
-#uploadStatus,#visitorStatus,#categoryStatus,#editStatus,
-#settingMessage{color:#c5c8d4}
+
+/* ANALYTICS */
+.analytics-heading{
+ display:flex;justify-content:space-between;align-items:center;
+ gap:12px;flex-wrap:wrap;margin-bottom:18px
+}
+.analytics-stats{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:12px;margin:18px 0
+}
+.analytics-card{
+ padding:19px;border:1px solid var(--line);border-radius:13px;
+ background:linear-gradient(145deg,#202333,#12141d);
+ min-width:0
+}
+.analytics-card .number{
+ font-size:29px;font-weight:900;letter-spacing:-1px;
+ overflow-wrap:anywhere
+}
+.analytics-card .caption{
+ color:#999dac;font-size:10px;margin-top:7px;font-weight:bold
+}
+.analytics-card .symbol{font-size:21px;margin-bottom:12px}
+.analytics-grid{
+ display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:18px
+}
+.analytics-box{
+ background:#0e111a;border:1px solid #ffffff12;
+ border-radius:12px;padding:17px;min-width:0
+}
+.analytics-box h3{margin:0 0 14px;font-size:14px}
+.analytics-item{
+ display:flex;justify-content:space-between;align-items:center;
+ gap:12px;padding:13px 0;border-bottom:1px solid var(--line);
+ font-size:12px
+}
+.analytics-item:last-child{border-bottom:0}
+.analytics-item .movie-name{
+ min-width:0;overflow-wrap:anywhere;font-weight:bold
+}
+.view-count{
+ color:#ff6871;font-weight:900;white-space:nowrap;
+ background:#e5091418;padding:6px 9px;border-radius:7px
+}
+.activity-time{
+ display:block;color:#85899a;font-size:10px;margin-top:5px
+}
+.analytics-empty{
+ color:#9295a4;font-size:12px;padding:12px 0;line-height:1.7
+}
+#analyticsStatus{margin-top:12px;color:#c5c8d4}
+#uploadStatus,#visitorStatus,#categoryStatus,#editStatus,#settingMessage{color:#c5c8d4}
+
 @media(max-width:850px){
  .admin-layout{grid-template-columns:1fr}
- .sidebar{position:relative;top:auto;display:flex;overflow-x:auto;
-  gap:5px;padding:9px;scrollbar-width:none}
+ .sidebar{
+  position:relative;top:auto;display:flex;overflow-x:auto;
+  gap:5px;padding:9px;scrollbar-width:none
+ }
  .side-title,.side-bottom{display:none}
  .side-link{white-space:nowrap;flex-shrink:0;margin:0}
 }
@@ -200,11 +242,11 @@ button:disabled{opacity:.5;cursor:not-allowed}
  .admin{padding:20px 4%}
  .page-heading h1{font-size:24px}
  .panel{padding:16px;border-radius:12px}
- .stats{gap:8px}
- .stat-card{padding:13px 10px}
- .stat-icon{font-size:17px}
- .stat-value{font-size:22px}
- .stat-label{font-size:9px}
+ .stats,.analytics-stats{gap:8px}
+ .stat-card,.analytics-card{padding:13px 10px}
+ .stat-icon,.analytics-card .symbol{font-size:17px}
+ .stat-value,.analytics-card .number{font-size:22px}
+ .stat-label,.analytics-card .caption{font-size:9px}
  .row,.movie-row,.category-row,.visitor-row{
   align-items:flex-start;flex-direction:column
  }
@@ -212,6 +254,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
  .actions button{flex:1}
  .category-create{align-items:stretch;flex-direction:column}
  .category-create button{width:100%}
+ .analytics-grid{grid-template-columns:1fr}
+ .analytics-item{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
@@ -272,6 +316,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <aside class="sidebar">
  <div class="side-title">MAIN MENU</div>
  <a class="side-link active" href="#overview"><span>▦</span> Overview</a>
+ <a class="side-link" href="#analytics"><span>📊</span> Analytics</a>
  <a class="side-link" href="#access"><span>🔐</span> Access Settings</a>
  <a class="side-link" href="#upload"><span>＋</span> Upload Movie</a>
  <a class="side-link" href="#visitors"><span>♙</span> Visitors</a>
@@ -301,6 +346,54 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div class="stat-value" id="statCategories">0</div>
   <div class="stat-label">CATEGORIES</div>
  </div>
+</div>
+
+<!-- ANALYTICS PANEL -->
+<div class="panel" id="analytics">
+ <div class="analytics-heading">
+  <div>
+   <div class="section-kicker">PLATFORM INSIGHTS</div>
+   <h2>📊 Admin Analytics</h2>
+   <p class="muted">Track movie views and visitor activity.</p>
+  </div>
+  <button type="button" class="btn" id="refreshAnalytics">↻ Refresh Analytics</button>
+ </div>
+
+ <div class="analytics-stats">
+  <div class="analytics-card">
+   <div class="symbol">▶️</div>
+   <div class="number" id="analyticsViews">0</div>
+   <div class="caption">TOTAL MOVIE VIEWS</div>
+  </div>
+  <div class="analytics-card">
+   <div class="symbol">🎬</div>
+   <div class="number" id="analyticsMovies">0</div>
+   <div class="caption">TOTAL MOVIES</div>
+  </div>
+  <div class="analytics-card">
+   <div class="symbol">👥</div>
+   <div class="number" id="analyticsVisitors">0</div>
+   <div class="caption">TOTAL VISITORS</div>
+  </div>
+ </div>
+
+ <div class="analytics-grid">
+  <div class="analytics-box">
+   <h3>🏆 Top 10 Most Viewed Movies</h3>
+   <div id="topMoviesList">
+    <p class="analytics-empty">Loading movie statistics...</p>
+   </div>
+  </div>
+
+  <div class="analytics-box">
+   <h3>🕒 Recent Viewing Activity</h3>
+   <div id="recentActivityList">
+    <p class="analytics-empty">Loading recent activity...</p>
+   </div>
+  </div>
+ </div>
+
+ <p id="analyticsStatus" class="status"></p>
 </div>
 
 <div class="panel" id="access">
@@ -474,6 +567,75 @@ function updateStats(){
  $('statMovies').textContent=currentMovies.length;
  $('statCategories').textContent=categories.length;
 }
+
+// ANALYTICS
+function formatAnalyticsDate(value){
+ if(!value)return 'Date unavailable';
+ const date=new Date(value);
+ if(Number.isNaN(date.getTime()))return 'Date unavailable';
+ return date.toLocaleString();
+}
+
+async function loadAnalytics(){
+ $('analyticsStatus').textContent='Loading analytics...';
+ $('topMoviesList').innerHTML='<p class="analytics-empty">Loading...</p>';
+ $('recentActivityList').innerHTML='<p class="analytics-empty">Loading...</p>';
+
+ try{
+  const data=await api('/api/admin/analytics');
+
+  $('analyticsViews').textContent=Number(data.totalViews||0).toLocaleString();
+  $('analyticsMovies').textContent=Number(data.totalMovies||0).toLocaleString();
+  $('analyticsVisitors').textContent=Number(data.totalVisitors||0).toLocaleString();
+
+  const topMovies=Array.isArray(data.topMovies)?data.topMovies:[];
+  const recentActivity=Array.isArray(data.recentActivity)?data.recentActivity:[];
+
+  if(!topMovies.length){
+   $('topMoviesList').innerHTML=
+    '<p class="analytics-empty">No movie views recorded yet. Viewing statistics will appear here.</p>';
+  }else{
+   $('topMoviesList').innerHTML=topMovies.map((movie,index)=>`
+    <div class="analytics-item">
+     <div class="movie-name">
+      <span style="color:#ff6871;margin-right:7px">#${index+1}</span>
+      ${esc(movie.title||'Untitled Movie')}
+     </div>
+     <span class="view-count">${Number(movie.views||0).toLocaleString()} views</span>
+    </div>
+   `).join('');
+  }
+
+  if(!recentActivity.length){
+   $('recentActivityList').innerHTML=
+    '<p class="analytics-empty">No recent viewing activity yet.</p>';
+  }else{
+   $('recentActivityList').innerHTML=recentActivity.map(activity=>`
+    <div class="analytics-item">
+     <div class="movie-name">
+      🎬 ${esc(activity.title||'Untitled Movie')}
+      <span class="activity-time">${esc(formatAnalyticsDate(activity.viewedAt))}</span>
+     </div>
+    </div>
+   `).join('');
+  }
+
+  $('analyticsStatus').textContent='Analytics updated successfully.';
+ }catch(error){
+  $('analyticsStatus').textContent='Could not load analytics: '+error.message;
+  $('topMoviesList').innerHTML='<p class="analytics-empty">Unable to load movie statistics.</p>';
+  $('recentActivityList').innerHTML='<p class="analytics-empty">Unable to load recent activity.</p>';
+ }
+}
+
+$('refreshAnalytics').addEventListener('click',async()=>{
+ const button=$('refreshAnalytics');
+ button.disabled=true;
+ button.textContent='Refreshing...';
+ await loadAnalytics();
+ button.disabled=false;
+ button.textContent='↻ Refresh Analytics';
+});
 
 // ACCESS SETTINGS
 async function loadAccessSetting(){
@@ -702,7 +864,7 @@ async function refresh(){
   show('dashboard');
   message('');
   const results=await Promise.allSettled([
-   loadAccessSetting(),loadCategories(),listMovies(),loadVisitors()
+   loadAccessSetting(),loadCategories(),listMovies(),loadVisitors(),loadAnalytics()
   ]);
   results.forEach((result,index)=>{
    if(result.status==='rejected'){
@@ -821,6 +983,7 @@ $('uploadForm').addEventListener('submit',async event=>{
   await loadCategories();
   $('uploadStatus').textContent='Movie uploaded successfully!';
   await listMovies();
+  await loadAnalytics();
  }catch(error){$('uploadStatus').textContent=error.message;}
  finally{button.disabled=false;button.textContent='Upload Movie ↑';}
 });
