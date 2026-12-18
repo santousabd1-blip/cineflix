@@ -6,71 +6,307 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080808">
 <title>CineFlix - Visitor Login</title>
+
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+ --red:#e50914;
+ --bg:#080808;
+ --card:#151515;
+ --muted:#aaa;
+}
+
 body{
- min-height:100vh;background:#080808;color:white;
- font-family:Arial,sans-serif;display:flex;
- align-items:center;justify-content:center;padding:20px
+ min-height:100vh;
+ background:
+ radial-gradient(ellipse at 50% 0%,#401010 0%,transparent 55%),
+ linear-gradient(180deg,#111 0%,#080808 70%);
+ color:#fff;
+ font-family:Arial,sans-serif;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ padding:20px;
+ overflow-x:hidden;
 }
+
+.background{
+ position:fixed;
+ inset:0;
+ pointer-events:none;
+ opacity:.12;
+ background-image:
+ linear-gradient(90deg,transparent 49%,#555 50%,transparent 51%),
+ linear-gradient(transparent 49%,#555 50%,transparent 51%);
+ background-size:80px 80px;
+ mask-image:linear-gradient(to bottom,black,transparent);
+}
+
 .box{
- width:100%;max-width:390px;background:#181818;
- padding:30px;border-radius:12px;
- box-shadow:0 10px 40px #000
+ position:relative;
+ width:100%;
+ max-width:410px;
+ padding:38px 32px;
+ background:rgba(21,21,21,.94);
+ border:1px solid #333;
+ border-radius:16px;
+ box-shadow:0 25px 80px #000b;
+ backdrop-filter:blur(15px);
+ animation:appear .6s ease;
 }
+
+@keyframes appear{
+ from{opacity:0;transform:translateY(20px)}
+ to{opacity:1;transform:translateY(0)}
+}
+
 .logo{
- color:#e50914;text-align:center;
- font-size:30px;font-weight:900;margin-bottom:12px
+ text-align:center;
+ font-size:34px;
+ font-weight:1000;
+ letter-spacing:2px;
+ color:var(--red);
+ text-shadow:0 0 25px #e5091460;
+ margin-bottom:8px;
 }
-h2{text-align:center;margin:15px 0}
-p{color:#aaa;text-align:center;font-size:13px;line-height:1.6}
-label{display:block;margin-top:18px;font-size:14px}
+
+.tagline{
+ text-align:center;
+ color:#777;
+ font-size:10px;
+ letter-spacing:4px;
+ font-weight:bold;
+}
+
+h2{
+ text-align:center;
+ font-size:25px;
+ margin:30px 0 10px;
+}
+
+.subtitle{
+ text-align:center;
+ color:var(--muted);
+ font-size:13px;
+ line-height:1.7;
+ margin-bottom:25px;
+}
+
+label{
+ display:block;
+ margin-top:20px;
+ font-size:13px;
+ font-weight:bold;
+ color:#ddd;
+}
+
+.input-wrap{
+ position:relative;
+ margin-top:9px;
+}
+
 input{
- display:block;width:100%;margin-top:8px;
- padding:13px;border-radius:6px;
- border:1px solid #444;background:#101010;
- color:white;font-size:15px;outline:none
+ display:block;
+ width:100%;
+ padding:15px;
+ border-radius:8px;
+ border:1px solid #393939;
+ background:#0c0c0c;
+ color:#fff;
+ font-size:15px;
+ outline:none;
+ transition:.25s;
 }
-input:focus{border-color:#e50914}
-button{
- width:100%;margin-top:22px;padding:13px;
- border:0;border-radius:6px;background:#e50914;
- color:white;font-weight:bold;font-size:16px;cursor:pointer
+
+input:focus{
+ border-color:var(--red);
+ box-shadow:0 0 0 3px #e5091420;
+ background:#111;
 }
-button:disabled{opacity:.6}
-#message{margin-top:16px;color:#ff7777;min-height:20px}
-a{display:block;text-align:center;margin-top:20px;color:#ddd;text-decoration:none;font-size:14px}
-a:hover{color:#e50914}
+
+input::placeholder{color:#666}
+
+.password-wrap input{padding-right:65px}
+
+.toggle-password{
+ position:absolute;
+ right:12px;
+ top:50%;
+ transform:translateY(-50%);
+ border:0;
+ background:none;
+ color:#aaa;
+ cursor:pointer;
+ font-size:12px;
+ font-weight:bold;
+}
+
+.toggle-password:hover{color:white}
+
+button.login{
+ width:100%;
+ margin-top:27px;
+ padding:15px;
+ border:0;
+ border-radius:8px;
+ background:linear-gradient(135deg,#f6121d,#b00610);
+ color:white;
+ font-size:16px;
+ font-weight:bold;
+ cursor:pointer;
+ transition:.25s;
+ box-shadow:0 7px 22px #e5091435;
+}
+
+button.login:hover{
+ transform:translateY(-2px);
+ box-shadow:0 10px 30px #e5091460;
+}
+
+button.login:active{transform:scale(.98)}
+
+button.login:disabled{
+ opacity:.6;
+ cursor:not-allowed;
+ transform:none;
+}
+
+#message{
+ margin-top:16px;
+ min-height:20px;
+ text-align:center;
+ color:#ff7777;
+ font-size:13px;
+ line-height:1.5;
+}
+
+.security{
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:8px;
+ color:#777;
+ font-size:11px;
+ margin-top:20px;
+}
+
+.security span{color:#45c77a}
+
+.divider{
+ height:1px;
+ background:#303030;
+ margin:25px 0 18px;
+}
+
+a{
+ display:block;
+ text-align:center;
+ color:#ddd;
+ text-decoration:none;
+ font-size:13px;
+ transition:.2s;
+}
+
+a:hover{color:var(--red)}
+
+.footer{
+ text-align:center;
+ color:#555;
+ font-size:11px;
+ margin-top:28px;
+}
+
+@media(max-width:420px){
+ .box{padding:32px 23px}
+ .logo{font-size:30px}
+ h2{font-size:23px}
+}
+
 </style>
 </head>
+
 <body>
+
+<div class="background"></div>
+
 <main class="box">
+
  <div class="logo">CINEFLIX</div>
- <h2>Visitor Login</h2>
- <p>Login with the account provided by CineFlix Admin.</p>
+ <div class="tagline">MOVIES • ENTERTAINMENT</div>
+
+ <h2>Welcome Back</h2>
+
+ <p class="subtitle">
+ Login with the account provided by CineFlix Admin
+ to enjoy your favourite movies.
+ </p>
 
  <form id="loginForm">
-  <label>Username
-   <input id="username" type="text" required
-    maxlength="30" autocomplete="username">
-  </label>
 
-  <label>Password
-   <input id="password" type="password" required
-    autocomplete="current-password">
-  </label>
+  <label for="username">Username</label>
+  <div class="input-wrap">
+   <input
+    id="username"
+    type="text"
+    placeholder="Enter your username"
+    required
+    maxlength="30"
+    autocomplete="username"
+   >
+  </div>
 
-  <button id="loginButton" type="submit">Login & Watch</button>
+  <label for="password">Password</label>
+  <div class="input-wrap password-wrap">
+   <input
+    id="password"
+    type="password"
+    placeholder="Enter your password"
+    required
+    autocomplete="current-password"
+   >
+   <button
+    class="toggle-password"
+    type="button"
+    id="togglePassword"
+   >SHOW</button>
+  </div>
+
+  <button class="login" id="loginButton" type="submit">
+   Login & Watch
+  </button>
+
  </form>
 
- <p id="message" role="status"></p>
+ <p id="message" role="status" aria-live="polite"></p>
+
+ <div class="security">
+  <span>●</span> Secure Visitor Login
+ </div>
+
+ <div class="divider"></div>
+
  <a href="/">← Back to Home</a>
+
+ <div class="footer">
+  © 2026 CineFlix. All rights reserved.
+ </div>
+
 </main>
 
 <script>
 const form=document.getElementById('loginForm');
 const button=document.getElementById('loginButton');
 const message=document.getElementById('message');
+const password=document.getElementById('password');
+
+document.getElementById('togglePassword')
+.addEventListener('click',()=>{
+ const showing=password.type==='text';
+ password.type=showing?'password':'text';
+ document.getElementById('togglePassword').textContent=
+ showing?'SHOW':'HIDE';
+});
 
 form.addEventListener('submit',async event=>{
  event.preventDefault();
@@ -78,6 +314,7 @@ form.addEventListener('submit',async event=>{
  button.disabled=true;
  button.textContent='Logging in...';
  message.textContent='';
+ message.style.color='#ff7777';
 
  try{
   const response=await fetch('/api/visitor/login',{
@@ -87,15 +324,18 @@ form.addEventListener('submit',async event=>{
    headers:{'Content-Type':'application/json'},
    body:JSON.stringify({
     username:document.getElementById('username').value.trim(),
-    password:document.getElementById('password').value
+    password:password.value
    })
   });
 
   const data=await response.json().catch(()=>({}));
 
   if(!response.ok){
-   throw new Error(data.error||'Login failed.');
+   throw new Error(data.error||'Login failed. Please try again.');
   }
+
+  message.style.color='#45c77a';
+  message.textContent='Login successful! Redirecting...';
 
   location.href='/';
 
@@ -107,5 +347,6 @@ form.addEventListener('submit',async event=>{
  }
 });
 </script>
+
 </body>
 </html>
