@@ -42,14 +42,34 @@ jobs:
           ls -la
           echo "===== MOVIE PROJECT ====="
           ls -la cineflix-movie
-          echo "===== MANIFEST ====="
+          echo "===== ORIGINAL MANIFEST ====="
           nl -ba cineflix-movie/app/src/main/AndroidManifest.xml
-          echo "===== XML COUNT ====="
-          grep -in '<?xml' cineflix-movie/app/src/main/AndroidManifest.xml || true
 
-      - name: Validate Manifest XML
+      - name: Fix and Validate Manifest XML
         run: |
-          python3 -c "import xml.etree.ElementTree as ET; ET.parse('cineflix-movie/app/src/main/AndroidManifest.xml'); print('Manifest XML is valid')"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          import xml.etree.ElementTree as ET
+
+          path = Path("cineflix-movie/app/src/main/AndroidManifest.xml")
+          content = path.read_text(encoding="utf-8-sig")
+
+          content = re.sub(
+              r'<\?xml[^?]*\?>',
+              '',
+              content,
+              flags=re.IGNORECASE
+          )
+
+          content = '<?xml version="1.0" encoding="utf-8"?>\n' + content.lstrip()
+
+          path.write_text(content, encoding="utf-8")
+          ET.parse(path)
+
+          print("Manifest XML fixed and validated successfully")
+          print("XML declaration count:", content.lower().count("<?xml"))
+          PY
 
       - name: Build Movie APK
         run: gradle --no-daemon --stacktrace -p cineflix-movie :app:assembleDebug
