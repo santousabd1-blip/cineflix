@@ -18,6 +18,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.util.LruCache;
 import android.util.Rational;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -38,6 +39,7 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
 import androidx.media3.datasource.DefaultDataSource;
@@ -97,6 +99,14 @@ public class MainActivity extends Activity {
     private float miniDownX, miniDownY, miniStartX, miniStartY;
     private boolean miniMoved = false;
 
+    private final LruCache<String, Bitmap> imageCache = new LruCache<String, Bitmap>(
+            Math.max(4 * 1024 * 1024, (int) (Runtime.getRuntime().maxMemory() / 8))) {
+        @Override
+        protected int sizeOf(String key, Bitmap value) {
+            return value.getByteCount();
+        }
+    };
+
     private final Runnable hideControlsRunnable = () -> {
         if (playerOverlay != null && player != null && player.isPlaying()) {
             playerOverlay.setVisibility(View.GONE);
@@ -110,9 +120,10 @@ public class MainActivity extends Activity {
             if (player != null && seekBar != null && !isSeeking) {
                 long duration = player.getDuration();
                 long position = player.getCurrentPosition();
-                if (duration > 0) {
-                    seekBar.setProgress((int) (position * 1000L / duration));
-                    if (currentTimeText != null) currentTimeText.setText(formatTime(position));
+                if (duration > 0 && duration != C.TIME_UNSET) {
+                    long clampedPos = Math.max(0L, Math.min(position, duration));
+                    seekBar.setProgress((int) (clampedPos * 1000L / duration));
+                    if (currentTimeText != null) currentTimeText.setText(formatTime(clampedPos));
                     if (totalTimeText != null) totalTimeText.setText(formatTime(duration));
                 }
             }
@@ -547,11 +558,18 @@ public class MainActivity extends Activity {
     private void loadImage(ImageView image, String path) {
         String url = path.startsWith("http") ? path : BASE + path;
         image.setTag(url);
+
+        Bitmap cached = imageCache.get(url);
+        if (cached != null) {
+            image.setImageBitmap(cached);
+            return;
+        }
+
         executor.execute(() -> {
             HttpURLConnection connection = null;
             try {
                 connection = (HttpURLConnection) new URL(url).openConnection();
-                connection.setConnectTimeout(12000);
+                connection.setConnectTimeout(10000);
                 connection.setReadTimeout(12000);
                 if (!sessionCookie.isEmpty()) connection.setRequestProperty("Cookie", sessionCookie);
                 Bitmap bitmap;
@@ -559,6 +577,7 @@ public class MainActivity extends Activity {
                     bitmap = BitmapFactory.decodeStream(input);
                 }
                 if (bitmap != null) {
+                    imageCache.put(url, bitmap);
                     handler.post(() -> {
                         if (url.equals(image.getTag())) image.setImageBitmap(bitmap);
                     });
@@ -633,6 +652,19 @@ public class MainActivity extends Activity {
                 updatePlayIcons(isPlaying);
                 if (isPlaying) scheduleHideControls();
                 else handler.removeCallbacks(hideControlsRunnable);
+            }
+
+            @Override
+            public void onPlaybackStateChanged(int playbackState) {
+                if (playbackState == Player.STATE_ENDED) {
+                    handler.removeCallbacks(hideControlsRunnable);
+                    if (playerOverlay != null) {
+                        playerOverlay.setVisibility(View.VISIBLE);
+                        controlsVisible = true;
+                    }
+                    if (seekBar != null) seekBar.setProgress(1000);
+                    updatePlayIcons(false);
+                }
             }
         });
 
@@ -724,10 +756,7 @@ public class MainActivity extends Activity {
             addSpace(content, 8);
         }
 
-        content.requestLayout();
-        if (root != null) root.requestLayout();
-
-        handler.postDelayed(this::refreshPlayerSurface, 120);
+        refreshPlayerSurface();
         handler.post(progressRunnable);
     }
 
@@ -832,7 +861,7 @@ public class MainActivity extends Activity {
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                if (fromUser && player != null && player.getDuration() > 0) {
+                if (fromUser && player != null && player.getDuration() > 0 && player.getDuration() != C.TIME_UNSET) {
                     currentTimeText.setText(formatTime(player.getDuration() * progress / 1000L));
                 }
             }
@@ -841,7 +870,7 @@ public class MainActivity extends Activity {
                 handler.removeCallbacks(hideControlsRunnable);
             }
             @Override public void onStopTrackingTouch(SeekBar bar) {
-                if (player != null && player.getDuration() > 0) {
+                if (player != null && player.getDuration() > 0 && player.getDuration() != C.TIME_UNSET) {
                     player.seekTo(player.getDuration() * bar.getProgress() / 1000L);
                 }
                 isSeeking = false;
@@ -902,7 +931,6 @@ public class MainActivity extends Activity {
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         showPlayerPage();
         handler.postDelayed(() -> {
-            refreshPlayerSurface();
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
             isTransitioning = false;
         }, 500);
@@ -917,14 +945,15 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(fullFrame);
-        handler.postDelayed(this::refreshPlayerSurface, 120);
+        refreshPlayerSurface();
         handler.post(progressRunnable);
     }
 
     private void refreshPlayerSurface() {
         if (playerView == null || player == null) return;
-        playerView.setPlayer(null);
-        playerView.setPlayer(player);
+        if (playerView.getPlayer() != player) {
+            playerView.setPlayer(player);
+        }
         playerView.requestLayout();
         playerView.invalidate();
     }
@@ -961,9 +990,21 @@ public class MainActivity extends Activity {
 
     private void togglePlayPause() {
         if (player == null) return;
-        if (player.isPlaying()) player.pause();
-        else player.play();
-        updatePlayIcons(player.isPlaying());
+        if (player.getPlaybackState() == Player.STATE_ENDED) {
+            player.seekTo(0L);
+            player.play();
+            updatePlayIcons(true);
+            scheduleHideControls();
+            return;
+        }
+        if (player.isPlaying()) {
+            player.pause();
+            updatePlayIcons(false);
+        } else {
+            player.play();
+            updatePlayIcons(true);
+            scheduleHideControls();
+        }
     }
 
     private String formatTime(long millis) {
