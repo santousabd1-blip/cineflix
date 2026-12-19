@@ -50,10 +50,15 @@ public class MainActivity extends Activity {
 
     private final String BASE = "https://cineflix-ib2u.onrender.com";
 
-    private String sessionCookie = "";
-    private String username = "";
+    private final int BG = 0xFF08090D;
+    private final int CARD = 0xFF17191F;
+    private final int RED = 0xFFE50914;
+    private final int WHITE = Color.WHITE;
+    private final int GREY = 0xFFAAAAAA;
 
     private SharedPreferences prefs;
+    private String sessionCookie = "";
+    private String username = "";
 
     private LinearLayout root, content, bottomNav;
     private FrameLayout mainFrame, miniContainer;
@@ -66,7 +71,6 @@ public class MainActivity extends Activity {
     private JSONArray categories = new JSONArray();
 
     private String currentPage = "Home";
-    private String currentCategory = "All";
 
     private ExoPlayer player;
     private PlayerView playerView;
@@ -77,31 +81,19 @@ public class MainActivity extends Activity {
     private ImageButton playPauseButton;
     private LinearLayout controlsPanel;
 
-    private boolean miniMode = false;
     private boolean fullscreen = false;
     private boolean inPip = false;
     private boolean isSeeking = false;
     private boolean controlsVisible = true;
-    private int previousOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+
+    private int previousOrientation =
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
 
     private final ExecutorService executor =
             Executors.newFixedThreadPool(4);
 
-    private final Handler handler = new Handler(Looper.getMainLooper());
-
-    private final int BG = 0xFF08080D;
-    private final int CARD = 0xFF171720;
-    private final int RED = 0xFFE50914;
-    private final int WHITE = Color.WHITE;
-    private final int GREY = 0xFFAAAAAA;
-
-    private final Runnable hideControlsRunnable = () -> {
-        if (fullscreen && controlsPanel != null && player != null
-                && player.isPlaying()) {
-            controlsPanel.setVisibility(View.GONE);
-            controlsVisible = false;
-        }
-    };
+    private final Handler handler =
+            new Handler(Looper.getMainLooper());
 
     private final Runnable progressRunnable = new Runnable() {
         @Override
@@ -111,7 +103,9 @@ public class MainActivity extends Activity {
                 long position = player.getCurrentPosition();
 
                 if (duration > 0) {
-                    seekBar.setProgress((int) (position * 1000L / duration));
+                    seekBar.setProgress(
+                            (int) (position * 1000L / duration));
+
                     currentTimeText.setText(formatTime(position));
                     totalTimeText.setText(formatTime(duration));
                 }
@@ -121,12 +115,19 @@ public class MainActivity extends Activity {
         }
     };
 
+    private final Runnable hideControlsRunnable = () -> {
+        if (fullscreen && controlsPanel != null
+                && player != null && player.isPlaying()) {
+            controlsPanel.setVisibility(View.GONE);
+            controlsVisible = false;
+        }
+    };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         prefs = getSharedPreferences("cineflix_login", MODE_PRIVATE);
-
         sessionCookie = prefs.getString("cookie", "");
         username = prefs.getString("username", "");
 
@@ -137,7 +138,8 @@ public class MainActivity extends Activity {
 
         request("GET", "/api/visitor/status", null, result -> {
             try {
-                JSONObject data = new JSONObject(result == null ? "{}" : result);
+                JSONObject data = new JSONObject(
+                        result == null ? "{}" : result);
 
                 if (data.optBoolean("loggedIn")) {
                     username = data.optString("username", username);
@@ -170,11 +172,12 @@ public class MainActivity extends Activity {
                 connection.setRequestMethod(method);
                 connection.setConnectTimeout(20000);
                 connection.setReadTimeout(30000);
-
-                connection.setRequestProperty("Accept", "application/json");
+                connection.setRequestProperty(
+                        "Accept", "application/json");
 
                 if (!sessionCookie.isEmpty()) {
-                    connection.setRequestProperty("Cookie", sessionCookie);
+                    connection.setRequestProperty(
+                            "Cookie", sessionCookie);
                 }
 
                 if (body != null) {
@@ -182,12 +185,14 @@ public class MainActivity extends Activity {
                     connection.setRequestProperty(
                             "Content-Type", "application/json");
 
-                    OutputStream os = connection.getOutputStream();
-                    os.write(body.toString().getBytes("UTF-8"));
-                    os.close();
+                    try (OutputStream os =
+                                 connection.getOutputStream()) {
+                        os.write(body.toString().getBytes("UTF-8"));
+                    }
                 }
 
-                String setCookie = connection.getHeaderField("Set-Cookie");
+                String setCookie =
+                        connection.getHeaderField("Set-Cookie");
 
                 if (setCookie != null) {
                     sessionCookie = setCookie.split(";")[0];
@@ -200,7 +205,9 @@ public class MainActivity extends Activity {
                         : connection.getErrorStream();
 
                 if (input != null) {
-                    ByteArrayOutputStream output = new ByteArrayOutputStream();
+                    ByteArrayOutputStream output =
+                            new ByteArrayOutputStream();
+
                     byte[] buffer = new byte[4096];
                     int count;
 
@@ -212,7 +219,7 @@ public class MainActivity extends Activity {
                     input.close();
                 }
 
-            } catch (Exception e) {
+            } catch (Exception ignored) {
                 result = null;
             } finally {
                 if (connection != null) connection.disconnect();
@@ -235,20 +242,20 @@ public class MainActivity extends Activity {
     // LOADING
 
     private void showLoading() {
-        LinearLayout loading = new LinearLayout(this);
-        loading.setOrientation(LinearLayout.VERTICAL);
-        loading.setGravity(Gravity.CENTER);
-        loading.setBackgroundColor(BG);
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setGravity(Gravity.CENTER);
+        layout.setBackgroundColor(BG);
 
-        loading.addView(text("CINEFLIX", 36, RED, true));
+        layout.addView(text("CINEFLIX", 36, RED, true));
 
         ProgressBar progress = new ProgressBar(this);
         LinearLayout.LayoutParams pp =
                 new LinearLayout.LayoutParams(dp(45), dp(45));
         pp.topMargin = dp(20);
-        loading.addView(progress, pp);
+        layout.addView(progress, pp);
 
-        setContentView(loading);
+        setContentView(layout);
     }
 
     // LOGIN
@@ -271,7 +278,7 @@ public class MainActivity extends Activity {
         addSpace(layout, 5);
         layout.addView(text("YOUR MOVIE WORLD", 12, GREY, true));
 
-        addSpace(layout, 45);
+        addSpace(layout, 40);
 
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
@@ -280,7 +287,8 @@ public class MainActivity extends Activity {
 
         panel.addView(text("Welcome Back", 27, WHITE, true));
         addSpace(panel, 7);
-        panel.addView(text("Sign in to continue watching", 13, GREY, false));
+        panel.addView(text(
+                "Sign in to continue watching", 13, GREY, false));
         addSpace(panel, 25);
 
         usernameInput = edit("Username");
@@ -314,10 +322,13 @@ public class MainActivity extends Activity {
         layout.addView(panel, new LinearLayout.LayoutParams(-1, -2));
 
         addSpace(layout, 25);
-        layout.addView(text("CINEFLIX  •  PREMIUM MOVIE EXPERIENCE",
+        layout.addView(text(
+                "CINEFLIX  •  PREMIUM MOVIE EXPERIENCE",
                 10, GREY, true));
 
-        outer.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        outer.addView(scroll,
+                new LinearLayout.LayoutParams(-1, 0, 1));
+
         setContentView(outer);
     }
 
@@ -375,7 +386,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    // MAIN LAYOUT
+    // MAIN APP
 
     private void showHome() {
         currentPage = "Home";
@@ -386,43 +397,79 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
 
+        createHeader();
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(false);
+
+        content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(16), dp(10), dp(16), dp(25));
+
+        scroll.addView(content);
+
+        root.addView(scroll,
+                new LinearLayout.LayoutParams(-1, 0, 1));
+
+        bottomNav = new LinearLayout(this);
+        bottomNav.setGravity(Gravity.CENTER);
+        bottomNav.setBackgroundColor(0xFF101116);
+        bottomNav.setPadding(0, dp(7), 0, dp(7));
+
+        root.addView(bottomNav);
+
+        mainFrame.addView(root,
+                new FrameLayout.LayoutParams(-1, -1));
+
+        setContentView(mainFrame);
+
+        updateNav();
+        loadMovies();
+    }
+
+    private void createHeader() {
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(18), dp(12), dp(18), dp(12));
+        header.setPadding(dp(13), dp(10), dp(13), dp(10));
+        header.setBackgroundColor(BG);
 
-        header.addView(text("CINEFLIX", 25, RED, true));
+        TextView menu = text("☰", 27, WHITE, true);
+        menu.setGravity(Gravity.CENTER);
+        header.addView(menu,
+                new LinearLayout.LayoutParams(dp(43), dp(45)));
+
+        menu.setOnClickListener(v -> showCategories());
+
+        TextView logo = text("CINEFLIX", 25, WHITE, true);
+        logo.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+
+        android.text.SpannableString styled =
+                new android.text.SpannableString("CINEFLIX");
+        styled.setSpan(
+                new android.text.style.ForegroundColorSpan(RED),
+                4, 7,
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        logo.setText(styled);
+
+        header.addView(logo);
 
         View spacer = new View(this);
         header.addView(spacer,
                 new LinearLayout.LayoutParams(0, 1, 1));
 
-        TextView profile = text("●", 23, WHITE, true);
-        header.addView(profile);
+        TextView search = text("⌕", 34, WHITE, true);
+        search.setGravity(Gravity.CENTER);
+        header.addView(search,
+                new LinearLayout.LayoutParams(dp(45), dp(45)));
+        search.setOnClickListener(v -> showSearch());
+
+        TextView profile = text("●", 27, RED, true);
+        profile.setGravity(Gravity.CENTER);
+        header.addView(profile,
+                new LinearLayout.LayoutParams(dp(43), dp(45)));
         profile.setOnClickListener(v -> showProfile());
 
         root.addView(header);
-
-        ScrollView scroll = new ScrollView(this);
-        content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(16), dp(8), dp(16), dp(25));
-
-        scroll.addView(content);
-
-        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-
-        bottomNav = new LinearLayout(this);
-        bottomNav.setGravity(Gravity.CENTER);
-        bottomNav.setBackgroundColor(0xFF111116);
-        bottomNav.setPadding(0, dp(7), 0, dp(7));
-
-        root.addView(bottomNav);
-
-        mainFrame.addView(root, new FrameLayout.LayoutParams(-1, -1));
-        setContentView(mainFrame);
-
-        updateNav();
-        loadMovies();
     }
 
     private void updateNav() {
@@ -444,10 +491,10 @@ public class MainActivity extends Activity {
 
         int color = currentPage.equals(name) ? RED : GREY;
 
-        TextView iconView = text(icon, 23, color, true);
+        TextView iconView = text(icon, 26, color, true);
         iconView.setGravity(Gravity.CENTER);
 
-        TextView label = text(name, 11, color, true);
+        TextView label = text(name, 12, color, true);
         label.setGravity(Gravity.CENTER);
 
         item.addView(iconView);
@@ -475,7 +522,8 @@ public class MainActivity extends Activity {
 
             if (result == null) {
                 content.removeAllViews();
-                content.addView(text("Could not load movies", 14, RED, false));
+                content.addView(text(
+                        "Could not load movies", 14, RED, false));
                 return;
             }
 
@@ -485,7 +533,8 @@ public class MainActivity extends Activity {
                 request("GET", "/api/categories", null, categoryResult -> {
                     try {
                         categories = new JSONArray(
-                                categoryResult == null ? "[]" : categoryResult);
+                                categoryResult == null
+                                        ? "[]" : categoryResult);
                     } catch (Exception e) {
                         categories = new JSONArray();
                     }
@@ -495,7 +544,8 @@ public class MainActivity extends Activity {
 
             } catch (Exception e) {
                 content.removeAllViews();
-                content.addView(text("Movie data error", 14, RED, false));
+                content.addView(text(
+                        "Movie data error", 14, RED, false));
             }
         });
     }
@@ -507,7 +557,9 @@ public class MainActivity extends Activity {
         content.removeAllViews();
         updateNav();
 
-        content.addView(text("Welcome to CineFlix", 23, WHITE, true));
+        content.addView(text(
+                "Welcome to CineFlix", 23, WHITE, true));
+
         addSpace(content, 20);
 
         addSection("🔥 Trending Now", movies);
@@ -545,7 +597,8 @@ public class MainActivity extends Activity {
         content.addView(text(title, 19, WHITE, true));
         addSpace(content, 10);
 
-        HorizontalScrollView horizontal = new HorizontalScrollView(this);
+        HorizontalScrollView horizontal =
+                new HorizontalScrollView(this);
         horizontal.setHorizontalScrollBarEnabled(false);
 
         LinearLayout row = new LinearLayout(this);
@@ -570,21 +623,19 @@ public class MainActivity extends Activity {
                 new LinearLayout.LayoutParams(dp(145), -2);
         cp.rightMargin = dp(12);
 
-        FrameLayout poster = new FrameLayout(this);
-        poster.setBackgroundColor(0xFF292932);
-
         ImageView image = new ImageView(this);
         image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        image.setBackgroundColor(0xFF292932);
 
-        poster.addView(image,
-                new FrameLayout.LayoutParams(-1, dp(195)));
-        card.addView(poster);
+        card.addView(image,
+                new LinearLayout.LayoutParams(-1, dp(195)));
 
         String url = movie.optString("posterUrl", "");
         if (!url.isEmpty()) loadImage(image, url);
 
         TextView title = text(
-                movie.optString("title", "Movie"), 14, WHITE, true);
+                movie.optString("title", "Movie"),
+                14, WHITE, true);
         title.setMaxLines(2);
         title.setPadding(dp(9), dp(8), dp(9), dp(3));
         card.addView(title);
@@ -611,11 +662,13 @@ public class MainActivity extends Activity {
             try {
                 connection = (HttpURLConnection)
                         new URL(url).openConnection();
+
                 connection.setConnectTimeout(12000);
                 connection.setReadTimeout(12000);
 
                 if (!sessionCookie.isEmpty()) {
-                    connection.setRequestProperty("Cookie", sessionCookie);
+                    connection.setRequestProperty(
+                            "Cookie", sessionCookie);
                 }
 
                 InputStream input = connection.getInputStream();
@@ -625,6 +678,7 @@ public class MainActivity extends Activity {
                 if (bitmap != null) {
                     handler.post(() -> image.setImageBitmap(bitmap));
                 }
+
             } catch (Exception ignored) {
             } finally {
                 if (connection != null) connection.disconnect();
@@ -649,22 +703,27 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams pp =
                 new LinearLayout.LayoutParams(-1, dp(280));
         pp.topMargin = dp(15);
+
         content.addView(poster, pp);
 
         String posterUrl = movie.optString("posterUrl", "");
         if (!posterUrl.isEmpty()) loadImage(poster, posterUrl);
 
         addSpace(content, 15);
+
         content.addView(text(
-                movie.optString("title", "Movie"), 25, WHITE, true));
+                movie.optString("title", "Movie"),
+                25, WHITE, true));
 
         addSpace(content, 10);
+
         content.addView(text(
                 movie.optString("category",
                         movie.optString("genre", "Movie")),
                 13, RED, true));
 
         addSpace(content, 15);
+
         content.addView(text(
                 movie.optString("description",
                         "Enjoy this movie on CineFlix."),
@@ -679,9 +738,9 @@ public class MainActivity extends Activity {
         showMiniPlayer();
     }
 
-    // PLAYER
+    // VIDEO PLAYER
 
-    private void createPlayer(String videoUrl) throws Exception {
+    private void createPlayer(String videoUrl) {
         releasePlayer();
 
         DefaultHttpDataSource.Factory http =
@@ -701,7 +760,8 @@ public class MainActivity extends Activity {
 
         DefaultLoadControl loadControl =
                 new DefaultLoadControl.Builder()
-                        .setBufferDurationsMs(20000, 50000, 1500, 3000)
+                        .setBufferDurationsMs(
+                                15000, 50000, 1000, 2000)
                         .build();
 
         player = new ExoPlayer.Builder(this)
@@ -714,30 +774,36 @@ public class MainActivity extends Activity {
         playerView = new PlayerView(this);
         playerView.setPlayer(player);
         playerView.setUseController(false);
-        playerView.setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS);
-        playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+        playerView.setShowBuffering(
+                PlayerView.SHOW_BUFFERING_ALWAYS);
+        playerView.setResizeMode(
+                AspectRatioFrameLayout.RESIZE_MODE_FIT);
 
         player.setMediaItem(MediaItem.fromUri(videoUrl));
         player.prepare();
         player.play();
     }
 
-    private void playMovie(JSONObject movie) {
+    private String videoUrl(JSONObject movie) {
         String path = movie.optString("videoUrl", "");
+        if (path.isEmpty()) return "";
+        return path.startsWith("http") ? path : BASE + path;
+    }
 
-        if (path.isEmpty()) {
+    private void playMovie(JSONObject movie) {
+        String url = videoUrl(movie);
+
+        if (url.isEmpty()) {
             Toast.makeText(this, "Video unavailable",
                     Toast.LENGTH_SHORT).show();
             return;
         }
 
-        String url = path.startsWith("http") ? path : BASE + path;
-
         try {
             currentMovie = movie;
             createPlayer(url);
-            miniMode = false;
             showPlayerPage();
+
         } catch (Exception e) {
             Toast.makeText(this, "Could not play video",
                     Toast.LENGTH_LONG).show();
@@ -745,41 +811,33 @@ public class MainActivity extends Activity {
     }
 
     private void playRecommended(JSONObject movie) {
-        if (movie == null) return;
+        String url = videoUrl(movie);
+        if (url.isEmpty()) return;
 
-        String path = movie.optString("videoUrl", "");
-        if (path.isEmpty()) return;
+        currentMovie = movie;
 
-        String url = path.startsWith("http") ? path : BASE + path;
-
-        try {
-            currentMovie = movie;
-
-            if (player == null) {
-                createPlayer(url);
-            } else {
-                player.setMediaItem(MediaItem.fromUri(url));
-                player.prepare();
-                player.play();
-            }
-
-            miniMode = false;
-            showPlayerPage();
-        } catch (Exception e) {
-            Toast.makeText(this, "Could not play video",
-                    Toast.LENGTH_SHORT).show();
+        if (player == null) {
+            createPlayer(url);
+        } else {
+            player.setMediaItem(MediaItem.fromUri(url));
+            player.prepare();
+            player.play();
         }
+
+        showPlayerPage();
     }
+
+    // SAMPLE-STYLE PLAYER SCREEN
 
     private void showPlayerPage() {
         if (playerView == null || player == null ||
                 content == null || mainFrame == null) return;
 
         currentPage = "Player";
-        miniMode = false;
         fullscreen = false;
 
         handler.removeCallbacks(hideControlsRunnable);
+        handler.removeCallbacks(progressRunnable);
 
         if (miniContainer != null) {
             mainFrame.removeView(miniContainer);
@@ -787,7 +845,6 @@ public class MainActivity extends Activity {
         }
 
         removePlayerFromParent();
-        handler.removeCallbacks(progressRunnable);
 
         content.removeAllViews();
         updateNav();
@@ -795,110 +852,154 @@ public class MainActivity extends Activity {
         FrameLayout videoArea = new FrameLayout(this);
         videoArea.setBackgroundColor(Color.BLACK);
 
-        int width = (int) (
-                getResources().getDisplayMetrics().widthPixels /
-                        getResources().getDisplayMetrics().density) - 32;
+        int width = getResources()
+                .getDisplayMetrics().widthPixels - dp(32);
 
         int height = (int) (width * 9f / 16f);
 
-        playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+        playerView.setResizeMode(
+                AspectRatioFrameLayout.RESIZE_MODE_FIT);
 
         videoArea.addView(playerView,
                 new FrameLayout.LayoutParams(-1, -1));
 
-        Button full = button("⛶");
-        FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(
-                dp(48), dp(44), Gravity.BOTTOM | Gravity.END);
-        videoArea.addView(full, fp);
-        full.setOnClickListener(v -> enterFullscreen());
+        // Center Play/Pause
 
-        content.addView(videoArea,
-                new LinearLayout.LayoutParams(-1, dp(height)));
+        ImageButton centerButton = new ImageButton(this);
+        centerButton.setBackground(
+                circleBackground(0x99000000));
+        centerButton.setColorFilter(WHITE);
+        centerButton.setImageResource(
+                player.isPlaying()
+                        ? android.R.drawable.ic_media_pause
+                        : android.R.drawable.ic_media_play);
 
-        LinearLayout info = new LinearLayout(this);
-        info.setOrientation(LinearLayout.VERTICAL);
-        info.setPadding(dp(3), dp(13), dp(3), dp(8));
+        FrameLayout.LayoutParams centerParams =
+                new FrameLayout.LayoutParams(
+                        dp(68), dp(68), Gravity.CENTER);
 
-        String title = currentMovie == null ? "Now Playing" :
-                currentMovie.optString("title", "Now Playing");
+        videoArea.addView(centerButton, centerParams);
 
-        info.addView(text(title, 19, WHITE, true));
-        addSpace(info, 5);
-        info.addView(text("CineFlix • Now Playing", 12, GREY, false));
-        content.addView(info);
+        centerButton.setOnClickListener(v -> {
+            togglePlayPause();
+            centerButton.setImageResource(
+                    player != null && player.isPlaying()
+                            ? android.R.drawable.ic_media_pause
+                            : android.R.drawable.ic_media_play);
+        });
 
-        addPlayerControls(content, false);
+        // Volume overlay
 
-        addSpace(content, 12);
-        content.addView(text("Up Next  •  Recommended Movies",
-                18, WHITE, true));
-        addSpace(content, 10);
+        LinearLayout volumePanel = new LinearLayout(this);
+        volumePanel.setGravity(Gravity.CENTER_VERTICAL);
+        volumePanel.setPadding(dp(8), dp(3), dp(10), dp(3));
+        volumePanel.setBackground(gradient(
+                0xDD111111, 0xDD111111, 12));
 
-        for (int i = 0; i < movies.length(); i++) {
-            JSONObject movie = movies.optJSONObject(i);
-            if (movie == null) continue;
+        TextView speaker = text("🔊", 18, WHITE, true);
+        volumePanel.addView(speaker);
 
-            if (currentMovie != null &&
-                    movie.optString("title").equals(
-                            currentMovie.optString("title"))) continue;
+        SeekBar topVolume = new SeekBar(this);
+        topVolume.setMax(100);
+        topVolume.setProgress(100);
+        topVolume.setProgressTintList(
+                ColorStateList.valueOf(RED));
+        topVolume.setThumbTintList(
+                ColorStateList.valueOf(WHITE));
 
-            content.addView(recommendationCard(movie));
-            addSpace(content, 8);
-        }
+        volumePanel.addView(topVolume,
+                new LinearLayout.LayoutParams(dp(110), dp(35)));
 
-        handler.post(progressRunnable);
-        showMiniPlayer();
-    }
+        topVolume.setOnSeekBarChangeListener(
+                new SeekBar.OnSeekBarChangeListener() {
+                    @Override
+                    public void onProgressChanged(
+                            SeekBar bar, int value, boolean fromUser) {
+                        if (fromUser && player != null) {
+                            player.setVolume(value / 100f);
+                        }
+                    }
 
-    private void addPlayerControls(LinearLayout parent, boolean full) {
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(8), dp(5), dp(8), dp(5));
+                    @Override
+                    public void onStartTrackingTouch(SeekBar bar) {}
 
-        if (full) {
-            panel.setBackgroundColor(0x99000000);
-            controlsPanel = panel;
-        }
+                    @Override
+                    public void onStopTrackingTouch(SeekBar bar) {}
+                });
 
-        LinearLayout playRow = new LinearLayout(this);
-        playRow.setGravity(Gravity.CENTER_VERTICAL);
+        FrameLayout.LayoutParams vp =
+                new FrameLayout.LayoutParams(
+                        -2, dp(48), Gravity.TOP | Gravity.END);
+
+        vp.setMargins(0, dp(7), dp(5), 0);
+        videoArea.addView(volumePanel, vp);
+
+        // Bottom player controls
+
+        LinearLayout bottomControls = new LinearLayout(this);
+        bottomControls.setOrientation(LinearLayout.HORIZONTAL);
+        bottomControls.setGravity(Gravity.CENTER_VERTICAL);
+        bottomControls.setPadding(
+                dp(7), dp(4), dp(7), dp(4));
+        bottomControls.setBackgroundColor(0x88000000);
 
         playPauseButton = new ImageButton(this);
         playPauseButton.setBackgroundColor(Color.TRANSPARENT);
         playPauseButton.setColorFilter(WHITE);
         playPauseButton.setImageResource(
-                player != null && player.isPlaying()
-                        ? android.R.drawable.ic_media_pause
-                        : android.R.drawable.ic_media_play);
+                android.R.drawable.ic_media_pause);
 
-        playRow.addView(playPauseButton,
-                new LinearLayout.LayoutParams(dp(48), dp(45)));
+        bottomControls.addView(playPauseButton,
+                new LinearLayout.LayoutParams(dp(42), dp(45)));
 
         playPauseButton.setOnClickListener(v -> togglePlayPause());
 
+        LinearLayout timeBox = new LinearLayout(this);
+        timeBox.setGravity(Gravity.CENTER);
+        timeBox.setBackground(gradient(
+                0xBB111111, 0xBB111111, 8));
+        timeBox.setPadding(dp(7), dp(5), dp(7), dp(5));
+
+        currentTimeText = text("00:00", 12, WHITE, true);
+        TextView slash = text(" / ", 12, WHITE, false);
+        totalTimeText = text("00:00", 12, WHITE, true);
+
+        timeBox.addView(currentTimeText);
+        timeBox.addView(slash);
+        timeBox.addView(totalTimeText);
+
+        bottomControls.addView(timeBox);
+
         seekBar = new SeekBar(this);
         seekBar.setMax(1000);
-        seekBar.setProgressTintList(ColorStateList.valueOf(RED));
-        seekBar.setThumbTintList(ColorStateList.valueOf(RED));
+        seekBar.setProgressTintList(
+                ColorStateList.valueOf(RED));
+        seekBar.setThumbTintList(
+                ColorStateList.valueOf(RED));
 
-        panel.addView(playRow);
-        panel.addView(seekBar,
-                new LinearLayout.LayoutParams(-1, dp(32)));
+        bottomControls.addView(seekBar,
+                new LinearLayout.LayoutParams(0, dp(38), 1));
 
-        LinearLayout times = new LinearLayout(this);
-        times.setGravity(Gravity.CENTER_VERTICAL);
+        ImageButton fullButton = new ImageButton(this);
+        fullButton.setBackgroundColor(Color.TRANSPARENT);
+        fullButton.setColorFilter(WHITE);
+        fullButton.setImageResource(
+                android.R.drawable.ic_menu_crop);
 
-        currentTimeText = text("00:00", 11, GREY, false);
-        totalTimeText = text("00:00", 11, GREY, false);
+        bottomControls.addView(fullButton,
+                new LinearLayout.LayoutParams(dp(42), dp(45)));
 
-        times.addView(currentTimeText);
-        View spacer = new View(this);
-        times.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1));
-        times.addView(totalTimeText);
-        panel.addView(times);
+        fullButton.setOnClickListener(v -> enterFullscreen());
+
+        FrameLayout.LayoutParams bottomParams =
+                new FrameLayout.LayoutParams(
+                        -1, dp(55), Gravity.BOTTOM);
+
+        videoArea.addView(bottomControls, bottomParams);
 
         seekBar.setOnSeekBarChangeListener(
                 new SeekBar.OnSeekBarChangeListener() {
+
                     @Override
                     public void onProgressChanged(
                             SeekBar bar, int progress, boolean fromUser) {
@@ -906,7 +1007,8 @@ public class MainActivity extends Activity {
                             long duration = player.getDuration();
                             if (duration > 0) {
                                 currentTimeText.setText(
-                                        formatTime(duration * progress / 1000L));
+                                        formatTime(
+                                                duration * progress / 1000L));
                             }
                         }
                     }
@@ -918,68 +1020,94 @@ public class MainActivity extends Activity {
 
                     @Override
                     public void onStopTrackingTouch(SeekBar bar) {
-                        if (player != null && player.getDuration() > 0) {
+                        if (player != null &&
+                                player.getDuration() > 0) {
                             player.seekTo(
-                                    player.getDuration() *
-                                            bar.getProgress() / 1000L);
+                                    player.getDuration()
+                                            * bar.getProgress() / 1000L);
                         }
                         isSeeking = false;
                     }
                 });
 
-        LinearLayout volumeRow = new LinearLayout(this);
-        volumeRow.setGravity(Gravity.CENTER_VERTICAL);
+        content.addView(videoArea,
+                new LinearLayout.LayoutParams(-1, dp(height)));
 
-        TextView volumeIcon = text("🔊", 16, WHITE, true);
-        volumeRow.addView(volumeIcon);
+        // Movie title
 
-        volumeBar = new SeekBar(this);
-        volumeBar.setMax(100);
-        volumeBar.setProgress(100);
-        volumeBar.setProgressTintList(ColorStateList.valueOf(RED));
-        volumeBar.setThumbTintList(ColorStateList.valueOf(RED));
+        addSpace(content, 12);
 
-        volumeRow.addView(volumeBar,
-                new LinearLayout.LayoutParams(0, dp(35), 1));
+        String title = currentMovie == null
+                ? "Now Playing"
+                : currentMovie.optString("title", "Now Playing");
 
-        volumeBar.setOnSeekBarChangeListener(
-                new SeekBar.OnSeekBarChangeListener() {
-                    @Override
-                    public void onProgressChanged(
-                            SeekBar bar, int progress, boolean fromUser) {
-                        if (fromUser && player != null) {
-                            player.setVolume(progress / 100f);
-                        }
-                    }
+        content.addView(text(title, 19, WHITE, true));
+        addSpace(content, 5);
+        content.addView(text(
+                "CineFlix • Now Playing", 12, GREY, false));
 
-                    @Override
-                    public void onStartTrackingTouch(SeekBar bar) {}
+        addSpace(content, 18);
 
-                    @Override
-                    public void onStopTrackingTouch(SeekBar bar) {}
-                });
+        // Recommended
 
-        panel.addView(volumeRow);
-        parent.addView(panel);
+        LinearLayout recommendationHeader =
+                new LinearLayout(this);
 
-        if (full) {
-            panel.setVisibility(View.VISIBLE);
-            controlsVisible = true;
+        recommendationHeader.setGravity(Gravity.CENTER_VERTICAL);
+
+        recommendationHeader.addView(text(
+                "Recommended for You", 19, WHITE, true));
+
+        View spacer = new View(this);
+        recommendationHeader.addView(spacer,
+                new LinearLayout.LayoutParams(0, 1, 1));
+
+        TextView seeAll = text("See All  ›", 15, RED, true);
+        recommendationHeader.addView(seeAll);
+
+        seeAll.setOnClickListener(v -> showHomePage());
+
+        content.addView(recommendationHeader);
+        addSpace(content, 12);
+
+        HorizontalScrollView horizontal =
+                new HorizontalScrollView(this);
+
+        horizontal.setHorizontalScrollBarEnabled(false);
+
+        LinearLayout recommendedRow = new LinearLayout(this);
+        recommendedRow.setOrientation(LinearLayout.HORIZONTAL);
+
+        for (int i = 0; i < movies.length(); i++) {
+            JSONObject movie = movies.optJSONObject(i);
+            if (movie == null) continue;
+
+            if (currentMovie != null &&
+                    movie.optString("title").equals(
+                            currentMovie.optString("title"))) {
+                continue;
+            }
+
+            recommendedRow.addView(movieCard(movie));
         }
 
-        if (player != null) {
-            player.addListener(new Player.Listener() {
-                @Override
-                public void onIsPlayingChanged(boolean isPlaying) {
-                    if (playPauseButton != null) {
-                        playPauseButton.setImageResource(
-                                isPlaying
-                                        ? android.R.drawable.ic_media_pause
-                                        : android.R.drawable.ic_media_play);
-                    }
+        horizontal.addView(recommendedRow);
+        content.addView(horizontal);
+
+        player.addListener(new Player.Listener() {
+            @Override
+            public void onIsPlayingChanged(boolean playing) {
+                if (playPauseButton != null) {
+                    playPauseButton.setImageResource(
+                            playing
+                                    ? android.R.drawable.ic_media_pause
+                                    : android.R.drawable.ic_media_play);
                 }
-            });
-        }
+            }
+        });
+
+        handler.post(progressRunnable);
+        showMiniPlayer();
     }
 
     private void togglePlayPause() {
@@ -1010,50 +1138,11 @@ public class MainActivity extends Activity {
         minutes %= 60;
 
         if (hours > 0) {
-            return String.format("%d:%02d:%02d",
-                    hours, minutes, seconds);
+            return String.format(
+                    "%d:%02d:%02d", hours, minutes, seconds);
         }
 
         return String.format("%02d:%02d", minutes, seconds);
-    }
-
-    private LinearLayout recommendationCard(JSONObject movie) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(5), dp(7), dp(5), dp(7));
-        row.setBackground(gradient(CARD, CARD, 10));
-
-        ImageView poster = new ImageView(this);
-        poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        poster.setBackgroundColor(0xFF292932);
-
-        row.addView(poster,
-                new LinearLayout.LayoutParams(dp(125), dp(85)));
-
-        String url = movie.optString("posterUrl", "");
-        if (!url.isEmpty()) loadImage(poster, url);
-
-        LinearLayout details = new LinearLayout(this);
-        details.setOrientation(LinearLayout.VERTICAL);
-        details.setPadding(dp(12), 0, dp(5), 0);
-
-        TextView title = text(
-                movie.optString("title", "Movie"), 15, WHITE, true);
-        title.setMaxLines(2);
-        details.addView(title);
-
-        addSpace(details, 5);
-        details.addView(text(
-                movie.optString("category",
-                        movie.optString("genre", "Movie")),
-                12, GREY, false));
-
-        row.addView(details,
-                new LinearLayout.LayoutParams(0, -2, 1));
-
-        row.setOnClickListener(v -> playRecommended(movie));
-        return row;
     }
 
     // FULLSCREEN
@@ -1064,9 +1153,18 @@ public class MainActivity extends Activity {
         previousOrientation = getRequestedOrientation();
         fullscreen = true;
 
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow().addFlags(
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
-        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+
+        setRequestedOrientation(
+                ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
 
         showFullscreenPlayer();
     }
@@ -1077,7 +1175,9 @@ public class MainActivity extends Activity {
         FrameLayout frame = new FrameLayout(this);
         frame.setBackgroundColor(Color.BLACK);
 
-        playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+        playerView.setResizeMode(
+                AspectRatioFrameLayout.RESIZE_MODE_FIT);
+
         frame.addView(playerView,
                 new FrameLayout.LayoutParams(-1, -1));
 
@@ -1085,7 +1185,7 @@ public class MainActivity extends Activity {
         overlay.setOrientation(LinearLayout.VERTICAL);
         overlay.setGravity(Gravity.BOTTOM);
         overlay.setPadding(dp(18), dp(10), dp(18), dp(20));
-        overlay.setBackgroundColor(0x22000000);
+        overlay.setBackgroundColor(0x77000000);
 
         controlsPanel = overlay;
 
@@ -1093,23 +1193,95 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams exitParams =
                 new FrameLayout.LayoutParams(
                         dp(48), dp(48), Gravity.TOP | Gravity.END);
+
         exitParams.setMargins(0, dp(15), dp(15), 0);
         frame.addView(exit, exitParams);
         exit.setOnClickListener(v -> exitFullscreen());
 
-        addPlayerControls(overlay, true);
+        addPlayerControls(overlay);
 
         FrameLayout.LayoutParams overlayParams =
                 new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+
         frame.addView(overlay, overlayParams);
 
         frame.setOnClickListener(v -> toggleFullscreenControls());
-
-        playerView.setOnClickListener(v -> toggleFullscreenControls());
+        playerView.setOnClickListener(
+                v -> toggleFullscreenControls());
 
         setContentView(frame);
 
         showFullscreenControls();
+    }
+
+    private void addPlayerControls(LinearLayout parent) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+
+        playPauseButton = new ImageButton(this);
+        playPauseButton.setBackgroundColor(Color.TRANSPARENT);
+        playPauseButton.setColorFilter(WHITE);
+        playPauseButton.setImageResource(
+                player.isPlaying()
+                        ? android.R.drawable.ic_media_pause
+                        : android.R.drawable.ic_media_play);
+
+        row.addView(playPauseButton,
+                new LinearLayout.LayoutParams(dp(50), dp(45)));
+
+        playPauseButton.setOnClickListener(v -> togglePlayPause());
+
+        currentTimeText = text("00:00", 12, WHITE, true);
+        totalTimeText = text("00:00", 12, WHITE, true);
+
+        row.addView(currentTimeText);
+
+        seekBar = new SeekBar(this);
+        seekBar.setMax(1000);
+        seekBar.setProgressTintList(
+                ColorStateList.valueOf(RED));
+        seekBar.setThumbTintList(
+                ColorStateList.valueOf(RED));
+
+        row.addView(seekBar,
+                new LinearLayout.LayoutParams(0, dp(38), 1));
+
+        row.addView(totalTimeText);
+
+        parent.addView(row);
+
+        seekBar.setOnSeekBarChangeListener(
+                new SeekBar.OnSeekBarChangeListener() {
+                    @Override
+                    public void onProgressChanged(
+                            SeekBar bar, int progress, boolean fromUser) {
+                        if (fromUser && player != null &&
+                                player.getDuration() > 0) {
+                            currentTimeText.setText(
+                                    formatTime(
+                                            player.getDuration()
+                                                    * progress / 1000L));
+                        }
+                    }
+
+                    @Override
+                    public void onStartTrackingTouch(SeekBar bar) {
+                        isSeeking = true;
+                    }
+
+                    @Override
+                    public void onStopTrackingTouch(SeekBar bar) {
+                        if (player != null &&
+                                player.getDuration() > 0) {
+                            player.seekTo(
+                                    player.getDuration()
+                                            * bar.getProgress() / 1000L);
+                        }
+                        isSeeking = false;
+                    }
+                });
+
+        controlsPanel = parent;
     }
 
     private void toggleFullscreenControls() {
@@ -1144,18 +1316,12 @@ public class MainActivity extends Activity {
                 WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         getWindow().getDecorView().setSystemUiVisibility(0);
+
         setRequestedOrientation(previousOrientation);
 
         if (mainFrame != null) {
             setContentView(mainFrame);
             showPlayerPage();
-        }
-    }
-
-    private void removePlayerFromParent() {
-        if (playerView != null &&
-                playerView.getParent() instanceof ViewGroup) {
-            ((ViewGroup) playerView.getParent()).removeView(playerView);
         }
     }
 
@@ -1166,7 +1332,6 @@ public class MainActivity extends Activity {
                 mainFrame == null || fullscreen ||
                 currentPage.equals("Player") || inPip) return;
 
-        miniMode = true;
         removePlayerFromParent();
 
         if (miniContainer != null) {
@@ -1188,10 +1353,12 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams closeParams =
                 new FrameLayout.LayoutParams(
                         dp(38), dp(38), Gravity.TOP | Gravity.END);
+
         miniContainer.addView(close, closeParams);
 
         close.setOnClickListener(v -> {
             releasePlayer();
+
             if (miniContainer != null) {
                 mainFrame.removeView(miniContainer);
                 miniContainer = null;
@@ -1201,29 +1368,13 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams mp =
                 new FrameLayout.LayoutParams(
                         dp(180), dp(112), Gravity.TOP | Gravity.RIGHT);
+
         mp.topMargin = dp(75);
         mp.rightMargin = dp(10);
 
         mainFrame.addView(miniContainer, mp);
-        makeMiniDraggable(miniContainer, mp);
-    }
 
-    private void makeMiniDraggable(
-            View view, FrameLayout.LayoutParams params) {
-
-        view.setOnTouchListener((v, event) -> {
-            float downX, downY;
-
-            switch (event.getAction()) {
-                case MotionEvent.ACTION_DOWN:
-                    return true;
-
-                case MotionEvent.ACTION_UP:
-                    showPlayerPage();
-                    return true;
-            }
-            return true;
-        });
+        miniContainer.setOnClickListener(v -> showPlayerPage());
     }
 
     // CATEGORIES
@@ -1233,9 +1384,10 @@ public class MainActivity extends Activity {
         content.removeAllViews();
         updateNav();
 
-        content.addView(text("Browse Categories", 23, WHITE, true));
-        addSpace(content, 15);
+        content.addView(text(
+                "Browse Categories", 23, WHITE, true));
 
+        addSpace(content, 15);
         addCategory("All");
 
         for (int i = 0; i < categories.length(); i++) {
@@ -1246,7 +1398,8 @@ public class MainActivity extends Activity {
     }
 
     private void addCategory(String category) {
-        TextView item = text("▦     " + category + "     ›",
+        TextView item = text(
+                "▦     " + category + "     ›",
                 16, WHITE, true);
 
         item.setPadding(dp(15), 0, dp(15), 0);
@@ -1254,14 +1407,12 @@ public class MainActivity extends Activity {
 
         LinearLayout.LayoutParams params =
                 new LinearLayout.LayoutParams(-1, dp(55));
+
         params.bottomMargin = dp(10);
 
         content.addView(item, params);
 
-        item.setOnClickListener(v -> {
-            currentCategory = category;
-            showCategoryMovies(category);
-        });
+        item.setOnClickListener(v -> showCategoryMovies(category));
     }
 
     private void showCategoryMovies(String category) {
@@ -1274,7 +1425,9 @@ public class MainActivity extends Activity {
         back.setOnClickListener(v -> showCategories());
 
         addSpace(content, 12);
-        content.addView(text(category + " Movies", 22, WHITE, true));
+        content.addView(text(
+                category + " Movies", 22, WHITE, true));
+
         addSpace(content, 15);
 
         for (int i = 0; i < movies.length(); i++) {
@@ -1301,11 +1454,14 @@ public class MainActivity extends Activity {
         content.removeAllViews();
         updateNav();
 
-        content.addView(text("Search Movies", 23, WHITE, true));
+        content.addView(text(
+                "Search Movies", 23, WHITE, true));
 
         searchInput = edit("Search movie title...");
+
         LinearLayout.LayoutParams ep =
                 new LinearLayout.LayoutParams(-1, dp(52));
+
         ep.topMargin = dp(15);
         content.addView(searchInput, ep);
 
@@ -1323,6 +1479,7 @@ public class MainActivity extends Activity {
                     CharSequence s, int start, int before, int count) {
 
                 results.removeAllViews();
+
                 String query = s.toString().toLowerCase().trim();
 
                 for (int i = 0; i < movies.length(); i++) {
@@ -1355,11 +1512,15 @@ public class MainActivity extends Activity {
 
         content.addView(text("My Profile", 24, WHITE, true));
         addSpace(content, 25);
+
         content.addView(text("●", 55, RED, true));
         addSpace(content, 12);
+
         content.addView(text(username, 20, WHITE, true));
         addSpace(content, 8);
-        content.addView(text("CineFlix Member", 13, GREY, false));
+
+        content.addView(text(
+                "CineFlix Member", 13, GREY, false));
 
         addSpace(content, 30);
 
@@ -1401,6 +1562,7 @@ public class MainActivity extends Activity {
                                 .build();
 
                 enterPictureInPictureMode(params);
+
             } catch (Exception ignored) {}
         }
     }
@@ -1415,15 +1577,13 @@ public class MainActivity extends Activity {
 
         inPip = isInPictureInPictureMode;
 
-        if (inPip) {
-            if (root != null) root.setVisibility(View.GONE);
-        } else {
-            if (root != null) root.setVisibility(View.VISIBLE);
+        if (root != null) {
+            root.setVisibility(inPip ? View.GONE : View.VISIBLE);
+        }
 
-            if (player != null &&
-                    !currentPage.equals("Player") && !fullscreen) {
-                showMiniPlayer();
-            }
+        if (!inPip && player != null &&
+                !currentPage.equals("Player") && !fullscreen) {
+            showMiniPlayer();
         }
     }
 
@@ -1478,8 +1638,16 @@ public class MainActivity extends Activity {
         return d;
     }
 
+    private GradientDrawable circleBackground(int color) {
+        GradientDrawable d = new GradientDrawable();
+        d.setShape(GradientDrawable.OVAL);
+        d.setColor(color);
+        return d;
+    }
+
     private void addSpace(LinearLayout layout, int height) {
         View space = new View(this);
+
         layout.addView(space,
                 new LinearLayout.LayoutParams(1, dp(height)));
     }
@@ -1487,6 +1655,14 @@ public class MainActivity extends Activity {
     private int dp(int value) {
         return (int) (value *
                 getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private void removePlayerFromParent() {
+        if (playerView != null &&
+                playerView.getParent() instanceof ViewGroup) {
+            ((ViewGroup) playerView.getParent())
+                    .removeView(playerView);
+        }
     }
 
     private void releasePlayer() {
@@ -1511,7 +1687,6 @@ public class MainActivity extends Activity {
         totalTimeText = null;
         controlsPanel = null;
 
-        miniMode = false;
         isSeeking = false;
     }
 
@@ -1535,12 +1710,8 @@ public class MainActivity extends Activity {
             return;
         }
 
-        if (currentPage.equals("Categories")) {
-            showHomePage();
-            return;
-        }
-
-        if (currentPage.equals("Search") ||
+        if (currentPage.equals("Categories") ||
+                currentPage.equals("Search") ||
                 currentPage.equals("Profile")) {
             showHomePage();
             return;
