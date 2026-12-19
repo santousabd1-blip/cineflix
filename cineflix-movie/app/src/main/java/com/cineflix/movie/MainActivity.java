@@ -85,7 +85,7 @@ public class MainActivity extends Activity {
     private AudioManager audioManager;
 
     private boolean miniMode = false, fullscreen = false, inPip = false;
-    private boolean isSeeking = false, controlsVisible = true;
+    private boolean isSeeking = false, controlsVisible = true, isTransitioning = false;
     private int previousOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
 
     private final ExecutorService executor = Executors.newFixedThreadPool(4);
@@ -116,6 +116,7 @@ public class MainActivity extends Activity {
                     if (totalTimeText != null) totalTimeText.setText(formatTime(duration));
                 }
             }
+            handler.removeCallbacks(this);
             handler.postDelayed(this, 500);
         }
     };
@@ -651,6 +652,7 @@ public class MainActivity extends Activity {
             currentMovie = movie;
             createPlayer(url);
             miniMode = false;
+            fullscreen = false;
             showPlayerPage();
         } catch (Exception e) {
             Toast.makeText(this, "Could not play video", Toast.LENGTH_LONG).show();
@@ -671,6 +673,7 @@ public class MainActivity extends Activity {
                 player.play();
             }
             miniMode = false;
+            fullscreen = false;
             showPlayerPage();
         } catch (Exception e) {
             Toast.makeText(this, "Could not play video", Toast.LENGTH_SHORT).show();
@@ -678,18 +681,28 @@ public class MainActivity extends Activity {
     }
 
     private void showPlayerPage() {
-        if (playerView == null || player == null || content == null || mainFrame == null) return;
+        if (playerView == null || player == null) return;
+        if (mainFrame == null || root == null || content == null) {
+            showHome();
+            return;
+        }
+
         currentPage = "Player";
         miniMode = false;
         fullscreen = false;
         handler.removeCallbacks(hideControlsRunnable);
+        handler.removeCallbacks(progressRunnable);
 
         if (miniContainer != null) {
             mainFrame.removeView(miniContainer);
             miniContainer = null;
         }
+
+        if (mainFrame.getParent() == null) {
+            setContentView(mainFrame);
+        }
+
         removePlayerFromParent();
-        handler.removeCallbacks(progressRunnable);
         content.removeAllViews();
         updateNav();
 
@@ -710,6 +723,8 @@ public class MainActivity extends Activity {
             content.addView(recommendationCard(movie));
             addSpace(content, 8);
         }
+
+        handler.postDelayed(this::refreshPlayerSurface, 120);
         handler.post(progressRunnable);
     }
 
@@ -718,18 +733,22 @@ public class MainActivity extends Activity {
         FrameLayout box = new FrameLayout(this);
         box.setBackgroundColor(Color.BLACK);
 
-        int heightPx;
         if (isFullscreenBox) {
-            heightPx = ViewGroup.LayoutParams.MATCH_PARENT;
+            box.setLayoutParams(new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
         } else {
             int widthDp = (int) (getResources().getDisplayMetrics().widthPixels /
                     getResources().getDisplayMetrics().density) - 28;
-            heightPx = dp((int) (widthDp * 9f / 16f));
+            int heightPx = dp((int) (Math.max(180, widthDp) * 9f / 16f));
+            box.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, heightPx));
         }
-        box.setLayoutParams(new LinearLayout.LayoutParams(-1, heightPx));
 
         playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
-        box.addView(playerView, new FrameLayout.LayoutParams(-1, -1));
+        box.addView(playerView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
 
         playerOverlay = new FrameLayout(this);
         playerOverlay.setBackgroundColor(0x55000000);
@@ -829,7 +848,7 @@ public class MainActivity extends Activity {
         TextView fullBtn = text(isFullscreenBox ? "✕" : "⛶", 17, WHITE, true);
         fullBtn.setPadding(dp(6), 0, dp(4), 0);
         fullBtn.setOnClickListener(v -> {
-            if (isFullscreenBox) exitFullscreen();
+            if (isFullscreenBox || fullscreen) exitFullscreen();
             else enterFullscreen();
         });
         bottomBar.addView(fullBtn);
@@ -855,6 +874,70 @@ public class MainActivity extends Activity {
         playerOverlay.setVisibility(View.VISIBLE);
         scheduleHideControls();
         return box;
+    }
+
+    private void enterFullscreen() {
+        if (playerView == null || player == null || isTransitioning || fullscreen) return;
+        isTransitioning = true;
+        previousOrientation = getRequestedOrientation();
+        fullscreen = true;
+        hideSystemBars(true);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        showFullscreenPlayer();
+        handler.postDelayed(() -> isTransitioning = false, 450);
+    }
+
+    private void exitFullscreen() {
+        if (isTransitioning || !fullscreen) return;
+        isTransitioning = true;
+        fullscreen = false;
+        hideSystemBars(false);
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        showPlayerPage();
+        handler.postDelayed(() -> {
+            refreshPlayerSurface();
+            isTransitioning = false;
+        }, 400);
+    }
+
+    private void showFullscreenPlayer() {
+        if (playerView == null || player == null) return;
+        handler.removeCallbacks(progressRunnable);
+        FrameLayout fullFrame = new FrameLayout(this);
+        fullFrame.setBackgroundColor(Color.BLACK);
+        fullFrame.addView(buildEmbeddedPlayerBox(true), new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(fullFrame);
+        handler.postDelayed(this::refreshPlayerSurface, 120);
+        handler.post(progressRunnable);
+    }
+
+    private void refreshPlayerSurface() {
+        if (playerView == null || player == null) return;
+        playerView.setPlayer(null);
+        playerView.setPlayer(player);
+        playerView.requestLayout();
+        playerView.invalidate();
+    }
+
+    private void hideSystemBars(boolean hide) {
+        View decor = getWindow().getDecorView();
+        if (hide) {
+            decor.setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                            | View.SYSTEM_UI_FLAG_FULLSCREEN
+                            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        } else {
+            decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+            getWindow().setStatusBarColor(BG);
+            getWindow().setNavigationBarColor(BG);
+        }
     }
 
     private void scheduleHideControls() {
@@ -912,30 +995,6 @@ public class MainActivity extends Activity {
         row.addView(details, new LinearLayout.LayoutParams(0, -2, 1));
         row.setOnClickListener(v -> playRecommended(movie));
         return row;
-    }
-
-    private void enterFullscreen() {
-        if (playerView == null || player == null) return;
-        previousOrientation = getRequestedOrientation();
-        fullscreen = true;
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
-        showFullscreenPlayer();
-    }
-
-    private void exitFullscreen() {
-        fullscreen = false;
-        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        setRequestedOrientation(previousOrientation);
-        showPlayerPage();
-    }
-
-    private void showFullscreenPlayer() {
-        FrameLayout fullFrame = new FrameLayout(this);
-        fullFrame.setBackgroundColor(Color.BLACK);
-        fullFrame.addView(buildEmbeddedPlayerBox(true), new FrameLayout.LayoutParams(-1, -1));
-        setContentView(fullFrame);
-        handler.post(progressRunnable);
     }
 
     private void showMiniPlayer() {
@@ -1111,11 +1170,14 @@ public class MainActivity extends Activity {
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        if (newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE && player != null && !fullscreen) {
+        if (player == null || isTransitioning) return;
+        if (newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE && !fullscreen) {
             fullscreen = true;
+            hideSystemBars(true);
             showFullscreenPlayer();
         } else if (newConfig.orientation == Configuration.ORIENTATION_PORTRAIT && fullscreen) {
             fullscreen = false;
+            hideSystemBars(false);
             showPlayerPage();
         }
     }
