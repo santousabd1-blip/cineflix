@@ -1,82 +1,95 @@
-
-name: CineFlix Movie APK
+name: Update CineFlix Logo
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - 'cineflix-movie/**'
-      - '.github/workflows/movie-apk.yml'
 
 permissions:
-  contents: read
-
-concurrency:
-  group: cineflix-movie-build
-  cancel-in-progress: true
+  contents: write
 
 jobs:
-  build:
-    name: Build CineFlix Movie APK
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-
+  generate-logo:
+    runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout repo
         uses: actions/checkout@v4
 
-      - name: Setup Java 17
-        uses: actions/setup-java@v5
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
-          distribution: temurin
-          java-version: '17'
+          python-version: '3.11'
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Install Pillow
+        run: pip install pillow
 
-      - name: Check Project Files
+      - name: Generate mipmap icons
         run: |
-          echo "===== ROOT ====="
-          ls -la
-          echo "===== MOVIE PROJECT ====="
-          ls -la cineflix-movie
-          echo "===== ORIGINAL MANIFEST ====="
-          nl -ba cineflix-movie/app/src/main/AndroidManifest.xml
+          python - <<'EOF'
+          import os
+          from PIL import Image, ImageDraw, ImageFont
 
-      - name: Fix and Validate Manifest XML
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+
+          base_dir = "cineflix-movie/app/src/main/res"
+          if not os.path.exists(base_dir):
+              base_dir = "app/src/main/res"
+
+          for folder, size in sizes.items():
+              out_dir = os.path.join(base_dir, folder)
+              os.makedirs(out_dir, exist_ok=True)
+
+              img = Image.new("RGBA", (size, size), (8, 8, 13, 255))
+              draw = ImageDraw.Draw(img)
+
+              # Red border & accent bar
+              pad = max(2, size // 16)
+              draw.rounded_rectangle(
+                  [pad, pad, size - pad, size - pad],
+                  radius=max(6, size // 5),
+                  fill=(20, 20, 28, 255),
+                  outline=(229, 9, 20, 255),
+                  width=max(2, size // 24),
+              )
+
+              # Play triangle
+              cx, cy = size // 2, size // 2 - size // 14
+              r = size // 4
+              tri = [
+                  (cx - r // 2, cy - r),
+                  (cx - r // 2, cy + r),
+                  (cx + r, cy),
+              ]
+              draw.polygon(tri, fill=(229, 9, 20, 255))
+
+              # CF text
+              font_size = max(10, size // 5)
+              try:
+                  font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", font_size)
+              except Exception:
+                  font = ImageFont.load_default()
+
+              text = "CF"
+              bbox = draw.textbbox((0, 0), text, font=font)
+              tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+              draw.text(
+                  ((size - tw) / 2, size - pad - th - max(2, size // 18)),
+                  text,
+                  fill=(255, 255, 255, 255),
+                  font=font,
+              )
+
+              img.save(os.path.join(out_dir, "ic_launcher.png"))
+              img.save(os.path.join(out_dir, "ic_launcher_round.png"))
+          EOF
+
+      - name: Commit updated logos
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          import xml.etree.ElementTree as ET
-
-          path = Path("cineflix-movie/app/src/main/AndroidManifest.xml")
-          content = path.read_text(encoding="utf-8-sig")
-
-          content = re.sub(
-              r'<\?xml[^?]*\?>',
-              '',
-              content,
-              flags=re.IGNORECASE
-          )
-
-          content = '<?xml version="1.0" encoding="utf-8"?>\n' + content.lstrip()
-
-          path.write_text(content, encoding="utf-8")
-          ET.parse(path)
-
-          print("Manifest XML fixed and validated successfully")
-          print("XML declaration count:", content.lower().count("<?xml"))
-          PY
-
-      - name: Build Movie APK
-        run: gradle --no-daemon --stacktrace -p cineflix-movie :app:assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: CineFlix-Movie-APK
-          path: cineflix-movie/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --staged --quiet || (git commit -m "Update CineFlix mipmap logos" && git push)
