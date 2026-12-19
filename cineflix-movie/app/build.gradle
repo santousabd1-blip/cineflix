@@ -2,11 +2,9 @@
 plugins {
     id 'com.android.application'
 }
-
 android {
     namespace 'com.cineflix.movie'
     compileSdk 35
-
     defaultConfig {
         applicationId 'com.cineflix.movie'
         minSdk 23
@@ -15,7 +13,6 @@ android {
         versionName '1.0'
     }
 }
-
 dependencies {
     implementation 'androidx.media3:media3-common:1.5.1'
     implementation 'androidx.media3:media3-datasource:1.5.1'
