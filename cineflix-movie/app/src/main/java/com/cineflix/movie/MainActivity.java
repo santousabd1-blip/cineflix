@@ -724,6 +724,9 @@ public class MainActivity extends Activity {
             addSpace(content, 8);
         }
 
+        content.requestLayout();
+        if (root != null) root.requestLayout();
+
         handler.postDelayed(this::refreshPlayerSurface, 120);
         handler.post(progressRunnable);
     }
@@ -738,11 +741,13 @@ public class MainActivity extends Activity {
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT));
         } else {
-            int widthDp = (int) (getResources().getDisplayMetrics().widthPixels /
-                    getResources().getDisplayMetrics().density) - 28;
-            int heightPx = dp((int) (Math.max(180, widthDp) * 9f / 16f));
-            box.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, heightPx));
+            int screenW = getResources().getDisplayMetrics().widthPixels;
+            int screenH = getResources().getDisplayMetrics().heightPixels;
+            int portraitWidthPx = Math.min(screenW, screenH) - dp(28);
+            int heightPx = Math.round(Math.max(dp(180), portraitWidthPx) * 9f / 16f);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, heightPx);
+            box.setLayoutParams(lp);
         }
 
         playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
@@ -894,12 +899,13 @@ public class MainActivity extends Activity {
         fullscreen = false;
         hideSystemBars(false);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         showPlayerPage();
         handler.postDelayed(() -> {
             refreshPlayerSurface();
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
             isTransitioning = false;
-        }, 400);
+        }, 500);
     }
 
     private void showFullscreenPlayer() {
