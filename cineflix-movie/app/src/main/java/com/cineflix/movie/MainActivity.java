@@ -24,7 +24,20 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
-import android.widget.*;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
 import androidx.media3.datasource.DefaultDataSource;
@@ -34,8 +47,10 @@ import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.ui.AspectRatioFrameLayout;
 import androidx.media3.ui.PlayerView;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
+
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -63,7 +78,6 @@ public class MainActivity extends Activity {
     private PlayerView playerView;
     private JSONObject currentMovie;
 
-    // Player overlay controls
     private FrameLayout playerOverlay;
     private SeekBar seekBar, volumeBar;
     private TextView currentTimeText, totalTimeText;
@@ -329,7 +343,6 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
 
-        // CINEFLIX Header (matches screenshot)
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setBackgroundColor(0xFF0A0A0F);
@@ -700,7 +713,6 @@ public class MainActivity extends Activity {
         handler.post(progressRunnable);
     }
 
-    // CINEFLIX screenshot-style video box with overlay controls
     private FrameLayout buildEmbeddedPlayerBox(boolean isFullscreenBox) {
         removePlayerFromParent();
         FrameLayout box = new FrameLayout(this);
@@ -722,7 +734,6 @@ public class MainActivity extends Activity {
         playerOverlay = new FrameLayout(this);
         playerOverlay.setBackgroundColor(0x55000000);
 
-        // Top-right volume slider (matches screenshot)
         LinearLayout volBox = new LinearLayout(this);
         volBox.setOrientation(LinearLayout.HORIZONTAL);
         volBox.setGravity(Gravity.CENTER_VERTICAL);
@@ -754,7 +765,6 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams volParams = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
         playerOverlay.addView(volBox, volParams);
 
-        // Center big Play/Pause circle button (matches screenshot)
         centerPlayPauseBtn = new ImageButton(this);
         centerPlayPauseBtn.setBackground(circleButtonBg());
         centerPlayPauseBtn.setColorFilter(WHITE);
@@ -768,7 +778,6 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams centerParams = new FrameLayout.LayoutParams(dp(58), dp(58), Gravity.CENTER);
         playerOverlay.addView(centerPlayPauseBtn, centerParams);
 
-        // Bottom control bar (mini play + time + red seekbar + fullscreen)
         LinearLayout bottomBar = new LinearLayout(this);
         bottomBar.setOrientation(LinearLayout.HORIZONTAL);
         bottomBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -830,7 +839,6 @@ public class MainActivity extends Activity {
 
         box.addView(playerOverlay, new FrameLayout.LayoutParams(-1, -1));
 
-        // Tap video to toggle overlay
         box.setOnClickListener(v -> {
             if (controlsVisible) {
                 playerOverlay.setVisibility(View.GONE);
@@ -857,34 +865,4 @@ public class MainActivity extends Activity {
     }
 
     private void updatePlayIcons(boolean isPlaying) {
-        int icon = isPlaying ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play;
-        if (centerPlayPauseBtn != null) centerPlayPauseBtn.setImageResource(icon);
-        if (miniPlayBtn != null) miniPlayBtn.setImageResource(icon);
-    }
-
-    private void togglePlayPause() {
-        if (player == null) return;
-        if (player.isPlaying()) player.pause();
-        else player.play();
-        updatePlayIcons(player.isPlaying());
-    }
-
-    private String formatTime(long millis) {
-        if (millis < 0) millis = 0;
-        long seconds = millis / 1000, minutes = seconds / 60, hours = minutes / 60;
-        seconds %= 60;
-        minutes %= 60;
-        if (hours > 0) return String.format("%d:%02d:%02d", hours, minutes, seconds);
-        return String.format("%02d:%02d", minutes, seconds);
-    }
-
-    private LinearLayout recommendationCard(JSONObject movie) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(5), dp(7), dp(5), dp(7));
-        row.setBackground(gradient(CARD, CARD, 10));
-
-        ImageView poster = new ImageView(this);
-        poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        poster.setBackground
+        int icon = isPlaying ? android.R.drawable.ic_
