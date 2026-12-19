@@ -865,4 +865,336 @@ public class MainActivity extends Activity {
     }
 
     private void updatePlayIcons(boolean isPlaying) {
-        int icon = isPlaying ? android.R.drawable.ic_
+        int icon = isPlaying ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play;
+        if (centerPlayPauseBtn != null) centerPlayPauseBtn.setImageResource(icon);
+        if (miniPlayBtn != null) miniPlayBtn.setImageResource(icon);
+    }
+
+    private void togglePlayPause() {
+        if (player == null) return;
+        if (player.isPlaying()) player.pause();
+        else player.play();
+        updatePlayIcons(player.isPlaying());
+    }
+
+    private String formatTime(long millis) {
+        if (millis < 0) millis = 0;
+        long seconds = millis / 1000, minutes = seconds / 60, hours = minutes / 60;
+        seconds %= 60;
+        minutes %= 60;
+        if (hours > 0) return String.format("%d:%02d:%02d", hours, minutes, seconds);
+        return String.format("%02d:%02d", minutes, seconds);
+    }
+
+    private LinearLayout recommendationCard(JSONObject movie) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(5), dp(7), dp(5), dp(7));
+        row.setBackground(gradient(CARD, CARD, 10));
+
+        ImageView poster = new ImageView(this);
+        poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        poster.setBackgroundColor(0xFF292932);
+        row.addView(poster, new LinearLayout.LayoutParams(dp(125), dp(85)));
+
+        String url = movie.optString("posterUrl", "");
+        if (!url.isEmpty()) loadImage(poster, url);
+
+        LinearLayout details = new LinearLayout(this);
+        details.setOrientation(LinearLayout.VERTICAL);
+        details.setPadding(dp(12), 0, dp(5), 0);
+        TextView title = text(movie.optString("title", "Movie"), 15, WHITE, true);
+        title.setMaxLines(2);
+        details.addView(title);
+        addSpace(details, 5);
+        details.addView(text(movie.optString("category", movie.optString("genre", "Movie")), 12, GREY, false));
+        row.addView(details, new LinearLayout.LayoutParams(0, -2, 1));
+        row.setOnClickListener(v -> playRecommended(movie));
+        return row;
+    }
+
+    private void enterFullscreen() {
+        if (playerView == null || player == null) return;
+        previousOrientation = getRequestedOrientation();
+        fullscreen = true;
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        showFullscreenPlayer();
+    }
+
+    private void exitFullscreen() {
+        fullscreen = false;
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        setRequestedOrientation(previousOrientation);
+        showPlayerPage();
+    }
+
+    private void showFullscreenPlayer() {
+        FrameLayout fullFrame = new FrameLayout(this);
+        fullFrame.setBackgroundColor(Color.BLACK);
+        fullFrame.addView(buildEmbeddedPlayerBox(true), new FrameLayout.LayoutParams(-1, -1));
+        setContentView(fullFrame);
+        handler.post(progressRunnable);
+    }
+
+    private void showMiniPlayer() {
+        if (player == null || playerView == null || mainFrame == null || miniMode) return;
+        if (miniContainer != null) {
+            mainFrame.removeView(miniContainer);
+            miniContainer = null;
+        }
+        removePlayerFromParent();
+        miniMode = true;
+
+        miniContainer = new FrameLayout(this);
+        miniContainer.setBackgroundColor(0xFF121218);
+        FrameLayout.LayoutParams mp = new FrameLayout.LayoutParams(dp(190), dp(115), Gravity.BOTTOM | Gravity.END);
+        mp.bottomMargin = dp(70);
+        mp.rightMargin = dp(12);
+
+        playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+        miniContainer.addView(playerView, new FrameLayout.LayoutParams(-1, -1));
+
+        TextView closeMini = text("✕", 14, WHITE, true);
+        closeMini.setBackgroundColor(0xAA000000);
+        closeMini.setPadding(dp(6), dp(2), dp(6), dp(2));
+        closeMini.setOnClickListener(v -> {
+            releasePlayer();
+            if (miniContainer != null && mainFrame != null) {
+                mainFrame.removeView(miniContainer);
+                miniContainer = null;
+            }
+            miniMode = false;
+        });
+        miniContainer.addView(closeMini, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END));
+
+        miniContainer.setOnTouchListener((v, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    miniDownX = event.getRawX();
+                    miniDownY = event.getRawY();
+                    miniStartX = v.getTranslationX();
+                    miniStartY = v.getTranslationY();
+                    miniMoved = false;
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    float dx = event.getRawX() - miniDownX;
+                    float dy = event.getRawY() - miniDownY;
+                    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) miniMoved = true;
+                    v.setTranslationX(miniStartX + dx);
+                    v.setTranslationY(miniStartY + dy);
+                    return true;
+                case MotionEvent.ACTION_UP:
+                    if (!miniMoved) {
+                        miniMode = false;
+                        showPlayerPage();
+                    }
+                    return true;
+            }
+            return false;
+        });
+
+        mainFrame.addView(miniContainer, mp);
+    }
+
+    private void removePlayerFromParent() {
+        if (playerView != null && playerView.getParent() instanceof ViewGroup) {
+            ((ViewGroup) playerView.getParent()).removeView(playerView);
+        }
+    }
+
+    private void releasePlayer() {
+        handler.removeCallbacks(progressRunnable);
+        handler.removeCallbacks(hideControlsRunnable);
+        removePlayerFromParent();
+        if (player != null) {
+            player.release();
+            player = null;
+        }
+        playerView = null;
+        playerOverlay = null;
+    }
+
+    private void showCategories() {
+        currentPage = "Categories";
+        content.removeAllViews();
+        updateNav();
+        content.addView(text("Categories", 22, WHITE, true));
+        addSpace(content, 12);
+        for (int i = 0; i < categories.length(); i++) {
+            String cat = categories.optString(i);
+            Button b = button(cat);
+            b.setOnClickListener(v -> {
+                JSONArray list = new JSONArray();
+                for (int j = 0; j < movies.length(); j++) {
+                    JSONObject m = movies.optJSONObject(j);
+                    if (m != null && cat.equalsIgnoreCase(m.optString("category", m.optString("genre", "")))) {
+                        list.put(m);
+                    }
+                }
+                content.removeAllViews();
+                content.addView(text(cat, 21, WHITE, true));
+                addSpace(content, 10);
+                for (int k = 0; k < list.length(); k++) {
+                    content.addView(recommendationCard(list.optJSONObject(k)));
+                    addSpace(content, 8);
+                }
+            });
+            content.addView(b);
+            addSpace(content, 8);
+        }
+        showMiniPlayer();
+    }
+
+    private void showSearch() {
+        currentPage = "Search";
+        content.removeAllViews();
+        updateNav();
+        searchInput = edit("Search movies...");
+        content.addView(searchInput);
+        addSpace(content, 12);
+        LinearLayout results = new LinearLayout(this);
+        results.setOrientation(LinearLayout.VERTICAL);
+        content.addView(results);
+
+        searchInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                results.removeAllViews();
+                String q = s.toString().trim().toLowerCase();
+                for (int i = 0; i < movies.length(); i++) {
+                    JSONObject m = movies.optJSONObject(i);
+                    if (m == null) continue;
+                    String title = m.optString("title", "").toLowerCase();
+                    if (q.isEmpty() || title.contains(q)) {
+                        results.addView(recommendationCard(m));
+                        addSpace(results, 8);
+                    }
+                }
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+        showMiniPlayer();
+    }
+
+    private void showProfile() {
+        currentPage = "Profile";
+        content.removeAllViews();
+        updateNav();
+        content.addView(text("Profile", 23, WHITE, true));
+        addSpace(content, 10);
+        content.addView(text("Signed in as: " + (username.isEmpty() ? "User" : username), 15, GREY, false));
+        addSpace(content, 20);
+        Button logout = button("SIGN OUT");
+        logout.setOnClickListener(v -> {
+            releasePlayer();
+            clearSavedLogin();
+            showLogin();
+        });
+        content.addView(logout);
+        showMiniPlayer();
+    }
+
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && player != null && player.isPlaying()) {
+            inPip = true;
+            PictureInPictureParams params = new PictureInPictureParams.Builder()
+                    .setAspectRatio(new Rational(16, 9))
+                    .build();
+            enterPictureInPictureMode(params);
+        }
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE && player != null && !fullscreen) {
+            fullscreen = true;
+            showFullscreenPlayer();
+        } else if (newConfig.orientation == Configuration.ORIENTATION_PORTRAIT && fullscreen) {
+            fullscreen = false;
+            showPlayerPage();
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (fullscreen) {
+            exitFullscreen();
+            return;
+        }
+        if ("Player".equals(currentPage) || "Details".equals(currentPage) || "Categories".equals(currentPage) || "Search".equals(currentPage) || "Profile".equals(currentPage)) {
+            showHomePage();
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (player != null && !inPip) player.pause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        releasePlayer();
+        executor.shutdownNow();
+    }
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    private void addSpace(LinearLayout parent, int h) {
+        View v = new View(this);
+        parent.addView(v, new LinearLayout.LayoutParams(1, dp(h)));
+    }
+
+    private TextView text(String t, int size, int color, boolean bold) {
+        TextView tv = new TextView(this);
+        tv.setText(t);
+        tv.setTextSize(size);
+        tv.setTextColor(color);
+        if (bold) tv.setTypeface(Typeface.DEFAULT_BOLD);
+        return tv;
+    }
+
+    private EditText edit(String hint) {
+        EditText et = new EditText(this);
+        et.setHint(hint);
+        et.setHintTextColor(GREY);
+        et.setTextColor(WHITE);
+        et.setPadding(dp(14), dp(12), dp(14), dp(12));
+        et.setBackground(gradient(0xFF22222D, 0xFF22222D, 10));
+        return et;
+    }
+
+    private Button button(String label) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setTextColor(WHITE);
+        b.setBackground(gradient(RED, RED, 10));
+        b.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(46)));
+        return b;
+    }
+
+    private GradientDrawable gradient(int start, int end, int radiusDp) {
+        GradientDrawable gd = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT, new int[]{start, end});
+        gd.setCornerRadius(dp(radiusDp));
+        return gd;
+    }
+
+    private GradientDrawable circleButtonBg() {
+        GradientDrawable gd = new GradientDrawable();
+        gd.setShape(GradientDrawable.OVAL);
+        gd.setColor(0x99000000);
+        gd.setStroke(dp(1), 0x55FFFFFF);
+        return gd;
+    }
+}
