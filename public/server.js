@@ -1449,6 +1449,26 @@ app.get('/media/:type/*', async (req, res) => {
 });
 
 // =====================================
+// TEMPORARY PATH DIAGNOSTIC
+// =====================================
+
+app.get('/api/debug-paths', (req, res) => {
+  let publicFiles = [];
+  try {
+    publicFiles = fs.readdirSync(PUBLIC_DIR);
+  } catch (err) {
+    publicFiles = [err.message];
+  }
+  res.json({
+    cwd: process.cwd(),
+    root: ROOT,
+    publicDir: PUBLIC_DIR,
+    publicExists: fs.existsSync(PUBLIC_DIR),
+    publicFiles
+  });
+});
+
+// =====================================
 // START SERVER
 // =====================================
 
