@@ -1,352 +1,107 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#080808">
-<title>CineFlix - Visitor Login</title>
-
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-
-:root{
- --red:#e50914;
- --bg:#080808;
- --card:#151515;
- --muted:#aaa;
-}
-
-body{
- min-height:100vh;
- background:
- radial-gradient(ellipse at 50% 0%,#401010 0%,transparent 55%),
- linear-gradient(180deg,#111 0%,#080808 70%);
- color:#fff;
- font-family:Arial,sans-serif;
- display:flex;
- align-items:center;
- justify-content:center;
- padding:20px;
- overflow-x:hidden;
-}
-
-.background{
- position:fixed;
- inset:0;
- pointer-events:none;
- opacity:.12;
- background-image:
- linear-gradient(90deg,transparent 49%,#555 50%,transparent 51%),
- linear-gradient(transparent 49%,#555 50%,transparent 51%);
- background-size:80px 80px;
- mask-image:linear-gradient(to bottom,black,transparent);
-}
-
-.box{
- position:relative;
- width:100%;
- max-width:410px;
- padding:38px 32px;
- background:rgba(21,21,21,.94);
- border:1px solid #333;
- border-radius:16px;
- box-shadow:0 25px 80px #000b;
- backdrop-filter:blur(15px);
- animation:appear .6s ease;
-}
-
-@keyframes appear{
- from{opacity:0;transform:translateY(20px)}
- to{opacity:1;transform:translateY(0)}
-}
-
-.logo{
- text-align:center;
- font-size:34px;
- font-weight:1000;
- letter-spacing:2px;
- color:var(--red);
- text-shadow:0 0 25px #e5091460;
- margin-bottom:8px;
-}
-
-.tagline{
- text-align:center;
- color:#777;
- font-size:10px;
- letter-spacing:4px;
- font-weight:bold;
-}
-
-h2{
- text-align:center;
- font-size:25px;
- margin:30px 0 10px;
-}
-
-.subtitle{
- text-align:center;
- color:var(--muted);
- font-size:13px;
- line-height:1.7;
- margin-bottom:25px;
-}
-
-label{
- display:block;
- margin-top:20px;
- font-size:13px;
- font-weight:bold;
- color:#ddd;
-}
-
-.input-wrap{
- position:relative;
- margin-top:9px;
-}
-
-input{
- display:block;
- width:100%;
- padding:15px;
- border-radius:8px;
- border:1px solid #393939;
- background:#0c0c0c;
- color:#fff;
- font-size:15px;
- outline:none;
- transition:.25s;
-}
-
-input:focus{
- border-color:var(--red);
- box-shadow:0 0 0 3px #e5091420;
- background:#111;
-}
-
-input::placeholder{color:#666}
-
-.password-wrap input{padding-right:65px}
-
-.toggle-password{
- position:absolute;
- right:12px;
- top:50%;
- transform:translateY(-50%);
- border:0;
- background:none;
- color:#aaa;
- cursor:pointer;
- font-size:12px;
- font-weight:bold;
-}
-
-.toggle-password:hover{color:white}
-
-button.login{
- width:100%;
- margin-top:27px;
- padding:15px;
- border:0;
- border-radius:8px;
- background:linear-gradient(135deg,#f6121d,#b00610);
- color:white;
- font-size:16px;
- font-weight:bold;
- cursor:pointer;
- transition:.25s;
- box-shadow:0 7px 22px #e5091435;
-}
-
-button.login:hover{
- transform:translateY(-2px);
- box-shadow:0 10px 30px #e5091460;
-}
-
-button.login:active{transform:scale(.98)}
-
-button.login:disabled{
- opacity:.6;
- cursor:not-allowed;
- transform:none;
-}
-
-#message{
- margin-top:16px;
- min-height:20px;
- text-align:center;
- color:#ff7777;
- font-size:13px;
- line-height:1.5;
-}
-
-.security{
- display:flex;
- align-items:center;
- justify-content:center;
- gap:8px;
- color:#777;
- font-size:11px;
- margin-top:20px;
-}
-
-.security span{color:#45c77a}
-
-.divider{
- height:1px;
- background:#303030;
- margin:25px 0 18px;
-}
-
-a{
- display:block;
- text-align:center;
- color:#ddd;
- text-decoration:none;
- font-size:13px;
- transition:.2s;
-}
-
-a:hover{color:var(--red)}
-
-.footer{
- text-align:center;
- color:#555;
- font-size:11px;
- margin-top:28px;
-}
-
-@media(max-width:420px){
- .box{padding:32px 23px}
- .logo{font-size:30px}
- h2{font-size:23px}
-}
-
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CINEFLIX — Login</title>
+  <style>
+    :root {
+      --bg: #07080d; --panel: #11131d; --card: #171a26; --text: #f8fafc;
+      --muted: #94a3b8; --accent: #ff2e4d; --accent-2: #ff6b4a; --border: rgba(255,255,255,0.1);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 18px; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--text);
+      background: radial-gradient(circle at top, rgba(255,46,77,0.18), transparent 55%), var(--bg);
+    }
+    .card {
+      width: 100%; max-width: 410px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 18px; padding: 26px 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    }
+    .tag {
+      display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 1px;
+      padding: 4px 10px; border-radius: 999px; background: rgba(255,46,77,0.14);
+      border: 1px solid rgba(255,46,77,0.35); color: #ff8a9b; margin-bottom: 12px;
+    }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    .field { margin-bottom: 14px; }
+    input {
+      width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 14px; outline: none;
+    }
+    .btn {
+      width: 100%; border: 0; border-radius: 10px; padding: 12px; font-size: 14px; font-weight: 700;
+      cursor: pointer; color: #fff; background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    }
+    .err { margin-top: 10px; font-size: 13px; color: #fca5a5; min-height: 18px; }
+    .foot { margin-top: 14px; display: flex; justify-content: space-between; font-size: 13px; }
+    .foot a { color: var(--muted); text-decoration: none; }
+    .foot a:hover { color: var(--text); }
+  </style>
 </head>
-
 <body>
+  <form class="card" id="loginForm">
+    <span class="tag">CINEFLIX</span>
+    <h1>Login</h1>
+    <p>Admin হলে Dashboard খুলবে, Visitor হলে Home পেজে যাবে।</p>
 
-<div class="background"></div>
+    <div class="field">
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" required autocomplete="username" placeholder="admin or visitor" />
+    </div>
 
-<main class="box">
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="••••••••" />
+    </div>
 
- <div class="logo">CINEFLIX</div>
- <div class="tagline">MOVIES • ENTERTAINMENT</div>
+    <button class="btn" id="loginBtn" type="submit">Login</button>
+    <div class="err" id="errMsg"></div>
+    <div class="foot">
+      <a href="/">← Back to Home</a>
+    </div>
+  </form>
 
- <h2>Welcome Back</h2>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const nextUrl = params.get('next') || '';
 
- <p class="subtitle">
- Login with the account provided by CineFlix Admin
- to enjoy your favourite movies.
- </p>
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('loginBtn');
+      const err = document.getElementById('errMsg');
+      btn.disabled = true; btn.textContent = 'Logging in...'; err.textContent = '';
 
- <form id="loginForm">
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            username: document.getElementById('username').value.trim(),
+            password: document.getElementById('password').value
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || data.message || `HTTP ${res.status}`);
 
-  <label for="username">Username</label>
-  <div class="input-wrap">
-   <input
-    id="username"
-    type="text"
-    placeholder="Enter your username"
-    required
-    maxlength="30"
-    autocomplete="username"
-   >
-  </div>
-
-  <label for="password">Password</label>
-  <div class="input-wrap password-wrap">
-   <input
-    id="password"
-    type="password"
-    placeholder="Enter your password"
-    required
-    autocomplete="current-password"
-   >
-   <button
-    class="toggle-password"
-    type="button"
-    id="togglePassword"
-   >SHOW</button>
-  </div>
-
-  <button class="login" id="loginButton" type="submit">
-   Login & Watch
-  </button>
-
- </form>
-
- <p id="message" role="status" aria-live="polite"></p>
-
- <div class="security">
-  <span>●</span> Secure Visitor Login
- </div>
-
- <div class="divider"></div>
-
- <a href="/">← Back to Home</a>
-
- <div class="footer">
-  © 2026 CineFlix. All rights reserved.
- </div>
-
-</main>
-
-<script>
-const form=document.getElementById('loginForm');
-const button=document.getElementById('loginButton');
-const message=document.getElementById('message');
-const password=document.getElementById('password');
-
-document.getElementById('togglePassword')
-.addEventListener('click',()=>{
- const showing=password.type==='text';
- password.type=showing?'password':'text';
- document.getElementById('togglePassword').textContent=
- showing?'SHOW':'HIDE';
-});
-
-form.addEventListener('submit',async event=>{
- event.preventDefault();
-
- button.disabled=true;
- button.textContent='Logging in...';
- message.textContent='';
- message.style.color='#ff7777';
-
- try{
-  const response=await fetch('/api/visitor/login',{
-   method:'POST',
-   credentials:'same-origin',
-   cache:'no-store',
-   headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({
-    username:document.getElementById('username').value.trim(),
-    password:password.value
-   })
-  });
-
-  const data=await response.json().catch(()=>({}));
-
-  if(!response.ok){
-   throw new Error(data.error||'Login failed. Please try again.');
-  }
-
-  message.style.color='#45c77a';
-  message.textContent='Login successful! Redirecting...';
-
-  location.href='/';
-
- }catch(error){
-  message.textContent=error.message;
- }finally{
-  button.disabled=false;
-  button.textContent='Login & Watch';
- }
-});
-</script>
-
+        const role = String(data.role || '').toLowerCase();
+        if (role === 'admin') {
+          sessionStorage.setItem('cineflix_role', 'admin');
+          window.location.replace('/admin.html');
+        } else {
+          sessionStorage.setItem('cineflix_role', 'visitor');
+          window.location.replace(nextUrl && !nextUrl.includes('admin') ? nextUrl : '/');
+        }
+      } catch (ex) {
+        err.textContent = ex.message || 'Login failed';
+      } finally {
+        btn.disabled = false; btn.textContent = 'Login';
+      }
+    });
+  </script>
 </body>
 </html>
