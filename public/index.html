@@ -97,7 +97,7 @@
       border-radius: 20px;
       overflow: hidden;
       height: clamp(310px, 52vh, 500px);
-      background: linear-gradient(135deg, #141826 0%, #0b0e17 100%);
+      background: linear-gradient(135deg, #171c2e 0%, #0b0e17 100%);
       border: 1px solid var(--border);
       box-shadow: 0 24px 50px rgba(0,0,0,0.5);
     }
@@ -172,6 +172,7 @@
       display: inline-flex;
       align-items: center;
       gap: 7px;
+      text-decoration: none;
     }
     .btn-primary { background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: #fff; }
     .btn-ghost {
@@ -321,4 +322,323 @@
     .player-info h2 { margin: 0 0 6px; font-size: 20px; }
     .player-info p { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
     .upnext { padding: 0 14px 36px; }
-    .upnext h3 { font-size
+    .upnext h3 { font-size: 15px; margin: 10px 0; }
+    .upnext-item {
+      display: flex; gap: 10px; padding: 8px;
+      border-radius: 12px; background: var(--surface);
+      border: 1px solid var(--border); margin-bottom: 10px; cursor: pointer;
+    }
+    .upnext-item img { width: 112px; height: 64px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+
+    .bottom-nav {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 40;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+      background: rgba(11, 13, 20, 0.94);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+    }
+    .bnav-item {
+      background: transparent; border: 0; color: var(--muted);
+      font-size: 11px; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      text-decoration: none; cursor: pointer; padding: 4px 10px;
+    }
+    .bnav-item.active { color: var(--accent); }
+    .bnav-icon { font-size: 18px; line-height: 1; }
+
+    @media (min-width: 820px) {
+      .hero-wrap { padding: 72px 4% 10px; }
+      .chips, .row-head, .rail { padding-left: 4%; padding-right: 4%; }
+      .card { flex: 0 0 240px; }
+      .bottom-nav { display: none; }
+      .content { padding-bottom: 40px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <a class="brand" href="#">CINEFLIX</a>
+    <div class="top-actions">
+      <button class="icon-btn" id="openSearchBtn" type="button" aria-label="Search">🔍</button>
+      <a class="icon-btn" href="/admin.html" aria-label="Admin">👤</a>
+    </div>
+  </header>
+
+  <div class="search-drawer" id="searchDrawer">
+    <input id="searchInput" type="search" placeholder="Search movies, series..." />
+    <button class="p-btn" id="closeSearchBtn" type="button">Close</button>
+  </div>
+
+  <section class="hero-wrap">
+    <div class="hero" id="hero">
+      <div class="hero-track" id="heroTrack"></div>
+      <div class="hero-shade"></div>
+      <div class="hero-info">
+        <span class="hero-pill" id="heroPill">Featured</span>
+        <h1 class="hero-title" id="heroTitle">CINEFLIX</h1>
+        <p class="hero-desc" id="heroDesc">Loading your video library...</p>
+        <div class="hero-btns">
+          <button class="btn btn-primary" id="heroPlayBtn" type="button">▶ Watch Now</button>
+          <button class="btn btn-ghost" id="heroNextBtn" type="button">Next ›</button>
+        </div>
+      </div>
+      <div class="hero-dots" id="heroDots"></div>
+    </div>
+  </section>
+
+  <div class="chips" id="categoryChips"></div>
+  <main class="content" id="rowsContainer">
+    <div class="status-box">Loading videos...</div>
+  </main>
+
+  <section class="player-overlay" id="playerOverlay">
+    <div class="player-top">
+      <button class="p-btn" id="closePlayerBtn" type="button">← Back</button>
+      <strong style="font-size:14px; color:#ff6b4a;">CINEFLIX PLAYER</strong>
+      <span style="width:52px;"></span>
+    </div>
+    <div class="player-box">
+      <video id="videoPlayer" controls playsinline preload="metadata"></video>
+    </div>
+    <div class="player-controls">
+      <div style="display:flex; gap:6px;">
+        <button class="p-btn" id="skipBackBtn" type="button">↺ -10s</button>
+        <button class="p-btn" id="skipFwdBtn" type="button">+10s ↻</button>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <span style="font-size:12px; color:var(--muted);">Speed:</span>
+        <select id="speedSelect" class="p-btn" style="padding:6px 8px;">
+          <option value="0.75">0.75x</option>
+          <option value="1" selected>1x</option>
+          <option value="1.25">1.25x</option>
+          <option value="1.5">1.5x</option>
+          <option value="2">2x</option>
+        </select>
+      </div>
+    </div>
+    <div class="player-info">
+      <span class="hero-pill" id="playerCat">General</span>
+      <h2 id="playerTitle">Title</h2>
+      <p id="playerDesc"></p>
+    </div>
+    <div class="upnext">
+      <h3>Up Next</h3>
+      <div id="upNextList"></div>
+    </div>
+  </section>
+
+  <nav class="bottom-nav">
+    <button class="bnav-item active" type="button" id="navHomeBtn"><span class="bnav-icon">🏠</span>Home</button>
+    <button class="bnav-item" type="button" id="navSearchBtn"><span class="bnav-icon">🔍</span>Search</button>
+    <button class="bnav-item" type="button" id="navCatBtn"><span class="bnav-icon">🎞️</span>Categories</button>
+    <a class="bnav-item" href="/admin.html"><span class="bnav-icon">🔐</span>Admin</a>
+  </nav>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const state = { movies: [], featured: [], heroIdx: 0, heroTimer: null, activeCat: '', search: '', touchX: 0 };
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+    function thumbOf(m) { return m.thumbnailUrl || m.posterUrl || ''; }
+
+    function renderHero() {
+      if (!state.featured.length) {
+        $('heroTrack').innerHTML = '<div class="hero-slide"></div>';
+        $('heroTitle').textContent = 'Welcome to CINEFLIX';
+        $('heroDesc').textContent = 'Admin panel থেকে ভিডিও আপলোড করলে এখানে দেখাবে।';
+        return;
+      }
+      $('heroTrack').innerHTML = state.featured.map((m) => {
+        const src = thumbOf(m);
+        return `<div class="hero-slide">${src ? `<img src="${esc(src)}" alt="${esc(m.title)}" decoding="async" />` : ''}</div>`;
+      }).join('');
+      $('heroDots').innerHTML = state.featured.map((_, i) => (
+        `<button class="hero-dot ${i === state.heroIdx ? 'active' : ''}" data-i="${i}" type="button"></button>`
+      )).join('');
+      $('heroDots').querySelectorAll('.hero-dot').forEach((d) => d.addEventListener('click', () => goHero(Number(d.dataset.i))));
+      updateHero();
+    }
+
+    function updateHero() {
+      const m = state.featured[state.heroIdx];
+      if (!m) return;
+      $('heroTrack').style.transform = `translate3d(-${state.heroIdx * 100}%, 0, 0)`;
+      $('heroPill').textContent = m.category || 'Featured';
+      $('heroTitle').textContent = m.title || 'Untitled';
+      $('heroDesc').textContent = m.description || 'Tap Watch Now to stream smoothly.';
+      $('heroDots').querySelectorAll('.hero-dot').forEach((d, i) => d.classList.toggle('active', i === state.heroIdx));
+    }
+
+    function goHero(idx) {
+      const len = state.featured.length;
+      if (!len) return;
+      state.heroIdx = (idx + len) % len;
+      updateHero();
+      restartHero();
+    }
+
+    function restartHero() {
+      clearInterval(state.heroTimer);
+      if (state.featured.length > 1) state.heroTimer = setInterval(() => goHero(state.heroIdx + 1), 5000);
+    }
+
+    $('heroNextBtn').addEventListener('click', () => goHero(state.heroIdx + 1));
+    $('hero').addEventListener('touchstart', (e) => { state.touchX = e.changedTouches[0].clientX; }, { passive: true });
+    $('hero').addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - state.touchX;
+      if (Math.abs(dx) > 40) goHero(dx < 0 ? state.heroIdx + 1 : state.heroIdx - 1);
+    }, { passive: true });
+
+    function renderChips() {
+      const cats = [...new Set(state.movies.map((m) => (m.category || '').trim()).filter(Boolean))];
+      const items = ['', ...cats];
+      $('categoryChips').innerHTML = items.map((c) => (
+        `<button class="chip ${state.activeCat === c ? 'active' : ''}" data-c="${esc(c)}" type="button">${esc(c || 'All')}</button>`
+      )).join('');
+      $('categoryChips').querySelectorAll('.chip').forEach((chip) => {
+        chip.addEventListener('click', () => { state.activeCat = chip.dataset.c; renderChips(); renderRows(); });
+      });
+    }
+
+    function renderRows() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = state.movies.filter((m) => (
+        (!q || (m.title || '').toLowerCase().includes(q) || (m.description || '').toLowerCase().includes(q)) &&
+        (!state.activeCat || m.category === state.activeCat)
+      ));
+
+      if (!filtered.length) {
+        $('rowsContainer').innerHTML = '<div class="status-box">কোনো ভিডিও পাওয়া যায়নি। <a href="/admin.html" style="color:#ff6b4a;">Admin</a> থেকে ভিডিও আপলোড করো।</div>';
+        return;
+      }
+
+      const groups = new Map();
+      groups.set('Latest Uploads', filtered);
+      for (const m of filtered) {
+        const cat = (m.category || 'General').trim();
+        if (!groups.has(cat)) groups.set(cat, []);
+        groups.get(cat).push(m);
+      }
+
+      $('rowsContainer').innerHTML = [...groups.entries()].map(([title, list]) => `
+        <section class="row">
+          <div class="row-head"><h2 class="row-title">${esc(title)}</h2></div>
+          <div class="rail">
+            ${list.map((m) => {
+              const src = thumbOf(m);
+              return `
+                <article class="card" data-id="${esc(m.id)}">
+                  <div class="card-thumb">
+                    ${src ? `<img src="${esc(src)}" alt="${esc(m.title)}" loading="lazy" decoding="async" />` : ''}
+                    <span class="play-badge">▶</span>
+                  </div>
+                  <div class="card-body">
+                    <div class="card-title">${esc(m.title || 'Untitled')}</div>
+                    <div class="card-meta">${esc(m.category || 'General')}</div>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `).join('');
+
+      $('rowsContainer').querySelectorAll('.card').forEach((card) => {
+        card.addEventListener('click', () => {
+          const m = state.movies.find((x) => String(x.id) === String(card.dataset.id));
+          openPlayer(m);
+        });
+      });
+    }
+
+    function openPlayer(movie) {
+      if (!movie) return;
+      clearInterval(state.heroTimer);
+      const vid = $('videoPlayer');
+      vid.src = movie.videoUrl || '';
+      vid.playbackRate = Number($('speedSelect').value) || 1;
+      $('playerCat').textContent = movie.category || 'General';
+      $('playerTitle').textContent = movie.title || 'Untitled';
+      $('playerDesc').textContent = movie.description || '';
+
+      const others = state.movies.filter((x) => String(x.id) !== String(movie.id)).slice(0, 8);
+      $('upNextList').innerHTML = others.map((m) => `
+        <div class="upnext-item" data-id="${esc(m.id)}">
+          <img src="${esc(thumbOf(m))}" alt="${esc(m.title)}" loading="lazy" />
+          <div>
+            <div style="font-size:14px; font-weight:700;">${esc(m.title || 'Untitled')}</div>
+            <div style="font-size:12px; color:#94a3b8; margin-top:4px;">${esc(m.category || 'General')}</div>
+          </div>
+        </div>
+      `).join('');
+
+      $('upNextList').querySelectorAll('.upnext-item').forEach((el) => {
+        el.addEventListener('click', () => openPlayer(state.movies.find((x) => String(x.id) === String(el.dataset.id))));
+      });
+
+      $('playerOverlay').classList.add('open');
+      document.body.style.overflow = 'hidden';
+      vid.play().catch(() => {});
+    }
+
+    function closePlayer() {
+      const vid = $('videoPlayer');
+      vid.pause(); vid.removeAttribute('src'); vid.load();
+      $('playerOverlay').classList.remove('open');
+      document.body.style.overflow = '';
+      restartHero();
+    }
+
+    $('closePlayerBtn').addEventListener('click', closePlayer);
+    $('skipBackBtn').addEventListener('click', () => { $('videoPlayer').currentTime = Math.max(0, $('videoPlayer').currentTime - 10); });
+    $('skipFwdBtn').addEventListener('click', () => { $('videoPlayer').currentTime += 10; });
+    $('speedSelect').addEventListener('change', (e) => { $('videoPlayer').playbackRate = Number(e.target.value) || 1; });
+    $('heroPlayBtn').addEventListener('click', () => openPlayer(state.featured[state.heroIdx]));
+
+    const toggleSearch = (open) => { $('searchDrawer').classList.toggle('open', open); if (open) $('searchInput').focus(); };
+    $('openSearchBtn').addEventListener('click', () => toggleSearch(!$('searchDrawer').classList.contains('open')));
+    $('closeSearchBtn').addEventListener('click', () => toggleSearch(false));
+    $('navSearchBtn').addEventListener('click', () => toggleSearch(true));
+    $('navHomeBtn').addEventListener('click', () => { window.scrollTo({ top: 0, behavior: 'smooth' }); toggleSearch(false); });
+    $('navCatBtn').addEventListener('click', () => { $('categoryChips').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    $('searchInput').addEventListener('input', (e) => { state.search = e.target.value; renderRows(); });
+
+    window.addEventListener('scroll', () => { $('topbar').classList.toggle('scrolled', window.scrollY > 20); }, { passive: true });
+
+    async function init() {
+      let apiError = '';
+      try {
+        const res = await fetch('/api/movies', { credentials: 'include' });
+        const text = await res.text();
+        let data = [];
+        try { data = text ? JSON.parse(text) : []; } catch { apiError = `Invalid JSON (HTTP ${res.status})`; }
+        if (!res.ok && !apiError) apiError = data?.error || `HTTP ${res.status}`;
+        state.movies = Array.isArray(data) ? data : (data?.movies || []);
+        state.featured = state.movies.slice(0, 6);
+      } catch (err) {
+        apiError = err.message;
+      }
+
+      renderHero();
+      restartHero();
+      renderChips();
+      if (state.movies.length) {
+        renderRows();
+      } else if (apiError) {
+        $('rowsContainer').innerHTML = `<div class="status-box" style="color:#fca5a5;">API Load Error: ${esc(apiError)} — <a href="/admin.html" style="color:#ff6b4a;">Admin</a></div>`;
+      } else {
+        $('rowsContainer').innerHTML = '<div class="status-box">এখনও কোনো ভিডিও নেই। <a href="/admin.html" style="color:#ff6b4a;">Admin</a> থেকে ভিডিও আপলোড করো।</div>';
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
