@@ -20,6 +20,7 @@ app.set('trust proxy', 1);
 
 const PORT = process.env.PORT || 3000;
 const ROOT = __dirname;
+const PUBLIC_DIR = path.join(ROOT, 'public');
 const TEMP = '/tmp/cineflix-uploads';
 
 fs.mkdirSync(TEMP, { recursive: true });
@@ -88,7 +89,23 @@ app.use(session({
   }
 }));
 
-app.use(express.static(path.join(ROOT, 'public')));
+app.use(express.static(PUBLIC_DIR));
+
+function sendPublicHtml(filename) {
+  return (req, res) => {
+    const filePath = path.join(PUBLIC_DIR, filename);
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).send(`${filename} missing in public folder.`);
+    }
+    res.set('Cache-Control', 'no-store');
+    res.sendFile(filePath);
+  };
+}
+
+app.get('/', sendPublicHtml('index.html'));
+app.get('/index.html', sendPublicHtml('index.html'));
+app.get('/visitor.html', sendPublicHtml('visitor.html'));
+app.get('/admin.html', sendPublicHtml('admin.html'));
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
