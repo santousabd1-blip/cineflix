@@ -35,13 +35,14 @@
       width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
       background: var(--card); color: var(--text); font-size: 14px; outline: none;
     }
-    textarea { min-height: 78px; resize: vertical; }
+    textarea { min-height: 86px; resize: vertical; }
     .btn {
       padding: 10px 15px; border: 0; border-radius: 10px; cursor: pointer; font-weight: 700;
       background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: #fff; font-size: 14px;
     }
     .btn.secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
     .btn.danger { background: var(--danger); color: #fff; }
+    .btn.small { padding: 6px 10px; font-size: 12px; }
     .cat-add-row { display: flex; gap: 8px; margin-top: 8px; }
     .switch-row {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -61,6 +62,9 @@
     th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     td img { width: 100px; height: 58px; object-fit: cover; border-radius: 8px; background: var(--card); }
     .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .badge.on { background: rgba(34,197,94,0.16); color: #86efac; }
+    .badge.off { background: rgba(239,68,68,0.16); color: #fca5a5; }
     .msg { margin-top: 10px; font-size: 14px; color: var(--ok); }
     .err { color: #fca5a5; }
     dialog { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 14px; width: min(760px, 94vw); padding: 14px; }
@@ -77,6 +81,7 @@
     <aside class="sidebar">
       <a class="brand" href="/">CINEFLIX</a>
       <a class="side-link" href="#settingsSection">GUI & Access</a>
+      <a class="side-link" href="#visitorsSection">Visitors</a>
       <a class="side-link" href="#uploadSection">Upload Video</a>
       <a class="side-link" href="#manageSection">Manage Videos</a>
       <a class="side-link" href="/">Home Page</a>
@@ -93,7 +98,7 @@
 
       <div id="globalMessage" class="msg"></div>
 
-      <!-- GUI EDITOR + VISITOR LOGIN CONTROL + VISITOR ACCOUNT -->
+      <!-- WEBSITE SETTINGS & CUSTOM HTML BANNER -->
       <section class="panel" id="settingsSection">
         <h3 style="margin-top:0;">Website GUI Editor & Visitor Access</h3>
 
@@ -106,55 +111,39 @@
         </div>
 
         <form id="settingsForm">
-          <div class="grid-3">
-            <div>
-              <label for="brandName">Brand Name</label>
-              <input id="brandName" value="CINEFLIX" />
-            </div>
-            <div>
-              <label for="accentColor">Accent Color</label>
-              <input id="accentColor" type="color" value="#ff2e4d" style="height:42px; padding:4px;" />
-            </div>
-            <div>
-              <label for="heroTitle">Hero Banner Title</label>
-              <input id="heroTitle" placeholder="Featured on CINEFLIX" />
-            </div>
-          </div>
-
-          <div class="grid-2" style="margin-top:12px;">
-            <div>
-              <label for="heroBannerUrl">Hero Banner Image URL (Optional)</label>
-              <input id="heroBannerUrl" placeholder="/uploads/banner.jpg" />
-            </div>
-            <div>
-              <label for="heroSubtitle">Hero Subtitle</label>
-              <input id="heroSubtitle" placeholder="Stream HD movies & clips" />
-            </div>
-          </div>
-
-          <hr style="border:0; border-top:1px solid var(--border); margin:16px 0;" />
-          <h4 style="margin:0 0 10px;">Visitor Account (Admin-Managed)</h4>
-          <div class="grid-3">
-            <div>
-              <label for="visitorUsername">Visitor Username</label>
-              <input id="visitorUsername" placeholder="visitor" />
-            </div>
-            <div>
-              <label for="visitorPassword">New Visitor Password (leave blank to keep)</label>
-              <input id="visitorPassword" type="password" placeholder="••••••••" />
-            </div>
-            <div style="display:flex; align-items:flex-end;">
-              <div class="switch-row" style="width:100%; padding:9px 12px;">
-                <span style="font-size:13px;">Visitor Active</span>
-                <input id="visitorEnabled" type="checkbox" checked />
-              </div>
-            </div>
+          <div style="margin-top:12px;">
+            <label for="customBannerHtml">Custom HTML Banner Block (Optional)</label>
+            <textarea id="customBannerHtml" placeholder='<div style="padding:12px;border-radius:12px;background:#171a26;">Promo Banner</div>'></textarea>
           </div>
 
           <div style="margin-top:14px;">
-            <button class="btn" id="saveSettingsBtn" type="submit">Save Dashboard Settings</button>
+            <button class="btn" id="saveSettingsBtn" type="submit">Save Website Settings</button>
           </div>
         </form>
+      </section>
+
+      <!-- VISITOR ACCOUNTS -->
+      <section class="panel" id="visitorsSection">
+        <h3 style="margin-top:0;">Visitor Accounts</h3>
+        <form id="visitorForm" class="grid-3" style="margin-bottom:14px;">
+          <div>
+            <label for="visitorUsername">Username (3-30 chars)</label>
+            <input id="visitorUsername" required placeholder="visitor1" />
+          </div>
+          <div>
+            <label for="visitorPassword">Password (8-100 chars)</label>
+            <input id="visitorPassword" type="password" required placeholder="••••••••" />
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button class="btn" type="submit" style="width:100%;">Create Visitor</button>
+          </div>
+        </form>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Username</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="visitorsTableBody"></tbody>
+          </table>
+        </div>
       </section>
 
       <!-- VIDEO UPLOAD -->
@@ -185,11 +174,11 @@
           <div class="grid-2" style="margin-top:12px;">
             <div>
               <label for="video">Video File (Auto 4 Thumbnails)</label>
-              <input id="video" name="video" type="file" accept="video/*" />
+              <input id="video" name="video" type="file" accept="video/mp4,video/webm,video/quicktime" />
             </div>
             <div>
               <label for="poster">Custom Poster / Thumbnail</label>
-              <input id="poster" name="poster" type="file" accept="image/*" />
+              <input id="poster" name="poster" type="file" accept="image/jpeg,image/png,image/webp" />
             </div>
           </div>
 
@@ -238,11 +227,12 @@
   <script>
     const $ = (id) => document.getElementById(id);
     const CAT_STORAGE_KEY = 'cineflix_categories_v1';
-    const state = { movies: [], categories: [], autoThumbs: [], selectedThumbIdx: 0 };
+    const state = { movies: [], categories: [], visitors: [], autoThumbs: [], selectedThumbIdx: 0 };
 
     function esc(s) {
       return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     }
+    function posterOf(m) { return m.posterUrl || m.thumbnailUrl || ''; }
     function goLogin() {
       sessionStorage.removeItem('cineflix_role');
       window.location.replace('/visitor.html?next=/admin.html');
@@ -276,48 +266,91 @@
     });
 
     async function loadSettings() {
-      const s = await apiFetch('/api/settings');
-      $('requireVisitorLogin').checked = Boolean(s.requireVisitorLogin);
-      $('brandName').value = s.brandName || 'CINEFLIX';
-      $('accentColor').value = s.accentColor || '#ff2e4d';
-      $('heroTitle').value = s.heroTitle || '';
-      $('heroBannerUrl').value = s.heroBannerUrl || '';
-      $('heroSubtitle').value = s.heroSubtitle || '';
-      $('visitorUsername').value = s.visitorUsername || 'visitor';
-      $('visitorEnabled').checked = s.visitorEnabled !== false;
+      const s = await apiFetch('/api/admin/settings');
+      $('requireVisitorLogin').checked = s.requireVisitorLogin !== false;
+      $('customBannerHtml').value = s.customBannerHtml || '';
     }
 
     $('settingsForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
-        const payload = {
-          requireVisitorLogin: $('requireVisitorLogin').checked,
-          brandName: $('brandName').value.trim() || 'CINEFLIX',
-          accentColor: $('accentColor').value || '#ff2e4d',
-          heroTitle: $('heroTitle').value.trim(),
-          heroBannerUrl: $('heroBannerUrl').value.trim(),
-          heroSubtitle: $('heroSubtitle').value.trim(),
-          visitorUsername: $('visitorUsername').value.trim() || 'visitor',
-          visitorEnabled: $('visitorEnabled').checked
-        };
-        const pass = $('visitorPassword').value;
-        if (pass) payload.visitorPassword = pass;
-        await apiFetch('/api/settings', {
+        await apiFetch('/api/admin/settings', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({
+            requireVisitorLogin: $('requireVisitorLogin').checked,
+            customBannerHtml: $('customBannerHtml').value
+          })
         });
-        $('visitorPassword').value = '';
-        setMsg('Settings & Visitor Access saved!');
+        setMsg('Website settings saved!');
       } catch (err) { setMsg(err.message, true); }
     });
+
+    function renderVisitors() {
+      $('visitorsTableBody').innerHTML = state.visitors.map((v) => `
+        <tr>
+          <td><strong>${esc(v.username)}</strong></td>
+          <td><span class="badge ${v.active ? 'on' : 'off'}">${v.active ? 'Active' : 'Disabled'}</span></td>
+          <td class="actions">
+            <button class="btn secondary small" onclick="toggleVisitor('${esc(v.id)}', ${!v.active})">${v.active ? 'Disable' : 'Enable'}</button>
+            <button class="btn danger small" onclick="deleteVisitor('${esc(v.id)}')">Delete</button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="3">No visitor accounts yet.</td></tr>';
+    }
+
+    async function loadVisitors() {
+      const list = await apiFetch('/api/admin/visitors');
+      state.visitors = Array.isArray(list) ? list : [];
+      renderVisitors();
+    }
+
+    $('visitorForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await apiFetch('/api/admin/visitors', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: $('visitorUsername').value.trim(),
+            password: $('visitorPassword').value
+          })
+        });
+        $('visitorUsername').value = '';
+        $('visitorPassword').value = '';
+        setMsg('Visitor account created.');
+        await loadVisitors();
+      } catch (err) { setMsg(err.message, true); }
+    });
+
+    window.toggleVisitor = async (id, active) => {
+      try {
+        await apiFetch(`/api/admin/visitors/${encodeURIComponent(id)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ active })
+        });
+        setMsg('Visitor status updated.');
+        await loadVisitors();
+      } catch (err) { setMsg(err.message, true); }
+    };
+
+    window.deleteVisitor = async (id) => {
+      if (!confirm('Delete this visitor account?')) return;
+      try {
+        await apiFetch(`/api/admin/visitors/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        setMsg('Visitor deleted.');
+        await loadVisitors();
+      } catch (err) { setMsg(err.message, true); }
+    };
 
     function loadSavedCats() { try { return JSON.parse(localStorage.getItem(CAT_STORAGE_KEY) || '[]') || []; } catch { return []; } }
     function saveCats(list) { localStorage.setItem(CAT_STORAGE_KEY, JSON.stringify([...new Set(list)])); }
     function renderCatSelects(pref = '') {
       const fromMovies = state.movies.map((m) => (m.category || '').trim()).filter(Boolean);
-      const merged = [...new Set([...state.categories, ...loadSavedCats(), ...fromMovies, 'Action', 'Drama', 'Comedy', 'Tech'])];
-      state.categories = merged; saveCats(merged);
+      const merged = [...new Set([...state.categories, ...loadSavedCats(), ...fromMovies, 'Other'])];
+      state.categories = merged;
+      saveCats(merged);
       const catSel = $('category'), fltSel = $('filterCategory');
       const prevC = pref || catSel.value, prevF = fltSel.value;
       catSel.innerHTML = merged.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
@@ -325,10 +358,32 @@
       if (prevC && [...catSel.options].some((o) => o.value === prevC)) catSel.value = prevC;
       if (prevF && [...fltSel.options].some((o) => o.value === prevF)) fltSel.value = prevF;
     }
-    $('addCategoryBtn').addEventListener('click', () => {
-      const v = $('newCategoryInput').value.trim(); if (!v) return;
-      state.categories = [...new Set([...state.categories, v])]; saveCats(state.categories);
-      renderCatSelects(v); $('newCategoryInput').value = '';
+
+    async function loadCategories() {
+      try {
+        const res = await fetch('/api/categories', { credentials: 'include' });
+        if (res.ok) {
+          const list = await res.json();
+          if (Array.isArray(list)) state.categories = list;
+        }
+      } catch {}
+      renderCatSelects();
+    }
+
+    $('addCategoryBtn').addEventListener('click', async () => {
+      const v = $('newCategoryInput').value.trim();
+      if (!v) return;
+      try {
+        const data = await apiFetch('/api/categories', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: v })
+        });
+        if (Array.isArray(data.categories)) state.categories = data.categories;
+        renderCatSelects(v);
+        $('newCategoryInput').value = '';
+        setMsg('Category added.');
+      } catch (err) { setMsg(err.message, true); }
     });
 
     function seekCapture(video, sec) {
@@ -400,7 +455,7 @@
       const f = $('movieForm'); f.reset(); f.elements.id.value = '';
       state.autoThumbs.forEach((t) => URL.revokeObjectURL(t.url));
       state.autoThumbs = []; state.selectedThumbIdx = 0; $('thumbGrid').innerHTML = '';
-      $('formTitle').textContent = 'Upload New Video'; $('saveButton').textContent = 'Upload & Save'; $('cancelEditBtn').hidden = true;
+      $('formTitle').textContent = 'Upload New Video'; $('saveButton').textContent = 'Upload & Save'; $('cancelEditBtn').hidden = true; $('formStatus').textContent = '';
     }
     $('newUploadBtn').addEventListener('click', resetForm);
     $('cancelEditBtn').addEventListener('click', resetForm);
@@ -408,7 +463,7 @@
     $('movieForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = e.target, id = f.elements.id.value.trim(), btn = $('saveButton');
-      btn.disabled = true; btn.textContent = 'Saving...';
+      btn.disabled = true; btn.textContent = 'Saving...'; $('formStatus').textContent = '';
       try {
         const fd = new FormData();
         fd.append('title', f.elements.title.value.trim());
@@ -429,13 +484,13 @@
       const rows = state.movies.filter((m) => (!q || (m.title || '').toLowerCase().includes(q)) && (!cat || m.category === cat));
       $('moviesTableBody').innerHTML = rows.map((m) => `
         <tr>
-          <td><img src="${esc(m.thumbnailUrl || m.posterUrl || '')}" /></td>
+          <td><img src="${esc(posterOf(m))}" /></td>
           <td><strong>${esc(m.title || '')}</strong></td>
           <td>${esc(m.category || '')}</td>
           <td class="actions">
-            <button class="btn secondary" onclick="openPreview('${esc(m.id)}')">Preview</button>
-            <button class="btn secondary" onclick="startEdit('${esc(m.id)}')">Edit</button>
-            <button class="btn danger" onclick="deleteMovie('${esc(m.id)}')">Delete</button>
+            <button class="btn secondary small" onclick="openPreview('${esc(m.id)}')">Preview</button>
+            <button class="btn secondary small" onclick="startEdit('${esc(m.id)}')">Edit</button>
+            <button class="btn danger small" onclick="deleteMovie('${esc(m.id)}')">Delete</button>
           </td>
         </tr>
       `).join('') || '<tr><td colspan="4">No videos found.</td></tr>';
@@ -475,7 +530,7 @@
         const me = res.ok ? await res.json().catch(() => null) : null;
         if (!me || me.authenticated !== true || me.role !== 'admin') return goLogin();
         showShell();
-        await Promise.all([loadSettings(), listMovies()]);
+        await Promise.all([loadSettings(), loadVisitors(), loadCategories(), listMovies()]);
       } catch { goLogin(); }
     })();
   </script>
