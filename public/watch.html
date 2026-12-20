@@ -1,430 +1,121 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#09090d">
-<title>Watch Movie - CineFlix</title>
-
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-:root{--bg:#09090d;--card:#15151d;--red:#e50914;--muted:#9999a8;--border:#ffffff12}
-body{background:var(--bg);color:white;font-family:Arial,sans-serif;overflow-x:hidden}
-header{height:65px;padding:0 5%;display:flex;align-items:center;justify-content:space-between;background:#09090df5;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
-.logo{font-size:27px;font-weight:1000;color:var(--red);text-decoration:none;letter-spacing:-1px}
-.logo span{color:white}
-.back-link{color:#eee;text-decoration:none;background:#20202a;border:1px solid #ffffff18;padding:10px 17px;border-radius:25px;font-size:13px}
-.main{max-width:1500px;margin:auto;padding:30px 4% 55px}
-.player-shell{width:100%;position:relative;aspect-ratio:16/9;max-height:80vh;background:#000;border:1px solid #ffffff15;border-radius:14px;overflow:hidden;box-shadow:0 20px 65px #000b}
-#video{width:100%;height:100%;display:block;object-fit:contain;background:#000}
-.player-top{position:absolute;top:0;left:0;right:0;padding:20px;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(#000e,transparent);z-index:5}
-.now-title{font-size:15px;font-weight:bold;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.top-badge{background:var(--red);padding:6px 10px;border-radius:5px;font-size:10px;font-weight:bold}
-.player-bottom{position:absolute;bottom:0;left:0;right:0;padding:45px 20px 16px;background:linear-gradient(transparent,#000f);z-index:6}
-.progress-wrap{height:6px;background:#ffffff50;border-radius:10px;cursor:pointer;margin-bottom:15px}
-.progress{height:100%;width:0;background:var(--red);border-radius:10px}
-.controls{display:flex;align-items:center;gap:13px}
-.control-btn{border:0;background:transparent;color:white;font-size:24px;cursor:pointer;min-width:38px;min-height:42px}
-.time{font-size:12px;color:#ddd;white-space:nowrap}
-.spacer{flex:1}
-.volume{width:75px;accent-color:var(--red)}
-.fullscreen-btn{width:46px;height:44px;background:#ffffff15;border:1px solid #ffffff30;border-radius:9px;font-size:27px}
-.center-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:70px;height:70px;border:0;border-radius:50%;background:var(--red);color:white;font-size:27px;cursor:pointer;z-index:7}
-.player-shell:not(.paused) .center-play{display:none}
-.loading,.player-message{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#000d;padding:16px 22px;border-radius:10px;z-index:9;font-size:13px;display:none;text-align:center}
-.spinner{width:35px;height:35px;border:4px solid #ffffff40;border-top-color:var(--red);border-radius:50%;animation:spin .8s linear infinite;margin:auto auto 10px}
-@keyframes spin{to{transform:rotate(360deg)}}
-.details{margin-top:27px;padding:26px;background:linear-gradient(135deg,#1b1b26,#111117);border:1px solid var(--border);border-radius:13px}
-.details-top{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
-.details h1{font-size:clamp(23px,3vw,34px);line-height:1.3;margin-bottom:12px}
-.movie-tag{background:#e5091420;color:#ff555d;border:1px solid #e5091440;padding:7px 12px;border-radius:20px;font-size:11px;font-weight:bold}
-.meta{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-bottom:17px}
-.meta span:first-child{color:#ff555d}
-.description{color:#c5c5cf;font-size:14px;line-height:1.9;white-space:pre-wrap}
-.section{margin-top:38px}
-.section-title{font-size:22px;margin-bottom:20px;padding-left:13px;border-left:4px solid var(--red)}
-.rec-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:15px}
-.rec-card{display:flex;gap:12px;min-width:0;padding:9px;background:var(--card);border:1px solid var(--border);border-radius:10px;text-decoration:none;color:white}
-.rec-poster{width:115px;aspect-ratio:16/10;flex-shrink:0;background:#22222d;border-radius:7px;overflow:hidden}
-.rec-poster img,.poster img{width:100%;height:100%;object-fit:cover}
-.placeholder,.poster-placeholder{height:100%;display:flex;align-items:center;justify-content:center;font-size:30px;color:#777}
-.rec-info{min-width:0;padding:5px 0}
-.rec-name{font-size:14px;font-weight:bold;line-height:1.5;overflow-wrap:anywhere}
-.rec-genre,.movie-genre{font-size:12px;color:var(--muted);margin-top:8px}
-.movie-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:22px 15px}
-.movie-card{text-decoration:none;color:white;min-width:0}
-.poster{aspect-ratio:2/3;background:#20202a;border-radius:9px;overflow:hidden;position:relative;border:1px solid var(--border)}
-.play-overlay{position:absolute;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;opacity:0}
-.movie-card:hover .play-overlay{opacity:1}
-.play-circle{width:48px;height:48px;background:var(--red);border-radius:50%;display:flex;align-items:center;justify-content:center}
-.movie-info{padding:10px 2px}
-.movie-name{font-size:14px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.empty{padding:25px;color:#888;text-align:center;background:#15151d;border-radius:10px}
-footer{padding:25px;text-align:center;color:#777;border-top:1px solid #222;font-size:13px}
-@media(max-width:600px){
- header{height:57px;padding:0 4%}
- .logo{font-size:23px}
- .back-link{padding:9px 13px;font-size:12px}
- .main{padding:13px 0 35px}
- .player-shell{border-radius:0;border-left:0;border-right:0}
- .player-top{padding:10px}
- .now-title{font-size:12px}
- .top-badge{font-size:9px;padding:5px 7px}
- .player-bottom{padding:25px 9px 9px}
- .controls{gap:4px}
- .control-btn{font-size:20px;min-width:33px;min-height:38px}
- .time{font-size:10px}
- .volume{width:42px}
- .fullscreen-btn{width:41px;height:40px;min-width:41px}
- .center-play{width:56px;height:56px;font-size:23px}
- .progress-wrap{height:5px;margin-bottom:10px}
- .details{margin:17px 4% 0;padding:18px;border-radius:10px}
- .details h1{font-size:22px}
- .description{font-size:13px}
- .meta{font-size:12px}
- .section{margin-top:30px;padding:0 4%}
- .section-title{font-size:19px;margin-bottom:15px}
- .rec-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
- .rec-card{display:block;padding:6px}
- .rec-poster{width:100%;aspect-ratio:16/10}
- .rec-info{padding:7px 2px}
- .rec-name{font-size:12px}
- .rec-genre{font-size:11px;margin-top:5px}
- .movie-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:17px 11px}
- .movie-name{font-size:13px}
-}
-@media(max-width:350px){.volume{display:none}}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CINEFLIX — Login</title>
+  <style>
+    :root {
+      --bg: #07080d; --panel: #11131d; --card: #171a26; --text: #f8fafc;
+      --muted: #94a3b8; --accent: #ff2e4d; --accent-2: #ff6b4a; --border: rgba(255,255,255,0.1);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 18px; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--text);
+      background: radial-gradient(circle at top, rgba(255,46,77,0.18), transparent 55%), var(--bg);
+    }
+    .card {
+      width: 100%; max-width: 410px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 18px; padding: 26px 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    }
+    .tag {
+      display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 1px;
+      padding: 4px 10px; border-radius: 999px; background: rgba(255,46,77,0.14);
+      border: 1px solid rgba(255,46,77,0.35); color: #ff8a9b; margin-bottom: 12px;
+    }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    .field { margin-bottom: 14px; }
+    input {
+      width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 14px; outline: none;
+    }
+    .btn {
+      width: 100%; border: 0; border-radius: 10px; padding: 12px; font-size: 14px; font-weight: 700;
+      cursor: pointer; color: #fff; background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    }
+    .err { margin-top: 10px; font-size: 13px; color: #fca5a5; min-height: 18px; }
+    .foot { margin-top: 14px; display: flex; justify-content: space-between; font-size: 13px; }
+    .foot a { color: var(--muted); text-decoration: none; }
+    .foot a:hover { color: var(--text); }
+  </style>
 </head>
-
 <body>
-<header>
- <a class="logo" href="/">Cine<span>Flix</span></a>
- <a class="back-link" href="/">← Home</a>
-</header>
+  <form class="card" id="loginForm">
+    <span class="tag">CINEFLIX</span>
+    <h1>Login</h1>
+    <p>Admin হলে Dashboard খুলবে, Visitor হলে Home পেজে যাবে।</p>
 
-<main class="main">
- <div class="player-shell paused" id="playerShell">
-  <video id="video" playsinline webkit-playsinline preload="metadata"></video>
-  <div class="player-top">
-   <div class="now-title" id="nowTitle">Loading Movie...</div>
-   <div class="top-badge">CINEFLIX</div>
-  </div>
-  <button class="center-play" id="centerPlay">▶</button>
-  <div class="loading" id="loading">
-   <div class="spinner"></div>Loading video...
-  </div>
-  <div class="player-message" id="playerMessage"></div>
-  <div class="player-bottom">
-   <div class="progress-wrap" id="progressWrap">
-    <div class="progress" id="progress"></div>
-   </div>
-   <div class="controls">
-    <button class="control-btn" id="playBtn">▶</button>
-    <button class="control-btn" id="backBtn">↶</button>
-    <button class="control-btn" id="forwardBtn">↷</button>
-    <span class="time" id="timeDisplay">0:00 / 0:00</span>
-    <div class="spacer"></div>
-    <button class="control-btn" id="muteBtn">🔊</button>
-    <input class="volume" id="volume" type="range" min="0" max="1" step=".05" value="1">
-    <button class="control-btn fullscreen-btn" id="fullscreenBtn">⛶</button>
-   </div>
-  </div>
- </div>
+    <div class="field">
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" required autocomplete="username" placeholder="Username" />
+    </div>
 
- <section class="details">
-  <div class="details-top">
-   <h1 id="detailTitle">Loading Movie...</h1>
-   <span class="movie-tag">CINEFLIX MOVIE</span>
-  </div>
-  <div class="meta">
-   <span id="detailCategory">Movie</span>
-   <span>•</span>
-   <span>Now Streaming</span>
-  </div>
-  <p class="description" id="detailDescription">Please wait...</p>
- </section>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="••••••••" />
+    </div>
 
- <section class="section">
-  <h2 class="section-title">Recommended Movies</h2>
-  <div class="rec-list" id="recList"><div class="empty">Loading movies...</div></div>
- </section>
+    <button class="btn" id="loginBtn" type="submit">Login</button>
+    <div class="err" id="errMsg"></div>
+    <div class="foot">
+      <a href="/">← Back to Home</a>
+    </div>
+  </form>
 
- <section class="section">
-  <h2 class="section-title">More Movies</h2>
-  <div class="movie-grid" id="movieGrid"><div class="empty">Loading movies...</div></div>
- </section>
-</main>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const nextUrl = params.get('next') || '/';
 
-<footer>© <span id="year"></span> CineFlix. All rights reserved.</footer>
+    async function tryLogin(url, body) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(body)
+      });
+      const data = await res.json().catch(() => ({}));
+      return { ok: res.ok, status: res.status, data };
+    }
 
-<script>
-const video=document.getElementById('video');
-const shell=document.getElementById('playerShell');
-const loading=document.getElementById('loading');
-const message=document.getElementById('playerMessage');
-const recList=document.getElementById('recList');
-const grid=document.getElementById('movieGrid');
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('loginBtn');
+      const err = document.getElementById('errMsg');
+      btn.disabled = true; btn.textContent = 'Logging in...'; err.textContent = '';
 
-let movies=[];
-let currentMovie=null;
-let controlsTimer=null;
-let nativePlayerStarted=false;
+      const payload = {
+        username: document.getElementById('username').value.trim(),
+        password: document.getElementById('password').value
+      };
 
-document.getElementById('year').textContent=new Date().getFullYear();
+      try {
+        // 1) Admin login try
+        let res = await tryLogin('/api/login', payload);
+        if (res.ok) {
+          sessionStorage.setItem('cineflix_role', 'admin');
+          window.location.replace('/admin.html');
+          return;
+        }
 
-function escapeHTML(value){
- return String(value??'').replace(/[&<>"']/g,c=>({
-  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
- }[c]));
-}
+        // 2) Visitor login fallback
+        res = await tryLogin('/api/visitor/login', payload);
+        if (res.ok) {
+          sessionStorage.setItem('cineflix_role', 'visitor');
+          const safeNext = nextUrl.startsWith('/') && !nextUrl.includes('admin') ? nextUrl : '/';
+          window.location.replace(safeNext);
+          return;
+        }
 
-function safeURL(value){
- try{
-  const u=new URL(value,location.origin);
-  if(u.protocol==='http:'||u.protocol==='https:')return u.href;
- }catch(e){}
- return '';
-}
-
-function getCategory(movie){
- return String(movie.category||movie.genre||'Movie');
-}
-
-function posterHTML(movie){
- const poster=safeURL(movie.posterUrl||movie.poster);
- if(!poster)return '<div class="placeholder">🎬</div>';
- return `<img src="${escapeHTML(poster)}" alt="${escapeHTML(movie.title||'Movie')}" loading="lazy">`;
-}
-
-function movieURL(movie){
- return '/watch.html?id='+encodeURIComponent(movie.id);
-}
-
-function renderMovies(){
- const others=movies.filter(m=>String(m.id)!==String(currentMovie?.id));
-
- if(!others.length){
-  recList.innerHTML='<div class="empty">More movies coming soon.</div>';
-  grid.innerHTML='<div class="empty">No other movies available.</div>';
-  return;
- }
-
- recList.innerHTML=others.map(m=>`
-  <a class="rec-card" href="${movieURL(m)}">
-   <div class="rec-poster">${posterHTML(m)}</div>
-   <div class="rec-info">
-    <div class="rec-name">${escapeHTML(m.title||'Untitled Movie')}</div>
-    <div class="rec-genre">${escapeHTML(getCategory(m))}</div>
-   </div>
-  </a>`).join('');
-
- grid.innerHTML=others.map(m=>`
-  <a class="movie-card" href="${movieURL(m)}">
-   <div class="poster">
-    ${posterHTML(m)}
-    <div class="play-overlay"><div class="play-circle">▶</div></div>
-   </div>
-   <div class="movie-info">
-    <div class="movie-name">${escapeHTML(m.title||'Untitled Movie')}</div>
-    <div class="movie-genre">${escapeHTML(getCategory(m))}</div>
-   </div>
-  </a>`).join('');
-}
-
-function showMessage(text){
- message.textContent=text;
- message.style.display='block';
- clearTimeout(showMessage.timer);
- showMessage.timer=setTimeout(()=>message.style.display='none',3500);
-}
-
-async function loadMovie(){
- try{
-  const response=await fetch('/api/movies',{
-   cache:'no-store',
-   credentials:'same-origin'
-  });
-
-  if(!response.ok)throw new Error('Movies unavailable');
-
-  const data=await response.json();
-  movies=Array.isArray(data)?data:(data.movies||[]);
-
-  const id=new URLSearchParams(location.search).get('id');
-  currentMovie=movies.find(m=>String(m.id)===String(id));
-
-  if(!currentMovie){
-   document.getElementById('detailTitle').textContent='Movie Not Found';
-   document.getElementById('detailDescription').textContent='This movie may have been removed. Please go back to Home.';
-   document.getElementById('nowTitle').textContent='Movie Not Found';
-   recList.innerHTML='<div class="empty">Movie not found.</div>';
-   grid.innerHTML='';
-   return;
-  }
-
-  document.title=(currentMovie.title||'Watch Movie')+' - CineFlix';
-  document.getElementById('nowTitle').textContent=currentMovie.title||'CineFlix';
-  document.getElementById('detailTitle').textContent=currentMovie.title||'Untitled Movie';
-  document.getElementById('detailCategory').textContent=getCategory(currentMovie);
-  document.getElementById('detailDescription').textContent=currentMovie.description||'Enjoy watching on CineFlix.';
-
-  renderMovies();
-
-  const url=safeURL(currentMovie.videoUrl);
-  if(!url){
-   showMessage('Video URL is not available.');
-   return;
-  }
-
-  // Android app: open the video in CineFlix Native Player.
-  if(window.CineFlixNative &&
-     typeof window.CineFlixNative.playVideo==='function'){
-   try{
-    nativePlayerStarted=true;
-    loading.style.display='block';
-    window.CineFlixNative.playVideo(url,currentMovie.title||'CineFlix');
-    loading.style.display='none';
-    showMessage('Opening CineFlix Player...');
-    return;
-   }catch(e){
-    nativePlayerStarted=false;
-   }
-  }
-
-  // Browser fallback: use the built-in HTML video player.
-  video.src=url;
-  video.load();
-  loading.style.display='block';
-
-  video.play().catch(()=>{
-   loading.style.display='none';
-   shell.classList.add('paused');
-   showMessage('Press Play to start watching.');
-  });
-
- }catch(error){
-  document.getElementById('detailTitle').textContent='Unable to Load Movie';
-  document.getElementById('detailDescription').textContent='Please refresh the page and try again.';
-  showMessage('Unable to connect to CineFlix.');
- }
-}
-
-function togglePlay(){
- if(!video.src)return;
- if(video.paused){
-  video.play().catch(()=>showMessage('Unable to play video.'));
- }else{
-  video.pause();
- }
-}
-
-function seek(seconds){
- if(!Number.isFinite(video.duration))return;
- video.currentTime=Math.max(0,Math.min(video.duration,video.currentTime+seconds));
- showControls();
-}
-
-document.getElementById('playBtn').addEventListener('click',togglePlay);
-document.getElementById('centerPlay').addEventListener('click',togglePlay);
-document.getElementById('backBtn').addEventListener('click',()=>seek(-10));
-document.getElementById('forwardBtn').addEventListener('click',()=>seek(10));
-
-video.addEventListener('play',()=>{
- document.getElementById('playBtn').textContent='Ⅱ';
- shell.classList.remove('paused');
- showControls();
-});
-
-video.addEventListener('pause',()=>{
- document.getElementById('playBtn').textContent='▶';
- shell.classList.add('paused');
-});
-
-video.addEventListener('waiting',()=>loading.style.display='block');
-video.addEventListener('playing',()=>loading.style.display='none');
-video.addEventListener('canplay',()=>loading.style.display='none');
-video.addEventListener('error',()=>{
- loading.style.display='none';
- showMessage('Video could not be loaded. Please try again.');
-});
-
-function fmt(s){
- if(!Number.isFinite(s))return '0:00';
- return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-}
-
-video.addEventListener('timeupdate',()=>{
- const duration=video.duration||0;
- document.getElementById('progress').style.width=
-  duration?(video.currentTime/duration*100)+'%':'0%';
- document.getElementById('timeDisplay').textContent=
-  fmt(video.currentTime)+' / '+fmt(duration);
-});
-
-document.getElementById('progressWrap').addEventListener('click',e=>{
- if(!Number.isFinite(video.duration))return;
- const rect=e.currentTarget.getBoundingClientRect();
- const percent=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));
- video.currentTime=percent*video.duration;
-});
-
-const volume=document.getElementById('volume');
-volume.addEventListener('input',()=>{
- video.volume=Number(volume.value);
- video.muted=video.volume===0;
- updateMute();
-});
-
-document.getElementById('muteBtn').addEventListener('click',()=>{
- video.muted=!video.muted;
- updateMute();
-});
-
-video.addEventListener('volumechange',updateMute);
-
-function updateMute(){
- document.getElementById('muteBtn').textContent=
-  video.muted||video.volume===0?'🔇':video.volume<.5?'🔉':'🔊';
-}
-
-document.getElementById('fullscreenBtn').addEventListener('click',async()=>{
- try{
-  if(!document.fullscreenElement){
-   if(shell.requestFullscreen)await shell.requestFullscreen();
-   else if(video.webkitEnterFullscreen)video.webkitEnterFullscreen();
-   else showMessage('Fullscreen is not supported in this browser.');
-  }else{
-   await document.exitFullscreen();
-  }
- }catch(e){
-  showMessage('Fullscreen is not supported on this device.');
- }
-});
-
-function showControls(){
- shell.classList.remove('hide-controls');
- clearTimeout(controlsTimer);
- if(!video.paused){
-  controlsTimer=setTimeout(()=>shell.classList.add('hide-controls'),3500);
- }
-}
-
-shell.addEventListener('mousemove',showControls);
-shell.addEventListener('touchstart',showControls,{passive:true});
-
-document.addEventListener('keydown',e=>{
- if(e.target.tagName==='INPUT')return;
- if(e.key===' '){e.preventDefault();togglePlay();}
- if(e.key==='ArrowRight')seek(10);
- if(e.key==='ArrowLeft')seek(-10);
- if(e.key==='Escape'&&document.fullscreenElement){
-  document.exitFullscreen().catch(()=>{});
- }
-});
-
-loadMovie();
-</script>
+        throw new Error(res.data?.error || res.data?.message || 'Incorrect username or password.');
+      } catch (ex) {
+        err.textContent = ex.message || 'Login failed';
+      } finally {
+        btn.disabled = false; btn.textContent = 'Login';
+      }
+    });
+  </script>
 </body>
 </html>
