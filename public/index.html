@@ -18,136 +18,85 @@
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
-      margin: 0;
-      padding: 0;
-      min-height: 100vh;
-      background: var(--bg);
-      color: var(--text);
+      margin: 0; padding: 0; min-height: 100vh;
+      background: var(--bg); color: var(--text);
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       overflow-x: hidden;
     }
 
-    /* TOP BAR */
     .topbar {
-      position: fixed;
-      top: 0; left: 0; right: 0;
-      z-index: 50;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      position: fixed; top: 0; left: 0; right: 0; z-index: 60;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
       padding: 10px 14px;
-      background: rgba(7, 8, 13, 0.88);
-      backdrop-filter: blur(12px);
+      background: rgba(7, 8, 13, 0.88); backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
     }
     .brand {
-      font-size: 21px;
-      font-weight: 900;
-      letter-spacing: 1px;
-      text-decoration: none;
+      font-size: 21px; font-weight: 900; letter-spacing: 1px; text-decoration: none;
       background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      flex-shrink: 0;
-      border: 0;
-      background-color: transparent;
-      padding: 0;
-      cursor: pointer;
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      flex-shrink: 0; border: 0; background-color: transparent; padding: 0; cursor: pointer;
     }
     .top-actions { display: flex; align-items: center; gap: 8px; }
     .icon-btn {
-      height: 36px;
-      padding: 0 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: rgba(255,255,255,0.06);
-      color: var(--text);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 700;
-      text-decoration: none;
-      white-space: nowrap;
+      height: 36px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: var(--text);
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      cursor: pointer; font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap;
     }
 
-    /* FIXED SEARCH OVERLAY (NEVER MOVES ON TYPING) */
-    .search-overlay {
-      display: none;
-      position: fixed;
-      top: 57px; left: 0; right: 0; bottom: 0;
-      z-index: 60;
-      background: rgba(7, 8, 13, 0.97);
-      backdrop-filter: blur(14px);
-      flex-direction: column;
+    /* LIGHT DIM OVERLAY + EMPTY UNTIL TYPED */
+    .search-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 55;
+      background: rgba(7, 8, 13, 0.62); backdrop-filter: blur(3px);
+      padding-top: 64px; overflow-y: auto;
     }
-    .search-overlay.open { display: flex; }
+    .search-backdrop.open { display: block; }
+    .search-panel {
+      width: min(640px, calc(100% - 24px)); margin: 0 auto 88px;
+      background: rgba(17, 19, 29, 0.96); border: 1px solid var(--border);
+      border-radius: 16px; padding: 12px; box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65);
+    }
     .search-bar-fixed {
-      position: sticky;
-      top: 0;
-      z-index: 2;
-      display: flex;
-      gap: 8px;
-      padding: 12px 14px;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 2; display: flex; gap: 8px;
+      background: rgba(17, 19, 29, 0.98);
     }
     .search-bar-fixed input {
-      flex: 1;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      color: var(--text);
-      padding: 10px 12px;
-      font-size: 14px;
-      outline: none;
+      flex: 1; background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text); padding: 10px 12px; font-size: 14px; outline: none;
     }
     .search-results {
-      flex: 1;
-      overflow-y: auto;
-      padding: 12px 14px 80px;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
-      gap: 12px;
-      align-content: start;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
     }
+    .search-results.has-query { display: flex; }
+    .search-row-card {
+      display: flex; align-items: center; gap: 11px; padding: 7px;
+      border-radius: 12px; background: var(--card); border: 1px solid var(--border); cursor: pointer;
+    }
+    .search-row-card:hover { border-color: rgba(255, 46, 77, 0.55); }
+    .search-thumb { width: 92px; height: 54px; border-radius: 8px; overflow: hidden; background: #0b0e16; flex-shrink: 0; }
+    .search-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .search-meta { min-width: 0; flex: 1; }
+    .search-title { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .search-sub { margin-top: 3px; font-size: 12px; color: var(--muted); }
 
-    /* HERO */
     .hero-wrap { padding: 68px 14px 10px; }
     .hero {
-      position: relative;
-      border-radius: 20px;
-      overflow: hidden;
-      height: clamp(300px, 50vh, 490px);
+      position: relative; border-radius: 20px; overflow: hidden; height: clamp(300px, 50vh, 490px);
       background: linear-gradient(135deg, #171c2e 0%, #0b0e17 100%);
-      border: 1px solid var(--border);
-      box-shadow: 0 24px 50px rgba(0,0,0,0.5);
+      border: 1px solid var(--border); box-shadow: 0 24px 50px rgba(0,0,0,0.5);
     }
-    .hero-track {
-      display: flex;
-      width: 100%;
-      height: 100%;
-      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: transform;
-    }
+    .hero-track { display: flex; width: 100%; height: 100%; transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform; }
     .hero-slide { position: relative; flex: 0 0 100%; width: 100%; height: 100%; background: #0d1018; }
     .hero-slide img { width: 100%; height: 100%; object-fit: cover; display: block; filter: brightness(0.75); }
-    .hero-shade {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(0deg, rgba(7,8,13,0.96) 0%, rgba(7,8,13,0.35) 55%, rgba(7,8,13,0.18) 100%);
-      pointer-events: none;
-    }
+    .hero-shade { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(7,8,13,0.96) 0%, rgba(7,8,13,0.35) 55%, rgba(7,8,13,0.18) 100%); pointer-events: none; }
     .hero-info { position: absolute; left: 16px; right: 16px; bottom: 26px; z-index: 3; max-width: 560px; }
     .hero-pill {
-      display: inline-block;
-      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px;
-      padding: 4px 10px; border-radius: 999px;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: #fff; margin-bottom: 8px;
+      display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px;
+      padding: 4px 10px; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: #fff; margin-bottom: 8px;
     }
     .hero-title { margin: 0 0 6px; font-size: clamp(22px, 6vw, 40px); line-height: 1.08; font-weight: 800; }
     .hero-desc {
@@ -165,7 +114,6 @@
     .hero-dot { width: 8px; height: 4px; border-radius: 99px; border: 0; padding: 0; background: rgba(255,255,255,0.35); cursor: pointer; }
     .hero-dot.active { width: 22px; background: var(--accent); }
 
-    /* CHIPS */
     .chips { display: flex; gap: 8px; overflow-x: auto; padding: 10px 14px 4px; scrollbar-width: none; }
     .chips::-webkit-scrollbar { display: none; }
     .chip {
@@ -174,7 +122,6 @@
     }
     .chip.active { background: var(--text); color: #07080d; border-color: var(--text); }
 
-    /* ROWS */
     .content { padding: 8px 0 92px; }
     .row { margin-top: 20px; }
     .row-head { display: flex; justify-content: space-between; align-items: center; padding: 0 14px 10px; }
@@ -201,22 +148,15 @@
       background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-size: 14px;
     }
 
-    /* FULL VIDEO PLAYER VIEW (SCROLLABLE TO HOME) */
     .player-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 90;
-      background: var(--bg);
-      overflow-y: auto;
+      display: none; position: fixed; inset: 0; z-index: 90;
+      background: var(--bg); overflow-y: auto;
     }
     .player-overlay.open { display: block; }
     .player-top {
       position: sticky; top: 0; z-index: 10;
       display: flex; align-items: center; justify-content: space-between;
-      padding: 11px 14px;
-      background: rgba(7, 8, 13, 0.96);
-      backdrop-filter: blur(12px);
+      padding: 11px 14px; background: rgba(7, 8, 13, 0.96); backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
     }
     .player-box video { width: 100%; max-height: 54vh; display: block; background: #000; }
@@ -239,22 +179,14 @@
     }
     .upnext-item img { width: 112px; height: 64px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
 
-    /* EMBEDDED HOME SECTION BELOW PLAYER ON SCROLL */
     .player-home-bridge {
-      margin-top: 14px;
-      padding-top: 18px;
-      padding-bottom: 60px;
-      border-top: 1px solid var(--border);
-      background: var(--bg);
+      margin-top: 14px; padding-top: 18px; padding-bottom: 60px;
+      border-top: 1px solid var(--border); background: var(--bg);
     }
-    .bridge-head {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 0 14px 12px;
-    }
+    .bridge-head { display: flex; align-items: center; justify-content: space-between; padding: 0 14px 12px; }
 
-    /* MOBILE BOTTOM NAV */
     .bottom-nav {
-      position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 65;
       display: flex; justify-content: space-around; align-items: center;
       padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
       background: rgba(11, 13, 20, 0.95); backdrop-filter: blur(14px); border-top: 1px solid var(--border);
@@ -280,17 +212,18 @@
     <button class="brand" id="topBrandBtn" type="button">CINEFLIX</button>
     <div class="top-actions">
       <button class="icon-btn" id="openSearchBtn" type="button">🔍 Search</button>
-      <a class="icon-btn" href="/admin.html">Admin</a>
+      <a class="icon-btn" href="/login.html">Login</a>
     </div>
   </header>
 
-  <!-- FIXED SEARCH OVERLAY -->
-  <div class="search-overlay" id="searchOverlay">
-    <div class="search-bar-fixed">
-      <input id="searchInput" type="search" placeholder="Type 1-2 letters to search..." autocomplete="off" />
-      <button class="p-btn" id="closeSearchBtn" type="button">Close</button>
+  <div class="search-backdrop" id="searchBackdrop">
+    <div class="search-panel" id="searchPanel">
+      <div class="search-bar-fixed">
+        <input id="searchInput" type="search" placeholder="Type 1-2 words to search..." autocomplete="off" />
+        <button class="p-btn" id="closeSearchBtn" type="button">Close</button>
+      </div>
+      <div class="search-results" id="searchResults"></div>
     </div>
-    <div class="search-results" id="searchResults"></div>
   </div>
 
   <section class="hero-wrap">
@@ -315,11 +248,10 @@
     <div class="status-box">Loading videos...</div>
   </main>
 
-  <!-- FULL VIDEO PLAYER -->
   <section class="player-overlay" id="playerOverlay">
     <div class="player-top">
       <button class="brand" id="playerBrandHomeBtn" type="button">CINEFLIX</button>
-      <a class="p-btn" href="/admin.html">Admin</a>
+      <a class="p-btn" href="/login.html">Login</a>
     </div>
     <div class="player-box">
       <video id="videoPlayer" controls playsinline preload="metadata"></video>
@@ -350,7 +282,6 @@
       <div id="upNextList"></div>
     </div>
 
-    <!-- SCROLL DOWN TO SEE HOME PAGE -->
     <div class="player-home-bridge">
       <div class="bridge-head">
         <h3 style="margin:0; font-size:17px;">CINEFLIX Home</h3>
@@ -360,11 +291,10 @@
     </div>
   </section>
 
-  <!-- MOBILE BOTTOM NAV (ONLY HOME, SEARCH, ADMIN) -->
   <nav class="bottom-nav">
     <button class="bnav-item active" type="button" id="navHomeBtn"><span class="bnav-icon">🏠</span>Home</button>
     <button class="bnav-item" type="button" id="navSearchBtn"><span class="bnav-icon">🔍</span>Search</button>
-    <a class="bnav-item" href="/admin.html"><span class="bnav-icon">🔐</span>Admin</a>
+    <a class="bnav-item" href="/login.html"><span class="bnav-icon">🔐</span>Login</a>
   </nav>
 
   <script>
@@ -380,7 +310,7 @@
       if (!state.featured.length) {
         $('heroTrack').innerHTML = '<div class="hero-slide"></div>';
         $('heroTitle').textContent = 'Welcome to CINEFLIX';
-        $('heroDesc').textContent = 'Admin panel থেকে ভিডিও আপলোড করলে এখানে দেখাবে।';
+        $('heroDesc').textContent = 'Login করে ভিডিও আপলোড করলে এখানে দেখাবে।';
         return;
       }
       $('heroTrack').innerHTML = state.featured.map((m) => {
@@ -467,7 +397,7 @@
     }
 
     function bindCardClicks(root) {
-      root.querySelectorAll('.card').forEach((card) => {
+      root.querySelectorAll('[data-id]').forEach((card) => {
         card.addEventListener('click', () => {
           const m = state.movies.find((x) => String(x.id) === String(card.dataset.id));
           openPlayer(m);
@@ -478,7 +408,7 @@
     function renderRows() {
       const filtered = state.movies.filter((m) => !state.activeCat || m.category === state.activeCat);
       if (!filtered.length) {
-        $('rowsContainer').innerHTML = '<div class="status-box">কোনো ভিডিও পাওয়া যায়নি। <a href="/admin.html" style="color:#ff6b4a;">Admin</a> থেকে ভিডিও আপলোড করো।</div>';
+        $('rowsContainer').innerHTML = '<div class="status-box">কোনো ভিডিও পাওয়া যায়নি। <a href="/login.html" style="color:#ff6b4a;">Login</a> করে ভিডিও আপলোড করো।</div>';
         return;
       }
       $('rowsContainer').innerHTML = buildRowsHtml(filtered);
@@ -487,24 +417,33 @@
 
     function renderSearchResults() {
       const q = state.search.trim().toLowerCase();
-      const matches = q
-        ? state.movies.filter((m) => (m.title || '').toLowerCase().includes(q) || (m.category || '').toLowerCase().includes(q))
-        : state.movies.slice(0, 12);
+      const box = $('searchResults');
+      if (!q) {
+        box.classList.remove('has-query');
+        box.innerHTML = '';
+        return;
+      }
 
-      $('searchResults').innerHTML = matches.length ? matches.map((m) => {
+      const matches = state.movies.filter((m) => (
+        (m.title || '').toLowerCase().includes(q) ||
+        (m.category || '').toLowerCase().includes(q)
+      ));
+
+      box.classList.add('has-query');
+      box.innerHTML = matches.length ? matches.map((m) => {
         const src = thumbOf(m);
         return `
-          <article class="card" data-id="${esc(m.id)}" style="max-width:none;">
-            <div class="card-thumb">${src ? `<img src="${esc(src)}" alt="${esc(m.title)}" loading="lazy" />` : ''}<span class="play-badge">▶</span></div>
-            <div class="card-body">
-              <div class="card-title">${esc(m.title || 'Untitled')}</div>
-              <div class="card-meta">${esc(m.category || 'General')}</div>
+          <div class="search-row-card" data-id="${esc(m.id)}">
+            <div class="search-thumb">${src ? `<img src="${esc(src)}" alt="${esc(m.title)}" loading="lazy" />` : ''}</div>
+            <div class="search-meta">
+              <div class="search-title">${esc(m.title || 'Untitled')}</div>
+              <div class="search-sub">${esc(m.category || 'General')}</div>
             </div>
-          </article>
+          </div>
         `;
-      }).join('') : '<div class="status-box" style="grid-column:1/-1;">No matching videos.</div>';
+      }).join('') : '<div class="status-box" style="margin:0;">No matching videos.</div>';
 
-      bindCardClicks($('searchResults'));
+      bindCardClicks(box);
     }
 
     function openPlayer(movie) {
@@ -559,13 +498,16 @@
     $('heroPlayBtn').addEventListener('click', () => openPlayer(state.featured[state.heroIdx]));
 
     function toggleSearch(open) {
-      $('searchOverlay').classList.toggle('open', open);
+      $('searchBackdrop').classList.toggle('open', open);
       if (open) {
         renderSearchResults();
         setTimeout(() => $('searchInput').focus(), 20);
       }
     }
-    $('openSearchBtn').addEventListener('click', () => toggleSearch(!$('searchOverlay').classList.contains('open')));
+    $('searchBackdrop').addEventListener('click', (e) => {
+      if (e.target === $('searchBackdrop')) toggleSearch(false);
+    });
+    $('openSearchBtn').addEventListener('click', () => toggleSearch(!$('searchBackdrop').classList.contains('open')));
     $('closeSearchBtn').addEventListener('click', () => toggleSearch(false));
     $('navSearchBtn').addEventListener('click', () => toggleSearch(true));
     $('navHomeBtn').addEventListener('click', () => { toggleSearch(false); window.scrollTo({ top: 0, behavior: 'smooth' }); });
@@ -591,9 +533,9 @@
       if (state.movies.length) {
         renderRows();
       } else if (apiError) {
-        $('rowsContainer').innerHTML = `<div class="status-box" style="color:#fca5a5;">API Load Error: ${esc(apiError)} — <a href="/admin.html" style="color:#ff6b4a;">Admin</a></div>`;
+        $('rowsContainer').innerHTML = `<div class="status-box" style="color:#fca5a5;">API Load Error: ${esc(apiError)} — <a href="/login.html" style="color:#ff6b4a;">Login</a></div>`;
       } else {
-        $('rowsContainer').innerHTML = '<div class="status-box">এখনও কোনো ভিডিও নেই। <a href="/admin.html" style="color:#ff6b4a;">Admin</a> থেকে ভিডিও আপলোড করো।</div>';
+        $('rowsContainer').innerHTML = '<div class="status-box">এখনও কোনো ভিডিও নেই। <a href="/login.html" style="color:#ff6b4a;">Login</a> করে ভিডিও আপলোড করো।</div>';
       }
     }
 
