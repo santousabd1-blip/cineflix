@@ -9,7 +9,6 @@
       --bg: #07080d;
       --surface: #11131d;
       --card: #171a26;
-      --glass: rgba(17, 19, 29, 0.82);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #ff2e4d;
@@ -21,13 +20,13 @@
     html, body {
       margin: 0;
       padding: 0;
+      min-height: 100vh;
       background: var(--bg);
       color: var(--text);
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       overflow-x: hidden;
     }
 
-    /* TOP BAR */
     .topbar {
       position: fixed;
       top: 0; left: 0; right: 0;
@@ -36,8 +35,8 @@
       align-items: center;
       justify-content: space-between;
       padding: 12px 16px;
-      background: linear-gradient(180deg, rgba(7,8,13,0.94) 0%, rgba(7,8,13,0) 100%);
-      transition: background 0.25s ease, border-color 0.25s ease;
+      background: linear-gradient(180deg, rgba(7,8,13,0.95) 0%, rgba(7,8,13,0) 100%);
+      transition: background 0.25s ease;
     }
     .topbar.scrolled {
       background: rgba(7, 8, 13, 0.96);
@@ -69,7 +68,6 @@
       text-decoration: none;
     }
 
-    /* SEARCH DRAWER */
     .search-drawer {
       display: none;
       position: fixed;
@@ -93,16 +91,13 @@
       outline: none;
     }
 
-    /* HERO SLIDER (MOBILE-FIRST UNIQUE CARD) */
-    .hero-wrap {
-      padding: 66px 14px 10px;
-    }
+    .hero-wrap { padding: 66px 14px 10px; }
     .hero {
       position: relative;
       border-radius: 20px;
       overflow: hidden;
-      height: clamp(320px, 52vh, 500px);
-      background: #0d1018;
+      height: clamp(310px, 52vh, 500px);
+      background: linear-gradient(135deg, #141826 0%, #0b0e17 100%);
       border: 1px solid var(--border);
       box-shadow: 0 24px 50px rgba(0,0,0,0.5);
     }
@@ -118,6 +113,7 @@
       flex: 0 0 100%;
       width: 100%;
       height: 100%;
+      background: #0d1018;
     }
     .hero-slide img {
       width: 100%; height: 100%;
@@ -128,8 +124,7 @@
     .hero-shade {
       position: absolute;
       inset: 0;
-      background:
-        linear-gradient(0deg, rgba(7,8,13,0.96) 0%, rgba(7,8,13,0.35) 55%, rgba(7,8,13,0.18) 100%);
+      background: linear-gradient(0deg, rgba(7,8,13,0.96) 0%, rgba(7,8,13,0.35) 55%, rgba(7,8,13,0.18) 100%);
       pointer-events: none;
     }
     .hero-info {
@@ -178,10 +173,7 @@
       align-items: center;
       gap: 7px;
     }
-    .btn-primary {
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      color: #fff;
-    }
+    .btn-primary { background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: #fff; }
     .btn-ghost {
       background: rgba(255,255,255,0.14);
       backdrop-filter: blur(8px);
@@ -206,7 +198,6 @@
     }
     .hero-dot.active { width: 22px; background: var(--accent); }
 
-    /* CATEGORY CHIPS */
     .chips {
       display: flex;
       gap: 8px;
@@ -226,21 +217,11 @@
       font-weight: 600;
       cursor: pointer;
     }
-    .chip.active {
-      background: var(--text);
-      color: #07080d;
-      border-color: var(--text);
-    }
+    .chip.active { background: var(--text); color: #07080d; border-color: var(--text); }
 
-    /* VIDEO ROWS */
     .content { padding: 8px 0 92px; }
     .row { margin-top: 20px; }
-    .row-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 0 14px 10px;
-    }
+    .row-head { display: flex; justify-content: space-between; align-items: center; padding: 0 14px 10px; }
     .row-title { margin: 0; font-size: 17px; font-weight: 800; }
     .rail {
       display: flex;
@@ -259,9 +240,7 @@
       border-radius: 14px;
       overflow: hidden;
       cursor: pointer;
-      transition: transform 0.22s ease;
     }
-    .card:active { transform: scale(0.97); }
     .card-thumb {
       position: relative;
       width: 100%;
@@ -269,11 +248,7 @@
       background: #0d1018;
       overflow: hidden;
     }
-    .card-thumb img {
-      width: 100%; height: 100%;
-      object-fit: cover;
-      display: block;
-    }
+    .card-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .play-badge {
       position: absolute;
       right: 8px; bottom: 8px;
@@ -288,16 +263,20 @@
       font-size: 12px;
     }
     .card-body { padding: 9px 11px 11px; }
-    .card-title {
-      font-size: 14px;
-      font-weight: 700;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+    .card-title { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .card-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
-    /* FULL VIDEO PLAYER VIEW */
+    .status-box {
+      margin: 18px 14px;
+      padding: 16px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
     .player-overlay {
       display: none;
       position: fixed;
@@ -314,4 +293,32 @@
       align-items: center;
       justify-content: space-between;
       padding: 12px 14px;
-      
+      background: rgba(5, 6, 10, 0.94);
+      border-bottom: 1px solid var(--border);
+    }
+    .player-box video { width: 100%; max-height: 58vh; display: block; background: #000; }
+    .player-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .p-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .player-info { padding: 14px; }
+    .player-info h2 { margin: 0 0 6px; font-size: 20px; }
+    .player-info p { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .upnext { padding: 0 14px 36px; }
+    .upnext h3 { font-size
