@@ -2,21 +2,22 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StreamFlix — Home</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CINEFLIX — Watch & Stream</title>
   <style>
     :root {
-      --bg: #0b0d12;
-      --bg-elev: #141821;
-      --card: #1a202c;
+      --bg: #07080d;
+      --surface: #11131d;
+      --card: #171a26;
+      --glass: rgba(17, 19, 29, 0.82);
       --text: #f8fafc;
-      --muted: #9aa5b4;
-      --accent: #e50914;
-      --accent-hover: #f6121d;
-      --border: rgba(255, 255, 255, 0.12);
+      --muted: #94a3b8;
+      --accent: #ff2e4d;
+      --accent-2: #ff6b4a;
+      --border: rgba(255, 255, 255, 0.09);
     }
 
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0;
       padding: 0;
@@ -24,80 +25,92 @@
       color: var(--text);
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       overflow-x: hidden;
-      -webkit-tap-highlight-color: transparent;
     }
 
-    /* NAVBAR */
-    .nav {
+    /* TOP BAR */
+    .topbar {
       position: fixed;
       top: 0; left: 0; right: 0;
       z-index: 40;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 12px 4%;
-      background: linear-gradient(180deg, rgba(11,13,18,0.92) 0%, rgba(11,13,18,0) 100%);
-      transition: background-color 0.28s ease;
+      padding: 12px 16px;
+      background: linear-gradient(180deg, rgba(7,8,13,0.94) 0%, rgba(7,8,13,0) 100%);
+      transition: background 0.25s ease, border-color 0.25s ease;
     }
-    .nav.scrolled {
-      background: rgba(11, 13, 18, 0.96);
+    .topbar.scrolled {
+      background: rgba(7, 8, 13, 0.96);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
     }
     .brand {
-      color: var(--accent);
+      font-size: 22px;
       font-weight: 900;
-      font-size: clamp(20px, 3vw, 28px);
-      letter-spacing: 0.6px;
+      letter-spacing: 1px;
       text-decoration: none;
-      flex-shrink: 0;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
     }
-    .nav-right {
-      display: flex;
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      display: inline-flex;
       align-items: center;
-      gap: 8px;
-      flex: 1;
-      max-width: 520px;
-      justify-content: flex-end;
-    }
-    .nav input, .nav select {
-      background: rgba(20, 24, 33, 0.85);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 8px 10px;
-      font-size: 13px;
-      outline: none;
-      min-width: 0;
-    }
-    .nav input { width: 100%; max-width: 220px; }
-    .nav-link {
-      color: var(--text);
+      justify-content: center;
+      cursor: pointer;
+      font-size: 15px;
       text-decoration: none;
-      font-size: 13px;
-      font-weight: 600;
-      padding: 8px 11px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.06);
-      white-space: nowrap;
     }
 
-    /* HERO SLIDER */
+    /* SEARCH DRAWER */
+    .search-drawer {
+      display: none;
+      position: fixed;
+      top: 60px; left: 12px; right: 12px;
+      z-index: 45;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.55);
+    }
+    .search-drawer.open { display: flex; gap: 8px; }
+    .search-drawer input {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    /* HERO SLIDER (MOBILE-FIRST UNIQUE CARD) */
+    .hero-wrap {
+      padding: 66px 14px 10px;
+    }
     .hero {
       position: relative;
-      width: 100%;
-      height: min(76vh, 620px);
-      min-height: 410px;
+      border-radius: 20px;
       overflow: hidden;
-      background: #090b10;
+      height: clamp(320px, 52vh, 500px);
+      background: #0d1018;
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 50px rgba(0,0,0,0.5);
     }
     .hero-track {
       display: flex;
-      height: 100%;
       width: 100%;
-      transform: translate3d(0, 0, 0);
-      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      height: 100%;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform;
     }
     .hero-slide {
@@ -107,192 +120,174 @@
       height: 100%;
     }
     .hero-slide img {
-      width: 100%;
-      height: 100%;
+      width: 100%; height: 100%;
       object-fit: cover;
       display: block;
-      filter: brightness(0.72);
+      filter: brightness(0.75);
     }
-    .hero-vignette {
+    .hero-shade {
       position: absolute;
       inset: 0;
       background:
-        linear-gradient(90deg, rgba(11,13,18,0.92) 0%, rgba(11,13,18,0.52) 48%, rgba(11,13,18,0.12) 100%),
-        linear-gradient(0deg, var(--bg) 0%, rgba(11,13,18,0) 42%);
+        linear-gradient(0deg, rgba(7,8,13,0.96) 0%, rgba(7,8,13,0.35) 55%, rgba(7,8,13,0.18) 100%);
       pointer-events: none;
     }
-    .hero-content {
-      position: relative;
-      z-index: 2;
-      max-width: 610px;
-      padding: 0 4%;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      padding-bottom: clamp(44px, 9vh, 88px);
-      margin-top: calc(-1 * min(76vh, 620px));
-      pointer-events: none;
+    .hero-info {
+      position: absolute;
+      left: 16px; right: 16px; bottom: 26px;
+      z-index: 3;
+      max-width: 560px;
     }
-    .hero-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      width: fit-content;
-      font-size: 12px;
+    .hero-pill {
+      display: inline-block;
+      font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.8px;
-      color: #fecaca;
-      background: rgba(229, 9, 20, 0.28);
-      border: 1px solid rgba(229, 9, 20, 0.55);
+      letter-spacing: 0.7px;
       padding: 4px 10px;
-      border-radius: 4px;
-      margin-bottom: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      color: #fff;
+      margin-bottom: 8px;
     }
     .hero-title {
-      margin: 0 0 10px;
-      font-size: clamp(28px, 5vw, 52px);
-      line-height: 1.06;
+      margin: 0 0 6px;
+      font-size: clamp(22px, 6vw, 40px);
+      line-height: 1.08;
       font-weight: 800;
-      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
     }
     .hero-desc {
-      margin: 0 0 18px;
-      color: #d6dde6;
-      font-size: clamp(13px, 1.8vw, 16px);
-      line-height: 1.48;
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: #d6dde8;
+      line-height: 1.4;
       display: -webkit-box;
-      -webkit-line-clamp: 3;
+      -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    .hero-actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      pointer-events: auto;
-    }
+    .hero-btns { display: flex; gap: 10px; flex-wrap: wrap; }
     .btn {
       border: 0;
-      border-radius: 6px;
-      padding: 10px 18px;
+      border-radius: 12px;
+      padding: 11px 18px;
       font-size: 14px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      transition: transform 0.16s ease, background-color 0.2s ease;
-    }
-    .btn:active { transform: scale(0.97); }
-    .btn-play { background: #fff; color: #0b0d12; }
-    .btn-play:hover { background: #e2e8f0; }
-    .btn-info { background: rgba(109, 110, 113, 0.72); color: #fff; }
-    .btn-info:hover { background: rgba(109, 110, 113, 0.92); }
-
-    .hero-arrow {
-      position: absolute;
-      top: 50%;
-      transform: translateY(-50%);
-      z-index: 5;
-      width: 42px;
-      height: 58px;
-      border: 0;
-      border-radius: 6px;
-      background: rgba(11, 13, 18, 0.55);
-      color: #fff;
-      font-size: 22px;
-      cursor: pointer;
-      opacity: 0.85;
-    }
-    .hero-arrow:hover { opacity: 1; background: rgba(11, 13, 18, 0.85); }
-    .hero-prev { left: 12px; }
-    .hero-next { right: 12px; }
-
-    .hero-dots {
-      position: absolute;
-      right: 4%;
-      bottom: 20px;
-      z-index: 5;
-      display: flex;
       gap: 7px;
     }
+    .btn-primary {
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      color: #fff;
+    }
+    .btn-ghost {
+      background: rgba(255,255,255,0.14);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .hero-dots {
+      position: absolute;
+      bottom: 10px; left: 50%;
+      transform: translateX(-50%);
+      z-index: 4;
+      display: flex;
+      gap: 6px;
+    }
     .hero-dot {
-      width: 22px;
-      height: 4px;
-      border-radius: 999px;
-      border: 0;
-      padding: 0;
+      width: 8px; height: 4px;
+      border-radius: 99px;
+      border: 0; padding: 0;
+      background: rgba(255,255,255,0.35);
+      transition: width 0.25s ease, background 0.25s ease;
       cursor: pointer;
-      background: rgba(255, 255, 255, 0.35);
-      transition: width 0.28s ease, background-color 0.28s ease;
     }
-    .hero-dot.active { width: 34px; background: var(--accent); }
+    .hero-dot.active { width: 22px; background: var(--accent); }
 
-    /* ROWS */
-    .rows {
-      position: relative;
-      z-index: 3;
-      padding: 8px 0 56px;
-      margin-top: -16px;
+    /* CATEGORY CHIPS */
+    .chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 10px 14px 4px;
+      scrollbar-width: none;
     }
-    .row { margin-bottom: 28px; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--text);
+      color: #07080d;
+      border-color: var(--text);
+    }
+
+    /* VIDEO ROWS */
+    .content { padding: 8px 0 92px; }
+    .row { margin-top: 20px; }
     .row-head {
       display: flex;
-      align-items: baseline;
       justify-content: space-between;
-      padding: 0 4%;
-      margin-bottom: 10px;
+      align-items: center;
+      padding: 0 14px 10px;
     }
-    .row-title {
-      margin: 0;
-      font-size: clamp(16px, 2.2vw, 21px);
-      font-weight: 700;
-    }
-    .row-wrap { position: relative; }
+    .row-title { margin: 0; font-size: 17px; font-weight: 800; }
     .rail {
       display: flex;
       gap: 12px;
       overflow-x: auto;
       scroll-behavior: smooth;
-      padding: 6px 4% 12px;
+      padding: 0 14px 6px;
       scrollbar-width: none;
     }
     .rail::-webkit-scrollbar { display: none; }
-
     .card {
-      position: relative;
-      flex: 0 0 clamp(170px, 22vw, 275px);
-      border-radius: 8px;
-      overflow: hidden;
-      background: var(--card);
+      flex: 0 0 64vw;
+      max-width: 250px;
+      background: var(--surface);
       border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
       cursor: pointer;
-      transform: translate3d(0, 0, 0);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+      transition: transform 0.22s ease;
     }
-    @media (hover: hover) {
-      .card:hover {
-        transform: translate3d(0, -4px, 0) scale(1.04);
-        box-shadow: 0 18px 34px rgba(0, 0, 0, 0.65);
-        z-index: 4;
-      }
-    }
-    .card-media {
+    .card:active { transform: scale(0.97); }
+    .card-thumb {
+      position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
-      background: #101520;
+      background: #0d1018;
       overflow: hidden;
     }
-    .card-media img {
-      width: 100%;
-      height: 100%;
+    .card-thumb img {
+      width: 100%; height: 100%;
       object-fit: cover;
       display: block;
-      loading: lazy;
     }
-    .card-body { padding: 9px 10px; }
+    .play-badge {
+      position: absolute;
+      right: 8px; bottom: 8px;
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      background: rgba(7,8,13,0.78);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+    }
+    .card-body { padding: 9px 11px 11px; }
     .card-title {
       font-size: 14px;
       font-weight: 700;
@@ -300,337 +295,23 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .card-meta {
-      margin-top: 3px;
-      font-size: 12px;
-      color: var(--muted);
-    }
+    .card-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
-    .rail-btn {
-      position: absolute;
-      top: 0;
-      bottom: 12px;
-      width: 42px;
-      border: 0;
-      color: #fff;
-      font-size: 24px;
-      cursor: pointer;
-      background: linear-gradient(90deg, rgba(11,13,18,0.85), rgba(11,13,18,0));
-      opacity: 0.75;
-      transition: opacity 0.2s ease;
+    /* FULL VIDEO PLAYER VIEW */
+    .player-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: #05060a;
+      overflow-y: auto;
     }
-    .rail-btn:hover { opacity: 1; }
-    .rail-prev { left: 0; }
-    .rail-next {
-      right: 0;
-      background: linear-gradient(270deg, rgba(11,13,18,0.85), rgba(11,13,18,0));
-    }
-
-    /* SKELETON */
-    .skeleton-row { display: flex; gap: 12px; padding: 0 4%; }
-    .skeleton-card {
-      flex: 0 0 clamp(170px, 22vw, 275px);
-      aspect-ratio: 16 / 9;
-      border-radius: 8px;
-      background: linear-gradient(90deg, #161b26 25%, #222938 50%, #161b26 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.2s infinite;
-    }
-    @keyframes shimmer { to { background-position: -200% 0; } }
-
-    /* MODAL */
-    dialog {
-      width: min(880px, 95vw);
-      padding: 0;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: var(--bg-elev);
-      color: var(--text);
-      overflow: hidden;
-    }
-    dialog::backdrop { background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(4px); }
-    .modal-head {
+    .player-overlay.open { display: block; }
+    .player-top {
+      position: sticky;
+      top: 0; z-index: 5;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
-    }
-    .modal-close {
-      border: 0;
-      border-radius: 6px;
-      padding: 6px 12px;
-      background: var(--card);
-      color: var(--text);
-      cursor: pointer;
-      font-weight: 700;
-    }
-    dialog video { width: 100%; max-height: 62vh; background: #000; display: block; }
-    .modal-body { padding: 14px 16px 18px; }
-    .modal-desc { margin: 8px 0 0; color: var(--muted); line-height: 1.55; font-size: 14px; }
-
-    @media (max-width: 680px) {
-      .nav input { max-width: 135px; }
-      .nav select { max-width: 105px; }
-      .hero-arrow, .rail-btn { display: none; }
-      .card { flex: 0 0 66vw; }
-    }
-  </style>
-</head>
-<body>
-  <header class="nav" id="navbar">
-    <a class="brand" href="#">STREAMFLIX</a>
-    <div class="nav-right">
-      <input id="searchInput" type="search" placeholder="Search titles..." />
-      <select id="categorySelect"><option value="">All</option></select>
-      <a class="nav-link" href="/admin.html">Admin</a>
-    </div>
-  </header>
-
-  <section class="hero" id="heroSection">
-    <div class="hero-track" id="heroTrack"></div>
-    <div class="hero-vignette"></div>
-    <div class="hero-content" id="heroContent">
-      <span class="hero-badge" id="heroBadge">Featured</span>
-      <h1 class="hero-title" id="heroTitle">Loading...</h1>
-      <p class="hero-desc" id="heroDesc">Please wait while we load your library.</p>
-      <div class="hero-actions">
-        <button class="btn btn-play" id="heroPlayBtn" type="button">▶ Play</button>
-        <button class="btn btn-info" id="heroInfoBtn" type="button">ⓘ More Info</button>
-      </div>
-    </div>
-    <button class="hero-arrow hero-prev" id="heroPrev" type="button" aria-label="Previous slide">‹</button>
-    <button class="hero-arrow hero-next" id="heroNext" type="button" aria-label="Next slide">›</button>
-    <div class="hero-dots" id="heroDots"></div>
-  </section>
-
-  <main class="rows" id="rowsContainer">
-    <div class="skeleton-row">
-      <div class="skeleton-card"></div>
-      <div class="skeleton-card"></div>
-      <div class="skeleton-card"></div>
-      <div class="skeleton-card"></div>
-    </div>
-  </main>
-
-  <dialog id="playerModal">
-    <div class="modal-head">
-      <strong id="modalTitle">Title</strong>
-      <button class="modal-close" id="modalClose" type="button">✕ Close</button>
-    </div>
-    <video id="modalVideo" controls playsinline preload="metadata"></video>
-    <div class="modal-body">
-      <div id="modalMeta" style="font-size:12px; color:#9aa5b4;"></div>
-      <p class="modal-desc" id="modalDesc"></p>
-    </div>
-  </dialog>
-
-  <script>
-    const $ = (id) => document.getElementById(id);
-
-    const state = {
-      movies: [],
-      featured: [],
-      heroIndex: 0,
-      heroTimer: null,
-      touchStartX: 0
-    };
-
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, (c) => (
-        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
-      ));
-    }
-
-    function thumbOf(m) {
-      return m.thumbnailUrl || m.posterUrl || '';
-    }
-
-    function renderHero() {
-      const list = state.featured;
-      if (!list.length) {
-        $('heroTitle').textContent = 'No Videos Yet';
-        $('heroDesc').textContent = 'Admin panel থেকে ভিডিও আপলোড করলে এখানে Hero Slider দেখাবে।';
-        return;
-      }
-
-      $('heroTrack').innerHTML = list.map((m) => `
-        <div class="hero-slide">
-          <img src="${escapeHtml(thumbOf(m))}" alt="${escapeHtml(m.title)}" decoding="async" />
-        </div>
-      `).join('');
-
-      $('heroDots').innerHTML = list.map((_, i) => `
-        <button class="hero-dot ${i === state.heroIndex ? 'active' : ''}" type="button" data-i="${i}" aria-label="Slide ${i + 1}"></button>
-      `).join('');
-
-      $('heroDots').querySelectorAll('.hero-dot').forEach((dot) => {
-        dot.addEventListener('click', () => goToHero(Number(dot.dataset.i)));
-      });
-
-      syncHeroOverlay();
-    }
-
-    function syncHeroOverlay() {
-      const item = state.featured[state.heroIndex];
-      if (!item) return;
-      $('heroTrack').style.transform = `translate3d(-${state.heroIndex * 100}%, 0, 0)`;
-      $('heroBadge').textContent = item.category || 'Trending';
-      $('heroTitle').textContent = item.title || 'Untitled';
-      $('heroDesc').textContent = item.description || 'Watch now in smooth HD playback.';
-
-      $('heroDots').querySelectorAll('.hero-dot').forEach((d, i) => {
-        d.classList.toggle('active', i === state.heroIndex);
-      });
-    }
-
-    function goToHero(idx) {
-      const len = state.featured.length;
-      if (!len) return;
-      state.heroIndex = (idx + len) % len;
-      syncHeroOverlay();
-      restartHeroTimer();
-    }
-
-    function restartHeroTimer() {
-      clearInterval(state.heroTimer);
-      if (state.featured.length > 1) {
-        state.heroTimer = setInterval(() => goToHero(state.heroIndex + 1), 5500);
-      }
-    }
-
-    $('heroPrev').addEventListener('click', () => goToHero(state.heroIndex - 1));
-    $('heroNext').addEventListener('click', () => goToHero(state.heroIndex + 1));
-
-    $('heroSection').addEventListener('touchstart', (e) => {
-      state.touchStartX = e.changedTouches[0].clientX;
-    }, { passive: true });
-
-    $('heroSection').addEventListener('touchend', (e) => {
-      const diff = e.changedTouches[0].clientX - state.touchStartX;
-      if (Math.abs(diff) > 45) goToHero(diff < 0 ? state.heroIndex + 1 : state.heroIndex - 1);
-    }, { passive: true });
-
-    function openPlayer(movie) {
-      if (!movie) return;
-      clearInterval(state.heroTimer);
-      $('modalTitle').textContent = movie.title || 'Untitled';
-      $('modalMeta').textContent = movie.category || 'General';
-      $('modalDesc').textContent = movie.description || '';
-      const vid = $('modalVideo');
-      vid.src = movie.videoUrl || '';
-      $('playerModal').showModal();
-      vid.play().catch(() => {});
-    }
-
-    $('modalClose').addEventListener('click', () => {
-      const vid = $('modalVideo');
-      vid.pause();
-      vid.removeAttribute('src');
-      vid.load();
-      $('playerModal').close();
-      restartHeroTimer();
-    });
-
-    $('heroPlayBtn').addEventListener('click', () => openPlayer(state.featured[state.heroIndex]));
-    $('heroInfoBtn').addEventListener('click', () => openPlayer(state.featured[state.heroIndex]));
-
-    function buildFilterOptions() {
-      const cats = [...new Set(state.movies.map((m) => (m.category || '').trim()).filter(Boolean))];
-      const sel = $('categorySelect');
-      const prev = sel.value;
-      sel.innerHTML = '<option value="">All</option>' + cats.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-      if (cats.includes(prev)) sel.value = prev;
-    }
-
-    function renderRows() {
-      const q = $('searchInput').value.trim().toLowerCase();
-      const cat = $('categorySelect').value;
-
-      const filtered = state.movies.filter((m) => {
-        const okTitle = !q || (m.title || '').toLowerCase().includes(q) || (m.description || '').toLowerCase().includes(q);
-        const okCat = !cat || m.category === cat;
-        return okTitle && okCat;
-      });
-
-      const container = $('rowsContainer');
-      if (!filtered.length) {
-        container.innerHTML = '<p style="padding:24px 4%; color:#9aa5b4;">কোনো ভিডিও মেলেনি।</p>';
-        return;
-      }
-
-      const groups = new Map();
-      groups.set('All Uploads', filtered);
-      for (const m of filtered) {
-        const key = (m.category || 'General').trim();
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push(m);
-      }
-
-      container.innerHTML = [...groups.entries()].map(([title, items], rIdx) => `
-        <section class="row">
-          <div class="row-head">
-            <h2 class="row-title">${escapeHtml(title)}</h2>
-          </div>
-          <div class="row-wrap">
-            <div class="rail" id="rail-${rIdx}">
-              ${items.map((m) => `
-                <article class="card" data-id="${escapeHtml(m.id)}">
-                  <div class="card-media">
-                    <img src="${escapeHtml(thumbOf(m))}" alt="${escapeHtml(m.title)}" loading="lazy" decoding="async" />
-                  </div>
-                  <div class="card-body">
-                    <div class="card-title">${escapeHtml(m.title || 'Untitled')}</div>
-                    <div class="card-meta">${escapeHtml(m.category || 'General')}</div>
-                  </div>
-                </article>
-              `).join('')}
-            </div>
-            <button class="rail-btn rail-prev" type="button" data-target="rail-${rIdx}" aria-label="Scroll left">‹</button>
-            <button class="rail-btn rail-next" type="button" data-target="rail-${rIdx}" aria-label="Scroll right">›</button>
-          </div>
-        </section>
-      `).join('');
-
-      container.querySelectorAll('.card').forEach((card) => {
-        card.addEventListener('click', () => {
-          const movie = state.movies.find((x) => String(x.id) === String(card.dataset.id));
-          openPlayer(movie);
-        });
-      });
-
-      container.querySelectorAll('.rail-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const rail = $(btn.dataset.target);
-          const step = Math.max(320, rail.clientWidth * 0.78);
-          rail.scrollBy({ left: btn.classList.contains('rail-prev') ? -step : step, behavior: 'smooth' });
-        });
-      });
-    }
-
-    async function init() {
-      try {
-        const res = await fetch('/api/movies', { credentials: 'include' });
-        const data = await res.json();
-        state.movies = Array.isArray(data) ? data : (data.movies || []);
-        state.featured = state.movies.slice(0, 5);
-        buildFilterOptions();
-        renderHero();
-        restartHeroTimer();
-        renderRows();
-      } catch (err) {
-        $('rowsContainer').innerHTML = `<p style="padding:24px 4%; color:#fca5a5;">Failed to load videos: ${escapeHtml(err.message)}</p>`;
-      }
-    }
-
-    $('searchInput').addEventListener('input', renderRows);
-    $('categorySelect').addEventListener('change', renderRows);
-
-    window.addEventListener('scroll', () => {
-      $('navbar').classList.toggle('scrolled', window.scrollY > 24);
-    }, { passive: true });
-
-    init();
-  </script>
-</body>
-</html>
+      justify-content: space-between;
+      padding: 12px 14px;
+      
