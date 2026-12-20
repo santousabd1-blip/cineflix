@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Video Manager Admin</title>
+  <title>Admin Login - StreamAdmin</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -22,9 +22,59 @@
       font-family: system-ui, -apple-system, sans-serif;
       background: var(--bg);
       color: var(--text);
-      display: flex;
       min-height: 100vh;
     }
+    /* LOGIN GATE */
+    .login-gate {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background:
+        radial-gradient(circle at top, rgba(56, 189, 248, 0.16), transparent 55%),
+        var(--bg);
+    }
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .login-badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .login-card h1 { margin: 0 0 6px; font-size: 22px; }
+    .login-card p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+    .field { margin-bottom: 14px; }
+    .pass-wrap { position: relative; }
+    .pass-toggle {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* ADMIN LAYOUT */
+    .app-shell { display: none; min-height: 100vh; }
+    .app-shell.active { display: flex; }
     .sidebar {
       width: 230px;
       background: var(--panel);
@@ -66,7 +116,7 @@
     }
     textarea { min-height: 80px; resize: vertical; }
     .btn {
-      padding: 9px 14px;
+      padding: 10px 14px;
       border: 0;
       border-radius: 8px;
       cursor: pointer;
@@ -78,8 +128,6 @@
     .btn.secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
     .btn.danger { background: var(--danger); color: #fff; }
     .cat-add-row { display: flex; gap: 8px; margin-top: 8px; }
-
-    /* Multiple auto thumbnails */
     .thumb-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
@@ -87,23 +135,15 @@
       margin-top: 12px;
     }
     .thumb-item {
-      position: relative;
       border: 2px solid var(--border);
       border-radius: 8px;
       overflow: hidden;
       cursor: pointer;
       background: var(--card);
     }
-    .thumb-item.active { border-color: var(--ok); box-shadow: 0 0 0 2px rgba(34,197,94,.25); }
+    .thumb-item.active { border-color: var(--ok); }
     .thumb-item img { width: 100%; height: 74px; object-fit: cover; display: block; }
-    .thumb-tag {
-      font-size: 11px;
-      padding: 3px 6px;
-      background: rgba(15,23,42,.85);
-      color: var(--text);
-      text-align: center;
-    }
-
+    .thumb-tag { font-size: 11px; padding: 3px 6px; background: rgba(15,23,42,.85); text-align: center; }
     .progress-wrap {
       width: 100%;
       height: 10px;
@@ -132,9 +172,8 @@
     }
     dialog video { width: 100%; border-radius: 8px; background: #000; }
 
-    /* Mobile Responsive */
     @media (max-width: 768px) {
-      body { flex-direction: column; }
+      .app-shell.active { flex-direction: column; }
       .sidebar {
         width: 100%;
         border-right: 0;
@@ -143,10 +182,7 @@
         align-items: center;
         overflow-x: auto;
         padding: 10px 12px;
-        gap: 6px;
       }
-      .brand { margin: 0 8px 0 0; font-size: 16px; white-space: nowrap; }
-      .side-link { white-space: nowrap; padding: 8px 10px; font-size: 13px; }
       .main { padding: 12px; }
       .panel { padding: 12px; }
       .thumb-grid { grid-template-columns: repeat(2, 1fr); }
@@ -154,96 +190,126 @@
   </style>
 </head>
 <body>
-  <aside class="sidebar">
-    <div class="brand">StreamAdmin</div>
-    <a class="side-link active" href="#uploadSection">Upload / Edit</a>
-    <a class="side-link" href="#manageSection">Manage Videos</a>
-  </aside>
+  <!-- LOGIN PAGE -->
+  <section class="login-gate" id="loginGate">
+    <form class="login-card" id="loginForm">
+      <span class="login-badge">ADMIN ACCESS</span>
+      <h1>Welcome Back</h1>
+      <p>ভিডিও আপলোড ও ম্যানেজ করতে অ্যাডমিন অ্যাকাউন্টে লগইন করো।</p>
 
-  <main class="main">
-    <div class="topbar">
-      <h2 style="margin:0;">Video Upload & Manager</h2>
-      <button class="btn secondary" id="newUploadBtn" type="button">+ New Video</button>
-    </div>
+      <div class="field">
+        <label for="loginUsername">Username / Email</label>
+        <input id="loginUsername" name="username" type="text" required autocomplete="username" placeholder="admin" />
+      </div>
 
-    <div id="globalMessage" class="msg"></div>
+      <div class="field">
+        <label for="loginPassword">Password</label>
+        <div class="pass-wrap">
+          <input id="loginPassword" name="password" type="password" required autocomplete="current-password" placeholder="••••••••" />
+          <button class="pass-toggle" id="togglePassBtn" type="button">SHOW</button>
+        </div>
+      </div>
 
-    <section class="panel" id="uploadSection">
-      <h3 id="formTitle" style="margin-top:0;">Upload New Video</h3>
-      <form id="movieForm">
-        <input type="hidden" name="id" />
-        <div class="grid-2">
-          <div>
-            <label for="title">Title</label>
-            <input id="title" name="title" required placeholder="Movie / Video title" />
-          </div>
-          <div>
-            <label for="category">Category</label>
-            <select id="category" name="category"></select>
-            <div class="cat-add-row">
-              <input id="newCategoryInput" type="text" placeholder="নতুন ক্যাটাগরি নাম..." />
-              <button class="btn secondary" id="addCategoryBtn" type="button">+ Add</button>
+      <button class="btn" id="loginBtn" type="submit" style="width:100%;">Login to Admin</button>
+      <div class="msg err" id="loginError"></div>
+    </form>
+  </section>
+
+  <!-- ADMIN PANEL -->
+  <div class="app-shell" id="appShell">
+    <aside class="sidebar">
+      <div class="brand">StreamAdmin</div>
+      <a class="side-link active" href="#uploadSection">Upload / Edit</a>
+      <a class="side-link" href="#manageSection">Manage Videos</a>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <h2 style="margin:0;">Video Upload & Manager</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn secondary" id="newUploadBtn" type="button">+ New Video</button>
+          <button class="btn danger" id="logoutBtn" type="button">Logout</button>
+        </div>
+      </div>
+
+      <div id="globalMessage" class="msg"></div>
+
+      <section class="panel" id="uploadSection">
+        <h3 id="formTitle" style="margin-top:0;">Upload New Video</h3>
+        <form id="movieForm">
+          <input type="hidden" name="id" />
+          <div class="grid-2">
+            <div>
+              <label for="title">Title</label>
+              <input id="title" name="title" required placeholder="Movie / Video title" />
+            </div>
+            <div>
+              <label for="category">Category</label>
+              <select id="category" name="category"></select>
+              <div class="cat-add-row">
+                <input id="newCategoryInput" type="text" placeholder="নতুন ক্যাটাগরি নাম..." />
+                <button class="btn secondary" id="addCategoryBtn" type="button">+ Add</button>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div style="margin-top: 12px;">
-          <label for="description">Description</label>
-          <textarea id="description" name="description" placeholder="Short description..."></textarea>
-        </div>
-
-        <div class="grid-2" style="margin-top: 12px;">
-          <div>
-            <label for="video">Video File (Auto 4 Thumbnails)</label>
-            <input id="video" name="video" type="file" accept="video/*" />
+          <div style="margin-top: 12px;">
+            <label for="description">Description</label>
+            <textarea id="description" name="description" placeholder="Short description..."></textarea>
           </div>
-          <div>
-            <label for="poster">Custom Thumbnail (Optional)</label>
-            <input id="poster" name="poster" type="file" accept="image/*" />
+
+          <div class="grid-2" style="margin-top: 12px;">
+            <div>
+              <label for="video">Video File (Auto 4 Thumbnails)</label>
+              <input id="video" name="video" type="file" accept="video/*" />
+            </div>
+            <div>
+              <label for="poster">Custom Thumbnail (Optional)</label>
+              <input id="poster" name="poster" type="file" accept="image/*" />
+            </div>
           </div>
+
+          <div style="margin-top: 12px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:13px; color:var(--muted);">ভিডিও দিলে ৪টা থাম্বনেইল আসবে—যেকোনো একটায় ক্লিক করো:</span>
+            <button class="btn secondary" id="regrabThumbBtn" type="button">Re-generate Thumbs</button>
+          </div>
+          <div class="thumb-grid" id="thumbGrid"></div>
+
+          <div class="progress-wrap" id="progressWrap">
+            <div class="progress-bar" id="progressBar"></div>
+          </div>
+
+          <div style="margin-top: 14px; display: flex; gap: 10px; align-items: center; flex-wrap:wrap;">
+            <button class="btn" id="saveButton" type="submit">Upload & Save</button>
+            <button class="btn secondary" id="cancelEditBtn" type="button" hidden>Cancel Edit</button>
+            <span id="formStatus" class="msg err"></span>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel" id="manageSection">
+        <h3 style="margin-top:0;">Manage Videos</h3>
+        <div class="controls">
+          <input id="searchInput" placeholder="Search by title..." style="max-width: 260px;" />
+          <select id="filterCategory" style="max-width: 200px;"></select>
+          <button class="btn secondary" id="refreshBtn" type="button">Refresh</button>
         </div>
-
-        <div style="margin-top: 12px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-          <span style="font-size:13px; color:var(--muted);">ভিডিও দিলে ৪টা থাম্বনেইল আসবে—যেকোনো একটায় ক্লিক করে বেছে নাও:</span>
-          <button class="btn secondary" id="regrabThumbBtn" type="button">Re-generate Thumbs</button>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Thumb</th>
+                <th>Title</th>
+                <th>Category</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="moviesTableBody"></tbody>
+          </table>
         </div>
-        <div class="thumb-grid" id="thumbGrid"></div>
-
-        <div class="progress-wrap" id="progressWrap">
-          <div class="progress-bar" id="progressBar"></div>
-        </div>
-
-        <div style="margin-top: 14px; display: flex; gap: 10px; align-items: center; flex-wrap:wrap;">
-          <button class="btn" id="saveButton" type="submit">Upload & Save</button>
-          <button class="btn secondary" id="cancelEditBtn" type="button" hidden>Cancel Edit</button>
-          <span id="formStatus" class="msg err"></span>
-        </div>
-      </form>
-    </section>
-
-    <section class="panel" id="manageSection">
-      <h3 style="margin-top:0;">Manage Videos</h3>
-      <div class="controls">
-        <input id="searchInput" placeholder="Search by title..." style="max-width: 260px;" />
-        <select id="filterCategory" style="max-width: 200px;"></select>
-        <button class="btn secondary" id="refreshBtn" type="button">Refresh</button>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Thumb</th>
-              <th>Title</th>
-              <th>Category</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="moviesTableBody"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
+      </section>
+    </main>
+  </div>
 
   <dialog id="previewDialog">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -256,20 +322,76 @@
   <script>
     const $ = (id) => document.getElementById(id);
     const CAT_STORAGE_KEY = 'admin_custom_categories_v1';
-
-    const state = {
-      movies: [],
-      categories: [],
-      autoThumbs: [],       // [{ blob, url, label }]
-      selectedThumbIdx: 0,
-      customPosterBlob: null
-    };
+    const state = { movies: [], categories: [], autoThumbs: [], selectedThumbIdx: 0 };
 
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, (c) => (
         { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
       ));
     }
+
+    function showLoginGate(msg = '') {
+      $('appShell').classList.remove('active');
+      $('loginGate').style.display = 'flex';
+      $('loginError').textContent = msg;
+    }
+
+    function showAdminPanel() {
+      $('loginGate').style.display = 'none';
+      $('appShell').classList.add('active');
+      $('loginError').textContent = '';
+    }
+
+    async function apiFetch(url, options = {}) {
+      const res = await fetch(url, { credentials: 'include', ...options });
+      const text = await res.text();
+      let json = null;
+      try { json = text ? JSON.parse(text) : null; } catch {}
+      const errMsg = json?.error || json?.message || text || `HTTP ${res.status}`;
+      if (res.status === 401 || /please log in first/i.test(errMsg)) {
+        showLoginGate('সেশন শেষ বা লগইন করা নেই। আবার লগইন করো।');
+        throw new Error('Please log in first');
+      }
+      if (!res.ok) throw new Error(errMsg);
+      return json ?? {};
+    }
+
+    $('togglePassBtn').addEventListener('click', () => {
+      const inp = $('loginPassword');
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      $('togglePassBtn').textContent = isPass ? 'HIDE' : 'SHOW';
+    });
+
+    $('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = $('loginBtn');
+      btn.disabled = true;
+      btn.textContent = 'Logging in...';
+      $('loginError').textContent = '';
+      try {
+        await apiFetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: $('loginUsername').value.trim(),
+            password: $('loginPassword').value
+          })
+        });
+        showAdminPanel();
+        await listMovies();
+      } catch (err) {
+        $('loginError').textContent = err.message || 'Login failed';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Login to Admin';
+      }
+    });
+
+    $('logoutBtn').addEventListener('click', async () => {
+      try { await fetch('/api/logout', { method: 'POST', credentials: 'include' }); } catch {}
+      showLoginGate('Logged out.');
+    });
 
     function setMessage(text, isError = false) {
       const el = $('globalMessage');
@@ -278,19 +400,12 @@
     }
 
     function loadSavedCategories() {
-      try {
-        const raw = JSON.parse(localStorage.getItem(CAT_STORAGE_KEY) || '[]');
-        return Array.isArray(raw) ? raw : [];
-      } catch {
-        return [];
-      }
+      try { return JSON.parse(localStorage.getItem(CAT_STORAGE_KEY) || '[]') || []; } catch { return []; }
     }
-
     function saveCategories(list) {
       localStorage.setItem(CAT_STORAGE_KEY, JSON.stringify([...new Set(list)]));
     }
-
-    function renderCategorySelects(preferredCategory = '') {
+    function renderCategorySelects(preferred = '') {
       const fromMovies = state.movies.map((m) => (m.category || '').trim()).filter(Boolean);
       const saved = loadSavedCategories();
       const defaults = ['Action', 'Drama', 'Comedy', 'Tech'];
@@ -298,32 +413,23 @@
       state.categories = merged;
       saveCategories(merged);
 
-      const catSelect = $('category');
-      const filterSelect = $('filterCategory');
-      const prevCat = preferredCategory || catSelect.value;
-      const prevFilter = filterSelect.value;
-
-      catSelect.innerHTML = merged.length
-        ? merged.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')
-        : '<option value="General">General</option>';
-
-      filterSelect.innerHTML =
-        '<option value="">All Categories</option>' +
-        merged.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-
-      if (prevCat && [...catSelect.options].some((o) => o.value === prevCat)) catSelect.value = prevCat;
-      if (prevFilter && [...filterSelect.options].some((o) => o.value === prevFilter)) filterSelect.value = prevFilter;
+      const catSel = $('category');
+      const fltSel = $('filterCategory');
+      const prevCat = preferred || catSel.value;
+      const prevFlt = fltSel.value;
+      catSel.innerHTML = merged.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      fltSel.innerHTML = '<option value="">All Categories</option>' + merged.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      if (prevCat && [...catSel.options].some((o) => o.value === prevCat)) catSel.value = prevCat;
+      if (prevFlt && [...fltSel.options].some((o) => o.value === prevFlt)) fltSel.value = prevFlt;
     }
 
     $('addCategoryBtn').addEventListener('click', () => {
-      const input = $('newCategoryInput');
-      const name = input.value.trim();
+      const name = $('newCategoryInput').value.trim();
       if (!name) return;
       state.categories = [...new Set([...state.categories, name])];
       saveCategories(state.categories);
       renderCategorySelects(name);
-      input.value = '';
-      setMessage(`Category "${name}" added.`);
+      $('newCategoryInput').value = '';
     });
 
     function seekAndCapture(video, timeSec) {
@@ -332,19 +438,12 @@
         const onSeeked = () => {
           cleanup();
           const canvas = document.createElement('canvas');
-          canvas.width = 640;
-          canvas.height = 360;
+          canvas.width = 640; canvas.height = 360;
           canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-          canvas.toBlob((blob) => {
-            if (!blob) return reject(new Error('Frame capture failed'));
-            resolve({ blob, url: URL.createObjectURL(blob), label: `${clamped.toFixed(1)}s` });
-          }, 'image/jpeg', 0.85);
+          canvas.toBlob((blob) => blob ? resolve({ blob, url: URL.createObjectURL(blob), label: `${clamped.toFixed(1)}s` }) : reject(new Error('Frame fail')), 'image/jpeg', 0.85);
         };
-        const onError = () => { cleanup(); reject(new Error('Seek failed')); };
-        const cleanup = () => {
-          video.removeEventListener('seeked', onSeeked);
-          video.removeEventListener('error', onError);
-        };
+        const onError = () => { cleanup(); reject(new Error('Seek fail')); };
+        const cleanup = () => { video.removeEventListener('seeked', onSeeked); video.removeEventListener('error', onError); };
         video.addEventListener('seeked', onSeeked);
         video.addEventListener('error', onError);
         video.currentTime = clamped;
@@ -352,33 +451,15 @@
     }
 
     function renderThumbGrid() {
-      const grid = $('thumbGrid');
       const customFile = $('poster').files[0];
       const items = [];
-
-      if (customFile) {
-        items.push({ label: 'Custom', url: URL.createObjectURL(customFile), isCustom: true, idx: -1 });
-      }
-      state.autoThumbs.forEach((t, idx) => {
-        items.push({ label: t.label, url: t.url, isCustom: false, idx });
-      });
-
-      if (!items.length) {
-        grid.innerHTML = '';
-        return;
-      }
-
-      grid.innerHTML = items.map((item) => {
-        const isActive = item.isCustom ? true : (!customFile && item.idx === state.selectedThumbIdx);
-        return `
-          <div class="thumb-item ${isActive ? 'active' : ''}" data-idx="${item.idx}" data-custom="${item.isCustom ? '1' : '0'}">
-            <img src="${item.url}" alt="${escapeHtml(item.label)}" />
-            <div class="thumb-tag">${escapeHtml(item.label)}</div>
-          </div>
-        `;
+      if (customFile) items.push({ label: 'Custom', url: URL.createObjectURL(customFile), isCustom: true, idx: -1 });
+      state.autoThumbs.forEach((t, idx) => items.push({ label: t.label, url: t.url, isCustom: false, idx }));
+      $('thumbGrid').innerHTML = items.map((item) => {
+        const active = item.isCustom ? true : (!customFile && item.idx === state.selectedThumbIdx);
+        return `<div class="thumb-item ${active ? 'active' : ''}" data-idx="${item.idx}" data-custom="${item.isCustom ? '1' : '0'}"><img src="${item.url}" /><div class="thumb-tag">${escapeHtml(item.label)}</div></div>`;
       }).join('');
-
-      grid.querySelectorAll('.thumb-item').forEach((el) => {
+      $('thumbGrid').querySelectorAll('.thumb-item').forEach((el) => {
         el.addEventListener('click', () => {
           if (el.dataset.custom === '1') return;
           $('poster').value = '';
@@ -390,92 +471,48 @@
 
     async function generateMultipleThumbnails(file) {
       state.autoThumbs.forEach((t) => URL.revokeObjectURL(t.url));
-      state.autoThumbs = [];
-      state.selectedThumbIdx = 0;
-
+      state.autoThumbs = []; state.selectedThumbIdx = 0;
       const srcUrl = URL.createObjectURL(file);
       const video = document.createElement('video');
-      video.src = srcUrl;
-      video.muted = true;
-      video.playsInline = true;
-      video.preload = 'metadata';
-
+      video.src = srcUrl; video.muted = true; video.playsInline = true; video.preload = 'metadata';
       try {
-        await new Promise((resolve, reject) => {
-          video.onloadedmetadata = resolve;
-          video.onerror = () => reject(new Error('Cannot read video metadata'));
-        });
-
+        await new Promise((res, rej) => { video.onloadedmetadata = res; video.onerror = rej; });
         const dur = video.duration || 10;
-        const times = [dur * 0.1, dur * 0.25, dur * 0.5, dur * 0.75];
-        const thumbs = [];
-        for (const t of times) {
-          try {
-            thumbs.push(await seekAndCapture(video, t));
-          } catch {}
+        for (const t of [dur * 0.1, dur * 0.25, dur * 0.5, dur * 0.75]) {
+          try { state.autoThumbs.push(await seekAndCapture(video, t)); } catch {}
         }
-        state.autoThumbs = thumbs;
         renderThumbGrid();
-      } finally {
-        URL.revokeObjectURL(srcUrl);
-      }
+      } finally { URL.revokeObjectURL(srcUrl); }
     }
 
-    $('video').addEventListener('change', async () => {
-      const file = $('video').files[0];
-      if (!file) return;
-      $('formStatus').textContent = 'Generating thumbnails...';
-      try {
-        await generateMultipleThumbnails(file);
-        $('formStatus').textContent = '';
-      } catch (err) {
-        $('formStatus').textContent = err.message;
-      }
-    });
-
-    $('regrabThumbBtn').addEventListener('click', async () => {
-      const file = $('video').files[0];
-      if (!file) return setMessage('আগে একটা ভিডিও সিলেক্ট করো।', true);
-      await generateMultipleThumbnails(file);
-    });
-
+    $('video').addEventListener('change', () => { const f = $('video').files[0]; if (f) generateMultipleThumbnails(f); });
+    $('regrabThumbBtn').addEventListener('click', () => { const f = $('video').files[0]; if (f) generateMultipleThumbnails(f); });
     $('poster').addEventListener('change', renderThumbGrid);
 
     function uploadWithProgress(url, method, formData) {
       return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         xhr.open(method, url);
+        xhr.withCredentials = true;
         $('progressWrap').style.display = 'block';
         $('progressBar').style.width = '0%';
-
-        xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable) {
-            $('progressBar').style.width = Math.round((e.loaded / e.total) * 100) + '%';
-          }
-        };
+        xhr.upload.onprogress = (e) => { if (e.lengthComputable) $('progressBar').style.width = Math.round((e.loaded / e.total) * 100) + '%'; };
         xhr.onload = () => {
           $('progressWrap').style.display = 'none';
-          if (xhr.status >= 200 && xhr.status < 300) {
-            try { resolve(JSON.parse(xhr.responseText || '{}')); } catch { resolve({}); }
-          } else {
-            reject(new Error(xhr.responseText || `HTTP ${xhr.status}`));
-          }
+          if (xhr.status === 401) { showLoginGate('Please log in first'); return reject(new Error('Please log in first')); }
+          if (xhr.status >= 200 && xhr.status < 300) resolve(JSON.parse(xhr.responseText || '{}'));
+          else reject(new Error(xhr.responseText || `HTTP ${xhr.status}`));
         };
-        xhr.onerror = () => {
-          $('progressWrap').style.display = 'none';
-          reject(new Error('Network error during upload'));
-        };
+        xhr.onerror = () => { $('progressWrap').style.display = 'none'; reject(new Error('Upload failed')); };
         xhr.send(formData);
       });
     }
 
     function resetForm() {
       const form = $('movieForm');
-      form.reset();
-      form.elements.id.value = '';
+      form.reset(); form.elements.id.value = '';
       state.autoThumbs.forEach((t) => URL.revokeObjectURL(t.url));
-      state.autoThumbs = [];
-      state.selectedThumbIdx = 0;
+      state.autoThumbs = []; state.selectedThumbIdx = 0;
       $('thumbGrid').innerHTML = '';
       $('formTitle').textContent = 'Upload New Video';
       $('saveButton').textContent = 'Upload & Save';
@@ -486,59 +523,38 @@
     $('newUploadBtn').addEventListener('click', resetForm);
     $('cancelEditBtn').addEventListener('click', resetForm);
 
-    $('movieForm').addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const form = event.target;
+    $('movieForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
       const id = form.elements.id.value.trim();
       const btn = $('saveButton');
-      btn.disabled = true;
-      btn.textContent = 'Saving...';
-      $('formStatus').textContent = '';
-
+      btn.disabled = true; btn.textContent = 'Saving...';
       try {
         const data = new FormData();
-        const catVal = form.elements.category.value;
         data.append('title', form.elements.title.value.trim());
-        data.append('category', catVal);
+        data.append('category', form.elements.category.value);
         data.append('description', form.elements.description.value.trim());
-
         const video = form.elements.video.files[0];
         const poster = form.elements.poster.files[0];
-
         if (video) data.append('video', video);
-        if (poster) {
-          data.append('poster', poster);
-        } else if (state.autoThumbs[state.selectedThumbIdx]?.blob) {
-          data.append('poster', state.autoThumbs[state.selectedThumbIdx].blob, 'auto-thumbnail.jpg');
-        }
+        if (poster) data.append('poster', poster);
+        else if (state.autoThumbs[state.selectedThumbIdx]?.blob) data.append('poster', state.autoThumbs[state.selectedThumbIdx].blob, 'auto-thumbnail.jpg');
 
-        const url = id ? `/api/movies/${encodeURIComponent(id)}` : '/api/movies';
-        const method = id ? 'PUT' : 'POST';
-        await uploadWithProgress(url, method, data);
-
-        setMessage(id ? 'Updated successfully!' : 'Uploaded with selected thumbnail!');
+        await uploadWithProgress(id ? `/api/movies/${encodeURIComponent(id)}` : '/api/movies', id ? 'PUT' : 'POST', data);
+        setMessage(id ? 'Updated!' : 'Uploaded!');
         resetForm();
         await listMovies();
-      } catch (err) {
-        $('formStatus').textContent = err.message;
-      } finally {
-        btn.disabled = false;
-        btn.textContent = id ? 'Save Changes' : 'Upload & Save';
-      }
+      } catch (err) { $('formStatus').textContent = err.message; }
+      finally { btn.disabled = false; btn.textContent = id ? 'Save Changes' : 'Upload & Save'; }
     });
 
     function renderMovies() {
       const q = $('searchInput').value.trim().toLowerCase();
       const cat = $('filterCategory').value;
-      const filtered = state.movies.filter((m) => {
-        const matchTitle = !q || (m.title || '').toLowerCase().includes(q);
-        const matchCat = !cat || m.category === cat;
-        return matchTitle && matchCat;
-      });
-
-      $('moviesTableBody').innerHTML = filtered.map((m) => `
+      const rows = state.movies.filter((m) => (!q || (m.title || '').toLowerCase().includes(q)) && (!cat || m.category === cat));
+      $('moviesTableBody').innerHTML = rows.map((m) => `
         <tr>
-          <td><img src="${escapeHtml(m.thumbnailUrl || m.posterUrl || '')}" alt="" /></td>
+          <td><img src="${escapeHtml(m.thumbnailUrl || m.posterUrl || '')}" /></td>
           <td><strong>${escapeHtml(m.title || '')}</strong></td>
           <td>${escapeHtml(m.category || '')}</td>
           <td class="actions">
@@ -551,38 +567,30 @@
     }
 
     async function listMovies() {
-      const res = await fetch('/api/movies');
-      const data = await res.json();
+      const data = await apiFetch('/api/movies');
       state.movies = Array.isArray(data) ? data : (data.movies || []);
       renderCategorySelects();
       renderMovies();
     }
 
     window.openPreview = (id) => {
-      const movie = state.movies.find((m) => String(m.id) === String(id));
-      if (!movie) return;
-      $('previewTitle').textContent = movie.title || 'Preview';
-      $('previewVideo').src = movie.videoUrl || '';
+      const m = state.movies.find((x) => String(x.id) === String(id));
+      if (!m) return;
+      $('previewTitle').textContent = m.title || 'Preview';
+      $('previewVideo').src = m.videoUrl || '';
       $('previewDialog').showModal();
     };
-
-    $('closePreviewBtn').addEventListener('click', () => {
-      $('previewVideo').pause();
-      $('previewDialog').close();
-    });
+    $('closePreviewBtn').addEventListener('click', () => { $('previewVideo').pause(); $('previewDialog').close(); });
 
     window.startEdit = (id) => {
-      const movie = state.movies.find((m) => String(m.id) === String(id));
-      if (!movie) return;
+      const m = state.movies.find((x) => String(x.id) === String(id));
+      if (!m) return;
       const form = $('movieForm');
-      form.elements.id.value = movie.id;
-      form.elements.title.value = movie.title || '';
-      renderCategorySelects(movie.category || '');
-      form.elements.description.value = movie.description || '';
-      $('thumbGrid').innerHTML = (movie.thumbnailUrl || movie.posterUrl)
-        ? `<div class="thumb-item active"><img src="${escapeHtml(movie.thumbnailUrl || movie.posterUrl)}" alt="Current" /><div class="thumb-tag">Current</div></div>`
-        : '';
-      $('formTitle').textContent = `Edit: ${movie.title || ''}`;
+      form.elements.id.value = m.id;
+      form.elements.title.value = m.title || '';
+      renderCategorySelects(m.category || '');
+      form.elements.description.value = m.description || '';
+      $('formTitle').textContent = `Edit: ${m.title || ''}`;
       $('saveButton').textContent = 'Save Changes';
       $('cancelEditBtn').hidden = false;
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -590,8 +598,8 @@
 
     window.deleteMovie = async (id) => {
       if (!confirm('Delete this video?')) return;
-      await fetch(`/api/movies/${encodeURIComponent(id)}`, { method: 'DELETE' });
-      setMessage('Video deleted.');
+      await apiFetch(`/api/movies/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      setMessage('Deleted.');
       await listMovies();
     };
 
@@ -599,15 +607,10 @@
     $('filterCategory').addEventListener('change', renderMovies);
     $('refreshBtn').addEventListener('click', listMovies);
 
-    document.querySelectorAll('.side-link[href^="#"]').forEach((link) => {
-      link.addEventListener('click', () => {
-        document.querySelectorAll('.side-link').forEach((item) => item.classList.remove('active'));
-        link.classList.add('active');
-      });
-    });
-
     renderCategorySelects();
-    listMovies().catch((e) => setMessage(e.message, true));
+    listMovies()
+      .then(() => showAdminPanel())
+      .catch(() => showLoginGate());
   </script>
 </body>
 </html>
