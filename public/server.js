@@ -1,4 +1,3 @@
-
 const express = require('express');
 const session = require('express-session');
 const helmet = require('helmet');
@@ -158,17 +157,25 @@ async function saveVisitors(visitors) {
 
 async function getSettings() {
   const settings = await getJson(KEYS.settings, {
-    requireVisitorLogin: true
+    requireVisitorLogin: true,
+    customBannerHtml: ''
   });
 
   return {
-    requireVisitorLogin:
-      settings?.requireVisitorLogin !== false
+    requireVisitorLogin: settings?.requireVisitorLogin !== false,
+    customBannerHtml: typeof settings?.customBannerHtml === 'string'
+      ? settings.customBannerHtml
+      : ''
   };
 }
 
 async function saveSettings(settings) {
-  await putJson(KEYS.settings, settings);
+  await putJson(KEYS.settings, {
+    requireVisitorLogin: settings?.requireVisitorLogin !== false,
+    customBannerHtml: typeof settings?.customBannerHtml === 'string'
+      ? settings.customBannerHtml.slice(0, 15000)
+      : ''
+  });
 }
 
 // =====================================
@@ -213,8 +220,7 @@ async function recordMovieView(movie) {
     viewedAt: now
   });
 
-  analytics.recentActivity =
-    analytics.recentActivity.slice(0, 20);
+  analytics.recentActivity = analytics.recentActivity.slice(0, 20);
 
   await putJson(KEYS.analytics, analytics);
 }
@@ -293,19 +299,6 @@ function requireAdmin(req, res, next) {
   }
 
   next();
-}
-
-function requireViewer(req, res, next) {
-  if (
-    req.session?.isAdmin ||
-    req.session?.visitorId
-  ) {
-    return next();
-  }
-
-  return res.status(401).json({
-    error: 'Please log in to watch videos.'
-  });
 }
 
 function cleanFile(file) {
@@ -396,8 +389,33 @@ app.get('/health', (req, res) => {
 });
 
 // =====================================
-// LOGIN STATUS
+// SESSION / LOGIN STATUS
 // =====================================
+
+app.get('/api/me', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+
+  if (req.session?.isAdmin) {
+    return res.json({
+      authenticated: true,
+      role: 'admin',
+      username: 'Shanto'
+    });
+  }
+
+  if (req.session?.visitorId) {
+    return res.json({
+      authenticated: true,
+      role: 'visitor',
+      username: req.session.visitorUsername || null
+    });
+  }
+
+  res.json({
+    authenticated: false,
+    role: null
+  });
+});
 
 app.get('/api/status', async (req, res) => {
   try {
@@ -474,7 +492,7 @@ app.post('/api/setup', async (req, res) => {
           });
         }
 
-        res.json({ success: true });
+        res.json({ success: true, role: 'admin' });
       });
     });
   } catch (error) {
@@ -521,7 +539,7 @@ app.post('/api/login', loginLimiter, async (req, res) => {
           });
         }
 
-        res.json({ success: true });
+        res.json({ success: true, role: 'admin' });
       });
     });
   } catch (error) {
@@ -536,61 +554,58 @@ app.post('/api/login', loginLimiter, async (req, res) => {
 // VISITOR LOGIN
 // =====================================
 
-app.post(
-  '/api/visitor/login',
-  loginLimiter,
-  async (req, res) => {
-    try {
-      const username = String(req.body.username || '').trim();
-      const password = String(req.body.password || '');
+app.post('/api/visitor/login', loginLimiter, async (req, res) => {
+  try {
+    const username = String(req.body.username || '').trim();
+    const password = String(req.body.password || '');
 
-      const visitors = await getVisitors();
+    const visitors = await getVisitors();
 
-      const visitor = visitors.find(
-        item => item.username.toLowerCase() === username.toLowerCase()
-      );
+    const visitor = visitors.find(
+      item => item.username.toLowerCase() === username.toLowerCase()
+    );
 
-      if (
-        !visitor ||
-        visitor.active === false ||
-        !(await bcrypt.compare(password, visitor.password))
-      ) {
-        return res.status(401).json({
-          error: 'Incorrect username or password, or account disabled.'
+    if (
+      !visitor ||
+      visitor.active === false ||
+      !(await bcrypt.compare(password, visitor.password))
+    ) {
+      return res.status(401).json({
+        error: 'Incorrect username or password, or account disabled.'
+      });
+    }
+
+    req.session.regenerate(error => {
+      if (error) {
+        return res.status(500).json({
+          error: 'Login failed.'
         });
       }
 
-      req.session.regenerate(error => {
-        if (error) {
+      req.session.visitorId = visitor.id;
+      req.session.visitorUsername = visitor.username;
+
+      req.session.save(saveError => {
+        if (saveError) {
           return res.status(500).json({
-            error: 'Login failed.'
+            error: 'Could not save login session.'
           });
         }
 
-        req.session.visitorId = visitor.id;
-        req.session.visitorUsername = visitor.username;
-
-        req.session.save(saveError => {
-          if (saveError) {
-            return res.status(500).json({
-              error: 'Could not save login session.'
-            });
-          }
-
-          res.json({
-            success: true,
-            username: visitor.username
-          });
+        res.json({
+          success: true,
+          role: 'visitor',
+          username: visitor.username
         });
       });
-    } catch (error) {
-      console.error('Visitor login error:', error);
-      res.status(500).json({
-        error: 'Visitor login failed.'
-      });
-    }
+    });
+  } catch (error) {
+    console.error('Visitor login error:', error);
+    res.status(500).json({
+      error: 'Visitor login failed.'
+    });
   }
-);
+});
 
 // =====================================
 // ADMIN: VISITOR ACCOUNTS
@@ -760,19 +775,33 @@ app.post('/api/visitor/logout', (req, res) => {
 });
 
 // =====================================
-// ADMIN: WEBSITE SETTINGS
+// PUBLIC + ADMIN WEBSITE SETTINGS
 // =====================================
+
+app.get('/api/settings', async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    const settings = await getSettings();
+
+    res.json({
+      requireVisitorLogin: settings.requireVisitorLogin,
+      customBannerHtml: settings.customBannerHtml
+    });
+  } catch (error) {
+    console.error('Public settings error:', error);
+    res.status(500).json({
+      error: 'Could not load website settings.'
+    });
+  }
+});
 
 app.get('/api/admin/settings', requireAdmin, async (req, res) => {
   try {
     res.set('Cache-Control', 'no-store');
-
     const settings = await getSettings();
-
     res.json(settings);
   } catch (error) {
     console.error('Settings load error:', error);
-
     res.status(500).json({
       error: 'Could not load website settings.'
     });
@@ -781,14 +810,21 @@ app.get('/api/admin/settings', requireAdmin, async (req, res) => {
 
 app.put('/api/admin/settings', requireAdmin, async (req, res) => {
   try {
-    if (typeof req.body.requireVisitorLogin !== 'boolean') {
-      return res.status(400).json({
-        error: 'Invalid settings value.'
-      });
-    }
+    const current = await getSettings();
+
+    const requireVisitorLogin =
+      typeof req.body.requireVisitorLogin === 'boolean'
+        ? req.body.requireVisitorLogin
+        : current.requireVisitorLogin;
+
+    const customBannerHtml =
+      typeof req.body.customBannerHtml === 'string'
+        ? req.body.customBannerHtml.slice(0, 15000)
+        : current.customBannerHtml;
 
     const settings = {
-      requireVisitorLogin: req.body.requireVisitorLogin
+      requireVisitorLogin,
+      customBannerHtml
     };
 
     await saveSettings(settings);
@@ -800,7 +836,6 @@ app.put('/api/admin/settings', requireAdmin, async (req, res) => {
     });
   } catch (error) {
     console.error('Settings save error:', error);
-
     res.status(500).json({
       error: 'Could not save website settings.'
     });
@@ -811,46 +846,39 @@ app.put('/api/admin/settings', requireAdmin, async (req, res) => {
 // ADMIN: ANALYTICS API
 // =====================================
 
-app.get(
-  '/api/admin/analytics',
-  requireAdmin,
-  async (req, res) => {
-    try {
-      res.set('Cache-Control', 'no-store');
+app.get('/api/admin/analytics', requireAdmin, async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
 
-      const [movies, visitors, analytics] =
-        await Promise.all([
-          getMovies(),
-          getVisitors(),
-          getAnalytics()
-        ]);
+    const [movies, visitors, analytics] = await Promise.all([
+      getMovies(),
+      getVisitors(),
+      getAnalytics()
+    ]);
 
-      const movieStats = movies.map(movie => ({
-        id: movie.id,
-        title: movie.title,
-        views: analytics.movies[movie.id]?.views || 0,
-        lastViewed:
-          analytics.movies[movie.id]?.lastViewed || null
-      }));
+    const movieStats = movies.map(movie => ({
+      id: movie.id,
+      title: movie.title,
+      views: analytics.movies[movie.id]?.views || 0,
+      lastViewed: analytics.movies[movie.id]?.lastViewed || null
+    }));
 
-      movieStats.sort((a, b) => b.views - a.views);
+    movieStats.sort((a, b) => b.views - a.views);
 
-      res.json({
-        totalMovies: movies.length,
-        totalVisitors: visitors.length,
-        totalViews: analytics.totalViews,
-        topMovies: movieStats.slice(0, 10),
-        recentActivity: analytics.recentActivity
-      });
-    } catch (error) {
-      console.error('Analytics error:', error);
-
-      res.status(500).json({
-        error: 'Could not load analytics.'
-      });
-    }
+    res.json({
+      totalMovies: movies.length,
+      totalVisitors: visitors.length,
+      totalViews: analytics.totalViews,
+      topMovies: movieStats.slice(0, 10),
+      recentActivity: analytics.recentActivity
+    });
+  } catch (error) {
+    console.error('Analytics error:', error);
+    res.status(500).json({
+      error: 'Could not load analytics.'
+    });
   }
-);
+});
 
 // =====================================
 // CATEGORIES API
@@ -1034,12 +1062,24 @@ app.delete('/api/categories', requireAdmin, async (req, res) => {
 });
 
 // =====================================
-// PUBLIC MOVIE LIST
+// MOVIE LIST (HONORS VISITOR LOGIN GATE)
 // =====================================
 
 app.get('/api/movies', async (req, res) => {
   try {
     res.set('Cache-Control', 'no-store');
+
+    const settings = await getSettings();
+
+    if (
+      settings.requireVisitorLogin &&
+      !req.session?.isAdmin &&
+      !req.session?.visitorId
+    ) {
+      return res.status(401).json({
+        error: 'Please log in to watch videos.'
+      });
+    }
 
     const movies = await getMovies();
 
@@ -1089,17 +1129,8 @@ app.post(
         req.body.category || req.body.genre
       );
 
-      const videoUrl = await uploadToStorage(
-        video,
-        'videos',
-        category
-      );
-
-      const posterUrl = await uploadToStorage(
-        poster,
-        'posters',
-        category
-      );
+      const videoUrl = await uploadToStorage(video, 'videos', category);
+      const posterUrl = await uploadToStorage(poster, 'posters', category);
 
       const movies = await getMovies();
 
@@ -1108,9 +1139,7 @@ app.post(
         title,
         category,
         genre: category,
-        description: String(
-          req.body.description || ''
-        ).slice(0, 1000),
+        description: String(req.body.description || '').slice(0, 1000),
         videoUrl,
         posterUrl,
         createdAt: new Date().toISOString()
@@ -1175,19 +1204,12 @@ app.put(
       movie.title = title;
       movie.category = category;
       movie.genre = category;
-      movie.description = String(
-        req.body.description || ''
-      ).slice(0, 1000);
+      movie.description = String(req.body.description || '').slice(0, 1000);
 
       let oldPoster = null;
 
       if (poster) {
-        const newPosterUrl = await uploadToStorage(
-          poster,
-          'posters',
-          category
-        );
-
+        const newPosterUrl = await uploadToStorage(poster, 'posters', category);
         oldPoster = movie.posterUrl;
         movie.posterUrl = newPosterUrl;
       }
@@ -1280,7 +1302,6 @@ app.get('/media/:type/*', async (req, res) => {
       return res.sendStatus(404);
     }
 
-    // Video access settings
     if (type === 'videos') {
       const settings = await getSettings();
 
@@ -1321,10 +1342,7 @@ app.get('/media/:type/*', async (req, res) => {
       return res.sendStatus(404);
     }
 
-    if (
-      category &&
-      !/^[a-z0-9-]{1,40}$/.test(category)
-    ) {
+    if (category && !/^[a-z0-9-]{1,40}$/.test(category)) {
       return res.sendStatus(404);
     }
 
@@ -1336,20 +1354,11 @@ app.get('/media/:type/*', async (req, res) => {
       ? `media/${type}/${category}/${filename}`
       : `media/${type}/${filename}`;
 
-    // =================================
-    // COUNT ONE VIEW PER MOVIE SESSION
-    // =================================
-
     if (type === 'videos') {
       try {
-        const videoUrl =
-          `/media/videos/${parts.join('/')}`;
-
+        const videoUrl = `/media/videos/${parts.join('/')}`;
         const movies = await getMovies();
-
-        const movie = movies.find(
-          item => item.videoUrl === videoUrl
-        );
+        const movie = movies.find(item => item.videoUrl === videoUrl);
 
         if (movie) {
           if (!req.session.analyticsViews) {
@@ -1358,21 +1367,13 @@ app.get('/media/:type/*', async (req, res) => {
 
           if (!req.session.analyticsViews[movie.id]) {
             req.session.analyticsViews[movie.id] = true;
-
             await recordMovieView(movie);
           }
         }
       } catch (analyticsError) {
-        console.error(
-          'View tracking error:',
-          analyticsError
-        );
+        console.error('View tracking error:', analyticsError);
       }
     }
-
-    // =================================
-    // STREAM VIDEO OR POSTER
-    // =================================
 
     const range = req.headers.range;
 
