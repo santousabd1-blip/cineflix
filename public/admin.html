@@ -3,59 +3,66 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Login - StreamAdmin</title>
+  <title>CINEFLIX Admin Login</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: #111827;
-      --card: #1e293b;
+      --bg: #07080d;
+      --panel: #11131d;
+      --card: #171a26;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --accent: #38bdf8;
+      --accent: #ff2e4d;
+      --accent-2: #ff6b4a;
       --danger: #ef4444;
       --ok: #22c55e;
-      --border: #334155;
+      --border: rgba(255, 255, 255, 0.1);
     }
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
+      padding: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      min-height: 100vh;
     }
-    /* LOGIN GATE */
+
+    /* STRICT LOGIN GATE (ALWAYS SHOWN FIRST) */
     .login-gate {
-      min-height: 100vh;
+      position: fixed;
+      inset: 0;
+      z-index: 999;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 18px;
       background:
-        radial-gradient(circle at top, rgba(56, 189, 248, 0.16), transparent 55%),
+        radial-gradient(circle at top, rgba(255, 46, 77, 0.18), transparent 55%),
         var(--bg);
     }
+    .login-gate.hidden { display: none; }
     .login-card {
       width: 100%;
       max-width: 400px;
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 18px;
       padding: 26px 22px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
     }
-    .login-badge {
+    .brand-tag {
       display: inline-block;
       font-size: 12px;
-      font-weight: 600;
-      color: var(--accent);
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-weight: 800;
+      letter-spacing: 1px;
       padding: 4px 10px;
       border-radius: 999px;
+      background: rgba(255, 46, 77, 0.14);
+      border: 1px solid rgba(255, 46, 77, 0.35);
+      color: #ff8a9b;
       margin-bottom: 12px;
     }
-    .login-card h1 { margin: 0 0 6px; font-size: 22px; }
+    .login-card h1 { margin: 0 0 6px; font-size: 24px; }
     .login-card p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
     .field { margin-bottom: 14px; }
     .pass-wrap { position: relative; }
@@ -64,15 +71,23 @@
       right: 10px;
       top: 50%;
       transform: translateY(-50%);
-      background: transparent;
       border: 0;
+      background: transparent;
       color: var(--muted);
-      cursor: pointer;
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
+      cursor: pointer;
     }
+    .login-links {
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+    .login-links a { color: var(--muted); text-decoration: none; }
+    .login-links a:hover { color: var(--text); }
 
-    /* ADMIN LAYOUT */
+    /* ADMIN SHELL (HIDDEN UNTIL AUTHENTICATED) */
     .app-shell { display: none; min-height: 100vh; }
     .app-shell.active { display: flex; }
     .sidebar {
@@ -85,13 +100,25 @@
       gap: 8px;
       flex-shrink: 0;
     }
-    .brand { font-weight: 700; font-size: 18px; margin-bottom: 12px; color: var(--accent); }
+    .brand {
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: 0.8px;
+      margin-bottom: 12px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-decoration: none;
+    }
     .side-link {
       color: var(--muted);
       text-decoration: none;
       padding: 10px 12px;
-      border-radius: 8px;
+      border-radius: 10px;
       display: block;
+      font-size: 14px;
+      font-weight: 600;
     }
     .side-link.active, .side-link:hover { background: var(--card); color: var(--text); }
     .main { flex: 1; padding: 20px; max-width: 1200px; margin: 0 auto; width: 100%; min-width: 0; }
@@ -99,7 +126,7 @@
     .panel {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 16px;
       margin-top: 16px;
     }
@@ -108,26 +135,33 @@
     input, select, textarea {
       width: 100%;
       padding: 10px 12px;
-      border-radius: 8px;
+      border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--text);
       font-size: 14px;
+      outline: none;
     }
-    textarea { min-height: 80px; resize: vertical; }
+    textarea { min-height: 82px; resize: vertical; }
     .btn {
-      padding: 10px 14px;
+      padding: 10px 15px;
       border: 0;
-      border-radius: 8px;
+      border-radius: 10px;
       cursor: pointer;
-      font-weight: 600;
-      background: var(--accent);
-      color: #0f172a;
+      font-weight: 700;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      color: #fff;
       font-size: 14px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
     }
     .btn.secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
     .btn.danger { background: var(--danger); color: #fff; }
     .cat-add-row { display: flex; gap: 8px; margin-top: 8px; }
+
     .thumb-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
@@ -136,14 +170,15 @@
     }
     .thumb-item {
       border: 2px solid var(--border);
-      border-radius: 8px;
+      border-radius: 10px;
       overflow: hidden;
       cursor: pointer;
       background: var(--card);
     }
     .thumb-item.active { border-color: var(--ok); }
     .thumb-item img { width: 100%; height: 74px; object-fit: cover; display: block; }
-    .thumb-tag { font-size: 11px; padding: 3px 6px; background: rgba(15,23,42,.85); text-align: center; }
+    .thumb-tag { font-size: 11px; padding: 3px 6px; background: rgba(7, 8, 13, 0.88); text-align: center; }
+
     .progress-wrap {
       width: 100%;
       height: 10px;
@@ -158,7 +193,7 @@
     .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table { width: 100%; border-collapse: collapse; min-width: 520px; }
     th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-    td img { width: 100px; height: 58px; object-fit: cover; border-radius: 6px; background: var(--card); }
+    td img { width: 100px; height: 58px; object-fit: cover; border-radius: 8px; background: var(--card); }
     .actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .msg { margin-top: 10px; font-size: 14px; color: var(--ok); }
     .err { color: #fca5a5; }
@@ -166,11 +201,11 @@
       background: var(--panel);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       width: min(760px, 94vw);
       padding: 14px;
     }
-    dialog video { width: 100%; border-radius: 8px; background: #000; }
+    dialog video { width: 100%; border-radius: 10px; background: #000; }
 
     @media (max-width: 768px) {
       .app-shell.active { flex-direction: column; }
@@ -190,12 +225,12 @@
   </style>
 </head>
 <body>
-  <!-- LOGIN PAGE -->
+  <!-- LOGIN PAGE (ALWAYS FIRST) -->
   <section class="login-gate" id="loginGate">
     <form class="login-card" id="loginForm">
-      <span class="login-badge">ADMIN ACCESS</span>
-      <h1>Welcome Back</h1>
-      <p>ভিডিও আপলোড ও ম্যানেজ করতে অ্যাডমিন অ্যাকাউন্টে লগইন করো।</p>
+      <span class="brand-tag">CINEFLIX ADMIN</span>
+      <h1>Admin Login</h1>
+      <p>ভিডিও আপলোড ও ম্যানেজ করতে আগে লগইন করো।</p>
 
       <div class="field">
         <label for="loginUsername">Username / Email</label>
@@ -210,17 +245,21 @@
         </div>
       </div>
 
-      <button class="btn" id="loginBtn" type="submit" style="width:100%;">Login to Admin</button>
+      <button class="btn" id="loginBtn" type="submit" style="width:100%;">Login</button>
       <div class="msg err" id="loginError"></div>
+      <div class="login-links">
+        <a href="/">← Back to CINEFLIX</a>
+      </div>
     </form>
   </section>
 
-  <!-- ADMIN PANEL -->
-  <div class="app-shell" id="appShell">
+  <!-- ADMIN PANEL (LOCKED UNTIL LOGIN) -->
+  <div class="app-shell" id="appShell" hidden>
     <aside class="sidebar">
-      <div class="brand">StreamAdmin</div>
+      <a class="brand" href="/">CINEFLIX</a>
       <a class="side-link active" href="#uploadSection">Upload / Edit</a>
       <a class="side-link" href="#manageSection">Manage Videos</a>
+      <a class="side-link" href="/">Home Page</a>
     </aside>
 
     <main class="main">
@@ -321,8 +360,8 @@
 
   <script>
     const $ = (id) => document.getElementById(id);
-    const CAT_STORAGE_KEY = 'admin_custom_categories_v1';
-    const state = { movies: [], categories: [], autoThumbs: [], selectedThumbIdx: 0 };
+    const CAT_STORAGE_KEY = 'cineflix_categories_v1';
+    const state = { movies: [], categories: [], autoThumbs: [], selectedThumbIdx: 0, authed: false };
 
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, (c) => (
@@ -330,14 +369,18 @@
       ));
     }
 
-    function showLoginGate(msg = '') {
+    function lockToLogin(msg = '') {
+      state.authed = false;
       $('appShell').classList.remove('active');
-      $('loginGate').style.display = 'flex';
+      $('appShell').hidden = true;
+      $('loginGate').classList.remove('hidden');
       $('loginError').textContent = msg;
     }
 
-    function showAdminPanel() {
-      $('loginGate').style.display = 'none';
+    function unlockAdmin() {
+      state.authed = true;
+      $('loginGate').classList.add('hidden');
+      $('appShell').hidden = false;
       $('appShell').classList.add('active');
       $('loginError').textContent = '';
     }
@@ -349,7 +392,7 @@
       try { json = text ? JSON.parse(text) : null; } catch {}
       const errMsg = json?.error || json?.message || text || `HTTP ${res.status}`;
       if (res.status === 401 || /please log in first/i.test(errMsg)) {
-        showLoginGate('সেশন শেষ বা লগইন করা নেই। আবার লগইন করো।');
+        lockToLogin('লগইন করা নেই বা সেশন শেষ।');
         throw new Error('Please log in first');
       }
       if (!res.ok) throw new Error(errMsg);
@@ -378,19 +421,19 @@
             password: $('loginPassword').value
           })
         });
-        showAdminPanel();
+        unlockAdmin();
         await listMovies();
       } catch (err) {
-        $('loginError').textContent = err.message || 'Login failed';
+        lockToLogin(err.message || 'Login failed');
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Login to Admin';
+        btn.textContent = 'Login';
       }
     });
 
     $('logoutBtn').addEventListener('click', async () => {
       try { await fetch('/api/logout', { method: 'POST', credentials: 'include' }); } catch {}
-      showLoginGate('Logged out.');
+      lockToLogin('Logged out.');
     });
 
     function setMessage(text, isError = false) {
@@ -499,7 +542,7 @@
         xhr.upload.onprogress = (e) => { if (e.lengthComputable) $('progressBar').style.width = Math.round((e.loaded / e.total) * 100) + '%'; };
         xhr.onload = () => {
           $('progressWrap').style.display = 'none';
-          if (xhr.status === 401) { showLoginGate('Please log in first'); return reject(new Error('Please log in first')); }
+          if (xhr.status === 401) { lockToLogin('Please log in first'); return reject(new Error('Please log in first')); }
           if (xhr.status >= 200 && xhr.status < 300) resolve(JSON.parse(xhr.responseText || '{}'));
           else reject(new Error(xhr.responseText || `HTTP ${xhr.status}`));
         };
@@ -525,6 +568,7 @@
 
     $('movieForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!state.authed) return lockToLogin('Please log in first');
       const form = e.target;
       const id = form.elements.id.value.trim();
       const btn = $('saveButton');
@@ -607,10 +651,20 @@
     $('filterCategory').addEventListener('change', renderMovies);
     $('refreshBtn').addEventListener('click', listMovies);
 
+    // ALWAYS START LOCKED ON LOGIN PAGE
     renderCategorySelects();
-    listMovies()
-      .then(() => showAdminPanel())
-      .catch(() => showLoginGate());
+    lockToLogin();
+
+    // Only unlock if server explicitly confirms active auth session
+    fetch('/api/me', { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((user) => {
+        if (user && (user.authenticated === true || user.loggedIn === true)) {
+          unlockAdmin();
+          return listMovies();
+        }
+      })
+      .catch(() => lockToLogin());
   </script>
 </body>
 </html>
