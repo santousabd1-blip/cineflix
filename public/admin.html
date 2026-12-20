@@ -3,19 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CINEFLIX Studio</title>
+  <title>CINEFLIX — Admin Dashboard</title>
   <style>
     :root {
       --bg: #07080d; --panel: #11131d; --card: #171a26; --text: #f8fafc;
       --muted: #94a3b8; --accent: #ff2e4d; --accent-2: #ff6b4a;
-      --danger: #ef4444; --ok: #22c55e; --border: rgba(255, 255, 255, 0.1);
+      --danger: #ef4444; --ok: #22c55e; --border: rgba(255,255,255,0.1);
     }
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); }
     .app-shell { display: none; min-height: 100vh; }
     .app-shell.active { display: flex; }
     .sidebar {
-      width: 230px; background: var(--panel); border-right: 1px solid var(--border);
+      width: 235px; background: var(--panel); border-right: 1px solid var(--border);
       padding: 20px 14px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;
     }
     .brand {
@@ -24,17 +24,18 @@
       -webkit-background-clip: text; background-clip: text; color: transparent; text-decoration: none;
     }
     .side-link { color: var(--muted); text-decoration: none; padding: 10px 12px; border-radius: 10px; display: block; font-size: 14px; font-weight: 600; }
-    .side-link.active, .side-link:hover { background: var(--card); color: var(--text); }
+    .side-link:hover { background: var(--card); color: var(--text); }
     .main { flex: 1; padding: 20px; max-width: 1200px; margin: 0 auto; width: 100%; min-width: 0; }
     .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-top: 16px; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
     label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
     input, select, textarea {
       width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
       background: var(--card); color: var(--text); font-size: 14px; outline: none;
     }
-    textarea { min-height: 82px; resize: vertical; }
+    textarea { min-height: 78px; resize: vertical; }
     .btn {
       padding: 10px 15px; border: 0; border-radius: 10px; cursor: pointer; font-weight: 700;
       background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: #fff; font-size: 14px;
@@ -42,15 +43,20 @@
     .btn.secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
     .btn.danger { background: var(--danger); color: #fff; }
     .cat-add-row { display: flex; gap: 8px; margin-top: 8px; }
+    .switch-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--border);
+    }
+    .switch-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); cursor: pointer; }
     .thumb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-top: 12px; }
     .thumb-item { border: 2px solid var(--border); border-radius: 10px; overflow: hidden; cursor: pointer; background: var(--card); }
     .thumb-item.active { border-color: var(--ok); }
     .thumb-item img { width: 100%; height: 74px; object-fit: cover; display: block; }
-    .thumb-tag { font-size: 11px; padding: 3px 6px; background: rgba(7, 8, 13, 0.88); text-align: center; }
+    .thumb-tag { font-size: 11px; padding: 3px 6px; background: rgba(7,8,13,0.88); text-align: center; }
     .progress-wrap { width: 100%; height: 10px; background: var(--card); border-radius: 999px; overflow: hidden; margin-top: 10px; display: none; }
     .progress-bar { height: 100%; width: 0%; background: var(--ok); transition: width .15s; }
     .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
-    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .table-wrap { width: 100%; overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; min-width: 520px; }
     th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     td img { width: 100px; height: 58px; object-fit: cover; border-radius: 8px; background: var(--card); }
@@ -63,7 +69,6 @@
       .app-shell.active { flex-direction: column; }
       .sidebar { width: 100%; border-right: 0; border-bottom: 1px solid var(--border); flex-direction: row; align-items: center; overflow-x: auto; padding: 10px 12px; }
       .main { padding: 12px; }
-      .thumb-grid { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
@@ -71,14 +76,15 @@
   <div class="app-shell" id="appShell" hidden>
     <aside class="sidebar">
       <a class="brand" href="/">CINEFLIX</a>
-      <a class="side-link active" href="#uploadSection">Upload / Edit</a>
+      <a class="side-link" href="#settingsSection">GUI & Access</a>
+      <a class="side-link" href="#uploadSection">Upload Video</a>
       <a class="side-link" href="#manageSection">Manage Videos</a>
       <a class="side-link" href="/">Home Page</a>
     </aside>
 
     <main class="main">
       <div class="topbar">
-        <h2 style="margin:0;">Video Upload & Manager</h2>
+        <h2 style="margin:0;">CINEFLIX Admin Dashboard</h2>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn secondary" id="newUploadBtn" type="button">+ New Video</button>
           <button class="btn danger" id="logoutBtn" type="button">Logout</button>
@@ -87,6 +93,71 @@
 
       <div id="globalMessage" class="msg"></div>
 
+      <!-- GUI EDITOR + VISITOR LOGIN CONTROL + VISITOR ACCOUNT -->
+      <section class="panel" id="settingsSection">
+        <h3 style="margin-top:0;">Website GUI Editor & Visitor Access</h3>
+
+        <div class="switch-row" style="margin-bottom:14px;">
+          <div>
+            <strong>Require Visitor Login to Watch Videos</strong>
+            <div style="font-size:12px; color:var(--muted);">ON করলে visitor login ছাড়া ভিডিও দেখতে পারবে না; OFF করলে সবাই দেখতে পারবে।</div>
+          </div>
+          <input id="requireVisitorLogin" type="checkbox" />
+        </div>
+
+        <form id="settingsForm">
+          <div class="grid-3">
+            <div>
+              <label for="brandName">Brand Name</label>
+              <input id="brandName" value="CINEFLIX" />
+            </div>
+            <div>
+              <label for="accentColor">Accent Color</label>
+              <input id="accentColor" type="color" value="#ff2e4d" style="height:42px; padding:4px;" />
+            </div>
+            <div>
+              <label for="heroTitle">Hero Banner Title</label>
+              <input id="heroTitle" placeholder="Featured on CINEFLIX" />
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top:12px;">
+            <div>
+              <label for="heroBannerUrl">Hero Banner Image URL (Optional)</label>
+              <input id="heroBannerUrl" placeholder="/uploads/banner.jpg" />
+            </div>
+            <div>
+              <label for="heroSubtitle">Hero Subtitle</label>
+              <input id="heroSubtitle" placeholder="Stream HD movies & clips" />
+            </div>
+          </div>
+
+          <hr style="border:0; border-top:1px solid var(--border); margin:16px 0;" />
+          <h4 style="margin:0 0 10px;">Visitor Account (Admin-Managed)</h4>
+          <div class="grid-3">
+            <div>
+              <label for="visitorUsername">Visitor Username</label>
+              <input id="visitorUsername" placeholder="visitor" />
+            </div>
+            <div>
+              <label for="visitorPassword">New Visitor Password (leave blank to keep)</label>
+              <input id="visitorPassword" type="password" placeholder="••••••••" />
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+              <div class="switch-row" style="width:100%; padding:9px 12px;">
+                <span style="font-size:13px;">Visitor Active</span>
+                <input id="visitorEnabled" type="checkbox" checked />
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:14px;">
+            <button class="btn" id="saveSettingsBtn" type="submit">Save Dashboard Settings</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- VIDEO UPLOAD -->
       <section class="panel" id="uploadSection">
         <h3 id="formTitle" style="margin-top:0;">Upload New Video</h3>
         <form id="movieForm">
@@ -100,37 +171,37 @@
               <label for="category">Category</label>
               <select id="category" name="category"></select>
               <div class="cat-add-row">
-                <input id="newCategoryInput" type="text" placeholder="নতুন ক্যাটাগরি নাম..." />
+                <input id="newCategoryInput" type="text" placeholder="নতুন ক্যাটাগরি..." />
                 <button class="btn secondary" id="addCategoryBtn" type="button">+ Add</button>
               </div>
             </div>
           </div>
 
-          <div style="margin-top: 12px;">
+          <div style="margin-top:12px;">
             <label for="description">Description</label>
             <textarea id="description" name="description" placeholder="Short description..."></textarea>
           </div>
 
-          <div class="grid-2" style="margin-top: 12px;">
+          <div class="grid-2" style="margin-top:12px;">
             <div>
               <label for="video">Video File (Auto 4 Thumbnails)</label>
               <input id="video" name="video" type="file" accept="video/*" />
             </div>
             <div>
-              <label for="poster">Custom Thumbnail (Optional)</label>
+              <label for="poster">Custom Poster / Thumbnail</label>
               <input id="poster" name="poster" type="file" accept="image/*" />
             </div>
           </div>
 
-          <div style="margin-top: 12px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span style="font-size:13px; color:var(--muted);">ভিডিও দিলে ৪টা থাম্বনেইল আসবে—যেকোনো একটায় ক্লিক করো:</span>
+          <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:13px; color:var(--muted);">৪টা অটো থাম্বনেইল থেকে যেকোনো একটা সিলেক্ট করো:</span>
             <button class="btn secondary" id="regrabThumbBtn" type="button">Re-generate Thumbs</button>
           </div>
           <div class="thumb-grid" id="thumbGrid"></div>
 
           <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
 
-          <div style="margin-top: 14px; display: flex; gap: 10px; align-items: center; flex-wrap:wrap;">
+          <div style="margin-top:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
             <button class="btn" id="saveButton" type="submit">Upload & Save</button>
             <button class="btn secondary" id="cancelEditBtn" type="button" hidden>Cancel Edit</button>
             <span id="formStatus" class="msg err"></span>
@@ -138,11 +209,12 @@
         </form>
       </section>
 
+      <!-- MANAGE VIDEOS -->
       <section class="panel" id="manageSection">
         <h3 style="margin-top:0;">Manage Videos</h3>
         <div class="controls">
-          <input id="searchInput" placeholder="Search by title..." style="max-width: 260px;" />
-          <select id="filterCategory" style="max-width: 200px;"></select>
+          <input id="searchInput" placeholder="Search by title..." style="max-width:260px;" />
+          <select id="filterCategory" style="max-width:200px;"></select>
           <button class="btn secondary" id="refreshBtn" type="button">Refresh</button>
         </div>
         <div class="table-wrap">
@@ -168,29 +240,33 @@
     const CAT_STORAGE_KEY = 'cineflix_categories_v1';
     const state = { movies: [], categories: [], autoThumbs: [], selectedThumbIdx: 0 };
 
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     }
     function goLogin() {
-      sessionStorage.removeItem('cineflix_logged_in');
-      window.location.replace('/login.html');
+      sessionStorage.removeItem('cineflix_role');
+      window.location.replace('/visitor.html?next=/admin.html');
     }
     function showShell() {
       $('appShell').hidden = false;
       $('appShell').classList.add('active');
     }
+    function setMsg(text, isErr = false) {
+      const el = $('globalMessage');
+      el.textContent = text;
+      el.className = isErr ? 'msg err' : 'msg';
+    }
 
-    async function apiFetch(url, options = {}) {
-      const res = await fetch(url, { credentials: 'include', ...options });
+    async function apiFetch(url, opts = {}) {
+      const res = await fetch(url, { credentials: 'include', ...opts });
       const text = await res.text();
       let json = null;
       try { json = text ? JSON.parse(text) : null; } catch {}
-      const errMsg = json?.error || json?.message || text || `HTTP ${res.status}`;
-      if (res.status === 401 || /please log in first/i.test(errMsg)) {
+      if (res.status === 401 || res.status === 403) {
         goLogin();
-        throw new Error('Please log in first');
+        throw new Error(json?.error || 'Unauthorized');
       }
-      if (!res.ok) throw new Error(errMsg);
+      if (!res.ok) throw new Error(json?.error || text || `HTTP ${res.status}`);
       return json ?? {};
     }
 
@@ -199,91 +275,111 @@
       goLogin();
     });
 
-    function setMessage(text, isError = false) {
-      const el = $('globalMessage');
-      el.textContent = text;
-      el.className = isError ? 'msg err' : 'msg';
-    }
-    function loadSavedCategories() { try { return JSON.parse(localStorage.getItem(CAT_STORAGE_KEY) || '[]') || []; } catch { return []; } }
-    function saveCategories(list) { localStorage.setItem(CAT_STORAGE_KEY, JSON.stringify([...new Set(list)])); }
-    function renderCategorySelects(preferred = '') {
-      const fromMovies = state.movies.map((m) => (m.category || '').trim()).filter(Boolean);
-      const saved = loadSavedCategories();
-      const defaults = ['Action', 'Drama', 'Comedy', 'Tech'];
-      const merged = [...new Set([...state.categories, ...saved, ...fromMovies, ...(fromMovies.length || saved.length ? [] : defaults)])];
-      state.categories = merged; saveCategories(merged);
-      const catSel = $('category'), fltSel = $('filterCategory');
-      const prevCat = preferred || catSel.value, prevFlt = fltSel.value;
-      catSel.innerHTML = merged.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-      fltSel.innerHTML = '<option value="">All Categories</option>' + merged.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-      if (prevCat && [...catSel.options].some((o) => o.value === prevCat)) catSel.value = prevCat;
-      if (prevFlt && [...fltSel.options].some((o) => o.value === prevFlt)) fltSel.value = prevFlt;
+    async function loadSettings() {
+      const s = await apiFetch('/api/settings');
+      $('requireVisitorLogin').checked = Boolean(s.requireVisitorLogin);
+      $('brandName').value = s.brandName || 'CINEFLIX';
+      $('accentColor').value = s.accentColor || '#ff2e4d';
+      $('heroTitle').value = s.heroTitle || '';
+      $('heroBannerUrl').value = s.heroBannerUrl || '';
+      $('heroSubtitle').value = s.heroSubtitle || '';
+      $('visitorUsername').value = s.visitorUsername || 'visitor';
+      $('visitorEnabled').checked = s.visitorEnabled !== false;
     }
 
-    $('addCategoryBtn').addEventListener('click', () => {
-      const name = $('newCategoryInput').value.trim();
-      if (!name) return;
-      state.categories = [...new Set([...state.categories, name])];
-      saveCategories(state.categories);
-      renderCategorySelects(name);
-      $('newCategoryInput').value = '';
+    $('settingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const payload = {
+          requireVisitorLogin: $('requireVisitorLogin').checked,
+          brandName: $('brandName').value.trim() || 'CINEFLIX',
+          accentColor: $('accentColor').value || '#ff2e4d',
+          heroTitle: $('heroTitle').value.trim(),
+          heroBannerUrl: $('heroBannerUrl').value.trim(),
+          heroSubtitle: $('heroSubtitle').value.trim(),
+          visitorUsername: $('visitorUsername').value.trim() || 'visitor',
+          visitorEnabled: $('visitorEnabled').checked
+        };
+        const pass = $('visitorPassword').value;
+        if (pass) payload.visitorPassword = pass;
+        await apiFetch('/api/settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        $('visitorPassword').value = '';
+        setMsg('Settings & Visitor Access saved!');
+      } catch (err) { setMsg(err.message, true); }
     });
 
-    function seekAndCapture(video, timeSec) {
+    function loadSavedCats() { try { return JSON.parse(localStorage.getItem(CAT_STORAGE_KEY) || '[]') || []; } catch { return []; } }
+    function saveCats(list) { localStorage.setItem(CAT_STORAGE_KEY, JSON.stringify([...new Set(list)])); }
+    function renderCatSelects(pref = '') {
+      const fromMovies = state.movies.map((m) => (m.category || '').trim()).filter(Boolean);
+      const merged = [...new Set([...state.categories, ...loadSavedCats(), ...fromMovies, 'Action', 'Drama', 'Comedy', 'Tech'])];
+      state.categories = merged; saveCats(merged);
+      const catSel = $('category'), fltSel = $('filterCategory');
+      const prevC = pref || catSel.value, prevF = fltSel.value;
+      catSel.innerHTML = merged.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      fltSel.innerHTML = '<option value="">All Categories</option>' + merged.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      if (prevC && [...catSel.options].some((o) => o.value === prevC)) catSel.value = prevC;
+      if (prevF && [...fltSel.options].some((o) => o.value === prevF)) fltSel.value = prevF;
+    }
+    $('addCategoryBtn').addEventListener('click', () => {
+      const v = $('newCategoryInput').value.trim(); if (!v) return;
+      state.categories = [...new Set([...state.categories, v])]; saveCats(state.categories);
+      renderCatSelects(v); $('newCategoryInput').value = '';
+    });
+
+    function seekCapture(video, sec) {
       return new Promise((resolve, reject) => {
-        const clamped = Math.max(0.1, Math.min(timeSec, (video.duration || 1) - 0.1));
-        const onSeeked = () => {
-          cleanup();
-          const canvas = document.createElement('canvas');
-          canvas.width = 640; canvas.height = 360;
-          canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-          canvas.toBlob((blob) => blob ? resolve({ blob, url: URL.createObjectURL(blob), label: `${clamped.toFixed(1)}s` }) : reject(new Error('Frame fail')), 'image/jpeg', 0.85);
+        const t = Math.max(0.1, Math.min(sec, (video.duration || 1) - 0.1));
+        const ok = () => {
+          clean();
+          const cv = document.createElement('canvas'); cv.width = 640; cv.height = 360;
+          cv.getContext('2d').drawImage(video, 0, 0, 640, 360);
+          cv.toBlob((blob) => blob ? resolve({ blob, url: URL.createObjectURL(blob), label: `${t.toFixed(1)}s` }) : reject(new Error('Frame fail')), 'image/jpeg', 0.85);
         };
-        const onError = () => { cleanup(); reject(new Error('Seek fail')); };
-        const cleanup = () => { video.removeEventListener('seeked', onSeeked); video.removeEventListener('error', onError); };
-        video.addEventListener('seeked', onSeeked); video.addEventListener('error', onError);
-        video.currentTime = clamped;
+        const bad = () => { clean(); reject(new Error('Seek fail')); };
+        const clean = () => { video.removeEventListener('seeked', ok); video.removeEventListener('error', bad); };
+        video.addEventListener('seeked', ok); video.addEventListener('error', bad); video.currentTime = t;
       });
     }
 
-    function renderThumbGrid() {
-      const customFile = $('poster').files[0];
+    function renderThumbs() {
+      const custom = $('poster').files[0];
       const items = [];
-      if (customFile) items.push({ label: 'Custom', url: URL.createObjectURL(customFile), isCustom: true, idx: -1 });
+      if (custom) items.push({ label: 'Custom', url: URL.createObjectURL(custom), isCustom: true, idx: -1 });
       state.autoThumbs.forEach((t, idx) => items.push({ label: t.label, url: t.url, isCustom: false, idx }));
-      $('thumbGrid').innerHTML = items.map((item) => {
-        const active = item.isCustom ? true : (!customFile && item.idx === state.selectedThumbIdx);
-        return `<div class="thumb-item ${active ? 'active' : ''}" data-idx="${item.idx}" data-custom="${item.isCustom ? '1' : '0'}"><img src="${item.url}" /><div class="thumb-tag">${escapeHtml(item.label)}</div></div>`;
+      $('thumbGrid').innerHTML = items.map((it) => {
+        const active = it.isCustom ? true : (!custom && it.idx === state.selectedThumbIdx);
+        return `<div class="thumb-item ${active ? 'active' : ''}" data-idx="${it.idx}" data-custom="${it.isCustom ? '1' : '0'}"><img src="${it.url}" /><div class="thumb-tag">${esc(it.label)}</div></div>`;
       }).join('');
-      $('thumbGrid').querySelectorAll('.thumb-item').forEach((el) => {
-        el.addEventListener('click', () => {
-          if (el.dataset.custom === '1') return;
-          $('poster').value = ''; state.selectedThumbIdx = Number(el.dataset.idx); renderThumbGrid();
-        });
-      });
+      $('thumbGrid').querySelectorAll('.thumb-item').forEach((el) => el.addEventListener('click', () => {
+        if (el.dataset.custom === '1') return;
+        $('poster').value = ''; state.selectedThumbIdx = Number(el.dataset.idx); renderThumbs();
+      }));
     }
 
-    async function generateMultipleThumbnails(file) {
+    async function genThumbs(file) {
       state.autoThumbs.forEach((t) => URL.revokeObjectURL(t.url));
       state.autoThumbs = []; state.selectedThumbIdx = 0;
-      const srcUrl = URL.createObjectURL(file);
-      const video = document.createElement('video');
-      video.src = srcUrl; video.muted = true; video.playsInline = true; video.preload = 'metadata';
+      const url = URL.createObjectURL(file);
+      const v = document.createElement('video'); v.src = url; v.muted = true; v.playsInline = true; v.preload = 'metadata';
       try {
-        await new Promise((res, rej) => { video.onloadedmetadata = res; video.onerror = rej; });
-        const dur = video.duration || 10;
-        for (const t of [dur * 0.1, dur * 0.25, dur * 0.5, dur * 0.75]) {
-          try { state.autoThumbs.push(await seekAndCapture(video, t)); } catch {}
+        await new Promise((r, j) => { v.onloadedmetadata = r; v.onerror = j; });
+        const d = v.duration || 10;
+        for (const t of [d * 0.1, d * 0.25, d * 0.5, d * 0.75]) {
+          try { state.autoThumbs.push(await seekCapture(v, t)); } catch {}
         }
-        renderThumbGrid();
-      } finally { URL.revokeObjectURL(srcUrl); }
+        renderThumbs();
+      } finally { URL.revokeObjectURL(url); }
     }
+    $('video').addEventListener('change', () => { const f = $('video').files[0]; if (f) genThumbs(f); });
+    $('regrabThumbBtn').addEventListener('click', () => { const f = $('video').files[0]; if (f) genThumbs(f); });
+    $('poster').addEventListener('change', renderThumbs);
 
-    $('video').addEventListener('change', () => { const f = $('video').files[0]; if (f) generateMultipleThumbnails(f); });
-    $('regrabThumbBtn').addEventListener('click', () => { const f = $('video').files[0]; if (f) generateMultipleThumbnails(f); });
-    $('poster').addEventListener('change', renderThumbGrid);
-
-    function uploadWithProgress(url, method, formData) {
+    function uploadXhr(url, method, fd) {
       return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         xhr.open(method, url); xhr.withCredentials = true;
@@ -291,42 +387,39 @@
         xhr.upload.onprogress = (e) => { if (e.lengthComputable) $('progressBar').style.width = Math.round((e.loaded / e.total) * 100) + '%'; };
         xhr.onload = () => {
           $('progressWrap').style.display = 'none';
-          if (xhr.status === 401) { goLogin(); return reject(new Error('Please log in first')); }
+          if (xhr.status === 401 || xhr.status === 403) { goLogin(); return reject(new Error('Unauthorized')); }
           if (xhr.status >= 200 && xhr.status < 300) resolve(JSON.parse(xhr.responseText || '{}'));
           else reject(new Error(xhr.responseText || `HTTP ${xhr.status}`));
         };
         xhr.onerror = () => { $('progressWrap').style.display = 'none'; reject(new Error('Upload failed')); };
-        xhr.send(formData);
+        xhr.send(fd);
       });
     }
 
     function resetForm() {
-      const form = $('movieForm');
-      form.reset(); form.elements.id.value = '';
+      const f = $('movieForm'); f.reset(); f.elements.id.value = '';
       state.autoThumbs.forEach((t) => URL.revokeObjectURL(t.url));
       state.autoThumbs = []; state.selectedThumbIdx = 0; $('thumbGrid').innerHTML = '';
-      $('formTitle').textContent = 'Upload New Video'; $('saveButton').textContent = 'Upload & Save';
-      $('cancelEditBtn').hidden = true; $('formStatus').textContent = '';
+      $('formTitle').textContent = 'Upload New Video'; $('saveButton').textContent = 'Upload & Save'; $('cancelEditBtn').hidden = true;
     }
     $('newUploadBtn').addEventListener('click', resetForm);
     $('cancelEditBtn').addEventListener('click', resetForm);
 
     $('movieForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const form = e.target; const id = form.elements.id.value.trim();
-      const btn = $('saveButton'); btn.disabled = true; btn.textContent = 'Saving...';
+      const f = e.target, id = f.elements.id.value.trim(), btn = $('saveButton');
+      btn.disabled = true; btn.textContent = 'Saving...';
       try {
-        const data = new FormData();
-        data.append('title', form.elements.title.value.trim());
-        data.append('category', form.elements.category.value);
-        data.append('description', form.elements.description.value.trim());
-        const video = form.elements.video.files[0], poster = form.elements.poster.files[0];
-        if (video) data.append('video', video);
-        if (poster) data.append('poster', poster);
-        else if (state.autoThumbs[state.selectedThumbIdx]?.blob) data.append('poster', state.autoThumbs[state.selectedThumbIdx].blob, 'auto-thumbnail.jpg');
-        await uploadWithProgress(id ? `/api/movies/${encodeURIComponent(id)}` : '/api/movies', id ? 'PUT' : 'POST', data);
-        setMessage(id ? 'Updated!' : 'Uploaded!');
-        resetForm(); await listMovies();
+        const fd = new FormData();
+        fd.append('title', f.elements.title.value.trim());
+        fd.append('category', f.elements.category.value);
+        fd.append('description', f.elements.description.value.trim());
+        const vid = f.elements.video.files[0], pos = f.elements.poster.files[0];
+        if (vid) fd.append('video', vid);
+        if (pos) fd.append('poster', pos);
+        else if (state.autoThumbs[state.selectedThumbIdx]?.blob) fd.append('poster', state.autoThumbs[state.selectedThumbIdx].blob, 'auto-thumbnail.jpg');
+        await uploadXhr(id ? `/api/movies/${encodeURIComponent(id)}` : '/api/movies', id ? 'PUT' : 'POST', fd);
+        setMsg(id ? 'Updated!' : 'Uploaded!'); resetForm(); await listMovies();
       } catch (err) { $('formStatus').textContent = err.message; }
       finally { btn.disabled = false; btn.textContent = id ? 'Save Changes' : 'Upload & Save'; }
     });
@@ -336,13 +429,13 @@
       const rows = state.movies.filter((m) => (!q || (m.title || '').toLowerCase().includes(q)) && (!cat || m.category === cat));
       $('moviesTableBody').innerHTML = rows.map((m) => `
         <tr>
-          <td><img src="${escapeHtml(m.thumbnailUrl || m.posterUrl || '')}" /></td>
-          <td><strong>${escapeHtml(m.title || '')}</strong></td>
-          <td>${escapeHtml(m.category || '')}</td>
+          <td><img src="${esc(m.thumbnailUrl || m.posterUrl || '')}" /></td>
+          <td><strong>${esc(m.title || '')}</strong></td>
+          <td>${esc(m.category || '')}</td>
           <td class="actions">
-            <button class="btn secondary" onclick="openPreview('${escapeHtml(m.id)}')">Preview</button>
-            <button class="btn secondary" onclick="startEdit('${escapeHtml(m.id)}')">Edit</button>
-            <button class="btn danger" onclick="deleteMovie('${escapeHtml(m.id)}')">Delete</button>
+            <button class="btn secondary" onclick="openPreview('${esc(m.id)}')">Preview</button>
+            <button class="btn secondary" onclick="startEdit('${esc(m.id)}')">Edit</button>
+            <button class="btn danger" onclick="deleteMovie('${esc(m.id)}')">Delete</button>
           </td>
         </tr>
       `).join('') || '<tr><td colspan="4">No videos found.</td></tr>';
@@ -351,30 +444,25 @@
     async function listMovies() {
       const data = await apiFetch('/api/movies');
       state.movies = Array.isArray(data) ? data : (data.movies || []);
-      renderCategorySelects(); renderMovies();
+      renderCatSelects(); renderMovies();
     }
 
     window.openPreview = (id) => {
-      const m = state.movies.find((x) => String(x.id) === String(id));
-      if (!m) return;
-      $('previewTitle').textContent = m.title || 'Preview'; $('previewVideo').src = m.videoUrl || '';
-      $('previewDialog').showModal();
+      const m = state.movies.find((x) => String(x.id) === String(id)); if (!m) return;
+      $('previewTitle').textContent = m.title || 'Preview'; $('previewVideo').src = m.videoUrl || ''; $('previewDialog').showModal();
     };
     $('closePreviewBtn').addEventListener('click', () => { $('previewVideo').pause(); $('previewDialog').close(); });
 
     window.startEdit = (id) => {
-      const m = state.movies.find((x) => String(x.id) === String(id));
-      if (!m) return;
-      const form = $('movieForm'); form.elements.id.value = m.id; form.elements.title.value = m.title || '';
-      renderCategorySelects(m.category || ''); form.elements.description.value = m.description || '';
-      $('formTitle').textContent = `Edit: ${m.title || ''}`; $('saveButton').textContent = 'Save Changes';
-      $('cancelEditBtn').hidden = false; window.scrollTo({ top: 0, behavior: 'smooth' });
+      const m = state.movies.find((x) => String(x.id) === String(id)); if (!m) return;
+      const f = $('movieForm'); f.elements.id.value = m.id; f.elements.title.value = m.title || '';
+      renderCatSelects(m.category || ''); f.elements.description.value = m.description || '';
+      $('formTitle').textContent = `Edit: ${m.title || ''}`; $('saveButton').textContent = 'Save Changes'; $('cancelEditBtn').hidden = false;
     };
-
     window.deleteMovie = async (id) => {
       if (!confirm('Delete this video?')) return;
       await apiFetch(`/api/movies/${encodeURIComponent(id)}`, { method: 'DELETE' });
-      setMessage('Deleted.'); await listMovies();
+      setMsg('Deleted.'); await listMovies();
     };
 
     $('searchInput').addEventListener('input', renderMovies);
@@ -383,25 +471,12 @@
 
     (async () => {
       try {
-        const me = await fetch('/api/me', { credentials: 'include' });
-        if (me.ok) {
-          const user = await me.json().catch(() => null);
-          if (user && (user.authenticated === true || user.loggedIn === true)) {
-            showShell();
-            await listMovies();
-            return;
-          }
-        }
-      } catch {}
-
-      if (sessionStorage.getItem('cineflix_logged_in') === '1') {
-        try {
-          await listMovies();
-          showShell();
-          return;
-        } catch {}
-      }
-      goLogin();
+        const res = await fetch('/api/me', { credentials: 'include' });
+        const me = res.ok ? await res.json().catch(() => null) : null;
+        if (!me || me.authenticated !== true || me.role !== 'admin') return goLogin();
+        showShell();
+        await Promise.all([loadSettings(), listMovies()]);
+      } catch { goLogin(); }
     })();
   </script>
 </body>
