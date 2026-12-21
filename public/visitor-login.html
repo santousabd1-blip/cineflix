@@ -70,6 +70,7 @@
       font-weight: 800;
       cursor: pointer;
     }
+    button.submit:disabled { opacity: 0.65; cursor: not-allowed; }
     .msg { min-height: 20px; margin-top: 12px; font-size: 13px; color: #fca5a5; }
     .back { display: inline-block; margin-top: 14px; color: var(--muted); font-size: 13px; text-decoration: none; }
   </style>
@@ -77,7 +78,7 @@
 <body>
   <div class="box">
     <h1 class="brand">CINEFLIX</h1>
-    <p class="sub">Username আর Password দাও—Admin হলে Dashboard, Visitor হলে Home-এ যাবে।</p>
+    <p class="sub">please contact website authorfor create Member Account</p>
 
     <form id="loginForm">
       <label for="username">Username</label>
@@ -86,7 +87,7 @@
       <label for="password">Password</label>
       <input id="password" name="password" type="password" required autocomplete="current-password" />
 
-      <button class="submit" type="submit">Login</button>
+      <button class="submit" id="submitBtn" type="submit">Login</button>
       <div class="msg" id="msg"></div>
     </form>
 
@@ -94,14 +95,29 @@
   </div>
 
   <script>
-    const params = new URLSearchParams(location.search);
-    const rawNext = params.get('next') || '/';
-    const nextUrl = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/';
+    function getSafeNext() {
+      const raw = new URLSearchParams(location.search).get('next') || '/';
+      if (!raw.startsWith('/') || raw.startsWith('//')) return '/';
+      const cleanPath = raw.split('?')[0];
+      if (cleanPath === '/visitor-login.html' || cleanPath === '/visitor.html') return '/';
+      return raw;
+    }
+
+    const nextUrl = getSafeNext();
     const msg = document.getElementById('msg');
+    const submitBtn = document.getElementById('submitBtn');
+    let redirecting = false;
+
+    function go(target) {
+      if (redirecting) return;
+      redirecting = true;
+      location.replace(target);
+    }
 
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       msg.textContent = 'Signing in...';
+      submitBtn.disabled = true;
 
       const username = document.getElementById('username').value.trim();
       const password = document.getElementById('password').value;
@@ -114,27 +130,50 @@
           body: JSON.stringify({ username, password })
         });
         const data = await res.json().catch(() => ({}));
+
         if (!res.ok) {
           msg.textContent = data.error || 'Login failed.';
+          submitBtn.disabled = false;
           return;
         }
-        if (data.role === 'admin') {
-          location.replace(data.redirect || '/admin.html');
+
+        // Verify session cookie actually stuck before redirecting
+        const meRes = await fetch('/api/me', {
+          credentials: 'include',
+          cache: 'no-store'
+        });
+        const me = meRes.ok ? await meRes.json().catch(() => ({})) : {};
+
+        if (!me.authenticated) {
+          msg.textContent = 'Session cookie saved হয়নি (HTTPS/proxy চেক করো)।';
+          submitBtn.disabled = false;
+          return;
+        }
+
+        if (data.role === 'admin' || me.role === 'admin') {
+          go(data.redirect || '/admin.html');
         } else {
-          location.replace(nextUrl);
+          go(nextUrl);
         }
       } catch {
         msg.textContent = 'Network error. Try again.';
+        submitBtn.disabled = false;
       }
     });
 
     (async () => {
       try {
-        const res = await fetch('/api/me', { credentials: 'include' });
+        const res = await fetch('/api/me', {
+          credentials: 'include',
+          cache: 'no-store'
+        });
         if (!res.ok) return;
-        const me = await res.json();
-        if (me.authenticated && me.role === 'admin') location.replace('/admin.html');
-        else if (me.authenticated && me.role === 'visitor') location.replace(nextUrl);
+        const me = await res.json().catch(() => ({}));
+        if (me.authenticated && me.role === 'admin') {
+          go('/admin.html');
+        } else if (me.authenticated && me.role === 'visitor') {
+          go(nextUrl);
+        }
       } catch {}
     })();
   </script>
