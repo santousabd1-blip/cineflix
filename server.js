@@ -83,6 +83,15 @@ app.use(session({
   }
 }));
 
+// Explicit visitor login page routes (serve public/visitor-login.html)
+app.get('/visitor-login.html', (req, res) => {
+  res.sendFile(path.join(ROOT, 'public', 'visitor-login.html'));
+});
+
+app.get('/visitor.html', (req, res) => {
+  res.sendFile(path.join(ROOT, 'public', 'visitor-login.html'));
+});
+
 app.use(express.static(path.join(ROOT, 'public')));
 
 const loginLimiter = rateLimit({
@@ -351,7 +360,7 @@ app.get('/api/debug-paths', (req, res) => {
   });
 });
 
-// Current session check for visitor.html
+// Current session check for visitor-login.html
 app.get('/api/me', async (req, res) => {
   try {
     if (req.session?.isAdmin) {
