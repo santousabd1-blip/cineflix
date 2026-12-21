@@ -32,11 +32,11 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 18px;
-      padding: 24px;
+      padding: 26px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
     }
     .brand {
-      font-size: 26px;
+      font-size: 28px;
       font-weight: 900;
       letter-spacing: 1px;
       background: linear-gradient(90deg, var(--accent), var(--accent-2));
@@ -45,18 +45,7 @@
       color: transparent;
       margin: 0 0 6px;
     }
-    p.sub { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
-    .tab {
-      padding: 10px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--muted);
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .tab.active { background: #fff; color: #07080d; border-color: #fff; }
+    p.sub { margin: 0 0 20px; color: var(--muted); font-size: 13px; }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
     input {
       width: 100%;
@@ -66,9 +55,10 @@
       background: var(--card);
       color: var(--text);
       font-size: 14px;
-      margin-bottom: 12px;
+      margin-bottom: 13px;
       outline: none;
     }
+    input:focus { border-color: var(--accent-2); }
     button.submit {
       width: 100%;
       padding: 12px;
@@ -87,12 +77,7 @@
 <body>
   <div class="box">
     <h1 class="brand">CINEFLIX</h1>
-    <p class="sub" id="subText">Visitor অ্যাকাউন্ট দিয়ে লগইন করো</p>
-
-    <div class="tabs">
-      <button class="tab active" id="tabVisitor" type="button">Visitor</button>
-      <button class="tab" id="tabAdmin" type="button">Admin</button>
-    </div>
+    <p class="sub">Username আর Password দাও—Admin হলে Dashboard, Visitor হলে Home-এ যাবে।</p>
 
     <form id="loginForm">
       <label for="username">Username</label>
@@ -101,7 +86,7 @@
       <label for="password">Password</label>
       <input id="password" name="password" type="password" required autocomplete="current-password" />
 
-      <button class="submit" id="submitBtn" type="submit">Login</button>
+      <button class="submit" type="submit">Login</button>
       <div class="msg" id="msg"></div>
     </form>
 
@@ -109,32 +94,20 @@
   </div>
 
   <script>
-    let mode = 'visitor';
     const params = new URLSearchParams(location.search);
-    const nextUrl = params.get('next') || '/';
+    const rawNext = params.get('next') || '/';
+    const nextUrl = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/';
     const msg = document.getElementById('msg');
-
-    function setMode(nextMode) {
-      mode = nextMode;
-      document.getElementById('tabVisitor').classList.toggle('active', mode === 'visitor');
-      document.getElementById('tabAdmin').classList.toggle('active', mode === 'admin');
-      document.getElementById('subText').textContent =
-        mode === 'admin' ? 'Admin (Shanto) অ্যাকাউন্ট দিয়ে লগইন করো' : 'Visitor অ্যাকাউন্ট দিয়ে লগইন করো';
-      msg.textContent = '';
-    }
-
-    document.getElementById('tabVisitor').addEventListener('click', () => setMode('visitor'));
-    document.getElementById('tabAdmin').addEventListener('click', () => setMode('admin'));
 
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      msg.textContent = 'Logging in...';
+      msg.textContent = 'Signing in...';
+
       const username = document.getElementById('username').value.trim();
       const password = document.getElementById('password').value;
-      const endpoint = mode === 'admin' ? '/api/login' : '/api/visitor/login';
 
       try {
-        const res = await fetch(endpoint, {
+        const res = await fetch('/api/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
@@ -145,7 +118,11 @@
           msg.textContent = data.error || 'Login failed.';
           return;
         }
-        location.replace(mode === 'admin' ? '/admin.html' : nextUrl);
+        if (data.role === 'admin') {
+          location.replace(data.redirect || '/admin.html');
+        } else {
+          location.replace(nextUrl);
+        }
       } catch {
         msg.textContent = 'Network error. Try again.';
       }
