@@ -3,119 +3,261 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CINEFLIX — Login</title>
+  <title>CINEFLIX — Watch</title>
+  <link rel="stylesheet" href="/style.css" />
   <style>
     :root {
-      --bg: #07080d; --panel: #11131d; --card: #171a26; --text: #f8fafc;
-      --muted: #94a3b8; --accent: #ff2e4d; --accent-2: #ff6b4a; --border: rgba(255,255,255,0.1);
+      --bg: #07080d;
+      --surface: #121520;
+      --card: #181c2b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #ff2e4d;
+      --accent-2: #ff6b4a;
+      --border: rgba(255, 255, 255, 0.1);
     }
     * { box-sizing: border-box; }
     body {
-      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-      padding: 18px; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--text);
-      background: radial-gradient(circle at top, rgba(255,46,77,0.18), transparent 55%), var(--bg);
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
-    .card {
-      width: 100%; max-width: 410px; background: var(--panel); border: 1px solid var(--border);
-      border-radius: 18px; padding: 26px 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 22px;
+      background: rgba(7, 8, 13, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
     }
-    .tag {
-      display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 1px;
-      padding: 4px 10px; border-radius: 999px; background: rgba(255,46,77,0.14);
-      border: 1px solid rgba(255,46,77,0.35); color: #ff8a9b; margin-bottom: 12px;
+    .brand {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-decoration: none;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
     }
-    h1 { margin: 0 0 6px; font-size: 24px; }
-    p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
-    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-    .field { margin-bottom: 14px; }
-    input {
-      width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--card); color: var(--text); font-size: 14px; outline: none;
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
-    .btn {
-      width: 100%; border: 0; border-radius: 10px; padding: 12px; font-size: 14px; font-weight: 700;
-      cursor: pointer; color: #fff; background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    .btn, .login-link {
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
     }
-    .err { margin-top: 10px; font-size: 13px; color: #fca5a5; min-height: 18px; }
-    .foot { margin-top: 14px; display: flex; justify-content: space-between; font-size: 13px; }
-    .foot a { color: var(--muted); text-decoration: none; }
-    .foot a:hover { color: var(--text); }
+    .login-link {
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      border: 0;
+    }
+    .profile-box {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .profile-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 12px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      color: #fff;
+    }
+    .wrap {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 22px;
+    }
+    .player-box {
+      background: #000;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    video {
+      width: 100%;
+      max-height: 70vh;
+      display: block;
+      background: #000;
+    }
+    .details {
+      margin-top: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    h1 { margin: 0 0 8px; font-size: 24px; }
+    .cat {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 12px;
+    }
+    .desc { margin: 0; color: var(--muted); line-height: 1.6; white-space: pre-line; }
+    .gate {
+      margin-top: 14px;
+      padding: 16px;
+      border-radius: 12px;
+      background: rgba(255, 46, 77, 0.12);
+      border: 1px solid rgba(255, 46, 77, 0.35);
+      display: none;
+    }
   </style>
 </head>
 <body>
-  <form class="card" id="loginForm">
-    <span class="tag">CINEFLIX</span>
-    <h1>Login</h1>
-    <p>Admin হলে Dashboard খুলবে, Visitor হলে Home পেজে যাবে।</p>
+  <header>
+    <a class="brand" href="/">CINEFLIX</a>
 
-    <div class="field">
-      <label for="username">Username</label>
-      <input id="username" name="username" type="text" required autocomplete="username" placeholder="Username" />
+    <div class="nav-controls">
+      <a class="btn" href="/">← Home</a>
+
+      <div id="authBox" style="display:flex;align-items:center;gap:8px;">
+        <a id="loginLink" class="login-link" href="/visitor-login.html">Login</a>
+        <div id="visitorProfile" class="profile-box">
+          <span id="visitorAvatar" class="profile-badge">V</span>
+          <span id="visitorName" style="font-weight:700;"></span>
+          <button id="logoutBtn" class="btn" type="button" style="padding:4px 9px;font-size:12px;">Logout</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="player-box">
+      <video id="videoPlayer" controls playsinline preload="metadata"></video>
     </div>
 
-    <div class="field">
-      <label for="password">Password</label>
-      <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="••••••••" />
+    <div id="loginGate" class="gate">
+      <strong>Login required:</strong> এই ভিডিও দেখতে হলে আগে লগইন করো।
+      <a id="gateLoginBtn" class="login-link" style="margin-left:10px;" href="/visitor-login.html">Login Now</a>
     </div>
 
-    <button class="btn" id="loginBtn" type="submit">Login</button>
-    <div class="err" id="errMsg"></div>
-    <div class="foot">
-      <a href="/">← Back to Home</a>
-    </div>
-  </form>
+    <section class="details">
+      <span class="cat" id="movieCategory">Loading...</span>
+      <h1 id="movieTitle">Loading movie...</h1>
+      <p class="desc" id="movieDesc"></p>
+    </section>
+  </main>
 
   <script>
     const params = new URLSearchParams(location.search);
-    const nextUrl = params.get('next') || '/';
+    const movieId = params.get('id');
+    const nextPath = '/watch.html' + (movieId ? '?id=' + encodeURIComponent(movieId) : '');
 
-    async function tryLogin(url, body) {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(body)
-      });
-      const data = await res.json().catch(() => ({}));
-      return { ok: res.ok, status: res.status, data };
-    }
+    async function loadSession() {
+      const loginLink = document.getElementById('loginLink');
+      const gateLoginBtn = document.getElementById('gateLoginBtn');
+      const profile = document.getElementById('visitorProfile');
+      const nameEl = document.getElementById('visitorName');
+      const avatarEl = document.getElementById('visitorAvatar');
+      const logoutBtn = document.getElementById('logoutBtn');
 
-    document.getElementById('loginForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById('loginBtn');
-      const err = document.getElementById('errMsg');
-      btn.disabled = true; btn.textContent = 'Logging in...'; err.textContent = '';
-
-      const payload = {
-        username: document.getElementById('username').value.trim(),
-        password: document.getElementById('password').value
-      };
+      const loginHref = '/visitor-login.html?next=' + encodeURIComponent(nextPath);
+      loginLink.href = loginHref;
+      gateLoginBtn.href = loginHref;
 
       try {
-        // 1) Admin login try
-        let res = await tryLogin('/api/login', payload);
-        if (res.ok) {
-          sessionStorage.setItem('cineflix_role', 'admin');
-          window.location.replace('/admin.html');
+        const res = await fetch('/api/me', { credentials: 'include' });
+        if (!res.ok) return;
+        const me = await res.json();
+
+        if (me.authenticated && me.role === 'admin') {
+          loginLink.textContent = 'Dashboard';
+          loginLink.href = '/admin.html';
+          loginLink.style.display = 'inline-block';
+          profile.style.display = 'none';
           return;
         }
 
-        // 2) Visitor login fallback
-        res = await tryLogin('/api/visitor/login', payload);
-        if (res.ok) {
-          sessionStorage.setItem('cineflix_role', 'visitor');
-          const safeNext = nextUrl.startsWith('/') && !nextUrl.includes('admin') ? nextUrl : '/';
-          window.location.replace(safeNext);
-          return;
+        if (me.authenticated && me.role === 'visitor' && me.visitor?.username) {
+          loginLink.style.display = 'none';
+          nameEl.textContent = me.visitor.username;
+          avatarEl.textContent = me.visitor.username.slice(0, 1).toUpperCase();
+          profile.style.display = 'flex';
         }
+      } catch {}
 
-        throw new Error(res.data?.error || res.data?.message || 'Incorrect username or password.');
-      } catch (ex) {
-        err.textContent = ex.message || 'Login failed';
-      } finally {
-        btn.disabled = false; btn.textContent = 'Login';
+      logoutBtn.addEventListener('click', async () => {
+        await fetch('/api/visitor/logout', {
+          method: 'POST',
+          credentials: 'include'
+        }).catch(() => {});
+        location.reload();
+      });
+    }
+
+    async function init() {
+      await loadSession();
+
+      if (!movieId) {
+        document.getElementById('movieTitle').textContent = 'Movie not specified.';
+        return;
       }
-    });
+
+      try {
+        const res = await fetch('/api/movies', { credentials: 'include' });
+        const movies = res.ok ? await res.json() : [];
+        const movie = movies.find(m => String(m.id) === String(movieId));
+
+        if (!movie) {
+          document.getElementById('movieTitle').textContent = 'Movie not found.';
+          return;
+        }
+
+        document.title = `${movie.title} — CINEFLIX`;
+        document.getElementById('movieTitle').textContent = movie.title || 'Untitled';
+        document.getElementById('movieCategory').textContent = movie.category || movie.genre || 'Other';
+        document.getElementById('movieDesc').textContent = movie.description || '';
+
+        const video = document.getElementById('videoPlayer');
+        if (movie.posterUrl) video.poster = movie.posterUrl;
+        video.src = movie.videoUrl;
+
+        video.addEventListener('error', async () => {
+          try {
+            const check = await fetch(movie.videoUrl, { credentials: 'include' });
+            if (check.status === 401) {
+              document.getElementById('loginGate').style.display = 'block';
+            }
+          } catch {}
+        });
+      } catch {
+        document.getElementById('movieTitle').textContent = 'Could not load movie.';
+      }
+    }
+
+    init();
   </script>
 </body>
 </html>
