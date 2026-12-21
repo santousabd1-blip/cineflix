@@ -1,4 +1,3 @@
-
 const express = require('express');
 const session = require('express-session');
 const helmet = require('helmet');
@@ -336,6 +335,49 @@ const upload = multer({
 // Health
 app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
+});
+
+// Temporary debug route (remove after verification)
+app.get('/api/debug-paths', (req, res) => {
+  const publicDir = path.join(ROOT, 'public');
+  const exists = fs.existsSync(publicDir);
+
+  res.json({
+    cwd: process.cwd(),
+    root: ROOT,
+    publicDir,
+    publicExists: exists,
+    publicFiles: exists ? fs.readdirSync(publicDir) : []
+  });
+});
+
+// Current session check for visitor.html
+app.get('/api/me', async (req, res) => {
+  try {
+    if (req.session?.isAdmin) {
+      return res.json({ authenticated: true, role: 'admin' });
+    }
+
+    if (req.session?.visitorId) {
+      const visitors = await getVisitors();
+      const visitor = visitors.find(v => v.id === req.session.visitorId);
+
+      if (visitor && visitor.active !== false) {
+        return res.json({
+          authenticated: true,
+          role: 'visitor',
+          visitor: publicVisitor(visitor)
+        });
+      }
+
+      req.session.visitorId = null;
+    }
+
+    res.json({ authenticated: false, role: null });
+  } catch (error) {
+    console.error('Me error:', error);
+    res.status(500).json({ error: 'Could not check session.' });
+  }
 });
 
 // Categories
@@ -1058,7 +1100,6 @@ app.get('/media/:type/*', async (req, res) => {
       return res.sendStatus(404);
     }
 
-    // Posters are public. Video access follows Admin setting.
     if (type === 'videos') {
       const settings = await getSettings();
 
@@ -1070,7 +1111,6 @@ app.get('/media/:type/*', async (req, res) => {
         return res.status(401).send('Please log in to watch videos.');
       }
 
-      // Check that the visitor account is still active.
       if (req.session?.visitorId) {
         const visitors = await getVisitors();
         const visitor = visitors.find(
@@ -1156,6 +1196,22 @@ app.get('/media/:type/*', async (req, res) => {
     console.error('Media error:', error);
 
     if (!res.headersSent) res.sendStatus(500);
+  }
+});
+
+// Upload & JSON error handler
+app.use((err, req, res, next) => {
+  if (err instanceof multer.MulterError) {
+    return res.status(400).json({ error: err.message });
+  }
+
+  if (err?.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Invalid JSON body.' });
+  }
+
+  console.error('Unhandled error:', err);
+  if (!res.headersSent) {
+    res.status(500).json({ error: 'Internal server error.' });
   }
 });
 
