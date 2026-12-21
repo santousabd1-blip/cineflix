@@ -83,7 +83,7 @@ app.use(session({
   }
 }));
 
-// Explicit visitor login page routes (serve public/visitor-login.html)
+// Explicit login page routes (serve public/visitor-login.html)
 app.get('/visitor-login.html', (req, res) => {
   res.sendFile(path.join(ROOT, 'public', 'visitor-login.html'));
 });
@@ -147,7 +147,6 @@ async function getAdmin() {
   return getJson(KEYS.admin, null);
 }
 
-// Visitor accounts
 async function getVisitors() {
   const data = await getJson(KEYS.visitors, { visitors: [] });
   return Array.isArray(data.visitors) ? data.visitors : [];
@@ -166,7 +165,6 @@ function publicVisitor(visitor) {
   };
 }
 
-// Login settings
 async function getSettings() {
   const data = await getJson(KEYS.settings, {
     requireVisitorLogin: true
@@ -181,7 +179,6 @@ async function saveSettings(settings) {
   await putJson(KEYS.settings, settings);
 }
 
-// Categories
 async function getCategories() {
   const saved = await getJson(KEYS.categories, null);
 
@@ -346,21 +343,7 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
-// Temporary debug route (remove after verification)
-app.get('/api/debug-paths', (req, res) => {
-  const publicDir = path.join(ROOT, 'public');
-  const exists = fs.existsSync(publicDir);
-
-  res.json({
-    cwd: process.cwd(),
-    root: ROOT,
-    publicDir,
-    publicExists: exists,
-    publicFiles: exists ? fs.readdirSync(publicDir) : []
-  });
-});
-
-// Current session check for visitor-login.html
+// Current session check
 app.get('/api/me', async (req, res) => {
   try {
     if (req.session?.isAdmin) {
@@ -386,6 +369,73 @@ app.get('/api/me', async (req, res) => {
   } catch (error) {
     console.error('Me error:', error);
     res.status(500).json({ error: 'Could not check session.' });
+  }
+});
+
+// Unified login: checks Admin first, then Visitor
+app.post('/api/auth/login', loginLimiter, async (req, res) => {
+  try {
+    const username = String(req.body.username || '').trim();
+    const password = String(req.body.password || '');
+
+    if (!username || !password) {
+      return res.status(400).json({
+        error: 'Username and password are required.'
+      });
+    }
+
+    // 1. Admin check
+    const admin = await getAdmin();
+    if (
+      admin &&
+      username === 'Shanto' &&
+      (await bcrypt.compare(password, admin.password))
+    ) {
+      return req.session.regenerate(err => {
+        if (err) return res.status(500).json({ error: 'Login failed.' });
+        req.session.isAdmin = true;
+        req.session.visitorId = null;
+        req.session.save(saveErr => {
+          if (saveErr) {
+            return res.status(500).json({ error: 'Could not save login session.' });
+          }
+          res.json({ success: true, role: 'admin', redirect: '/admin.html' });
+        });
+      });
+    }
+
+    // 2. Visitor check
+    const visitors = await getVisitors();
+    const visitor = visitors.find(
+      item => item.username.toLowerCase() === username.toLowerCase()
+    );
+
+    if (
+      visitor &&
+      visitor.active !== false &&
+      (await bcrypt.compare(password, visitor.password))
+    ) {
+      return req.session.regenerate(err => {
+        if (err) return res.status(500).json({ error: 'Login failed.' });
+        req.session.visitorId = visitor.id;
+        req.session.isAdmin = false;
+        req.session.save(saveErr => {
+          if (saveErr) {
+            return res.status(500).json({ error: 'Could not save login session.' });
+          }
+          res.json({
+            success: true,
+            role: 'visitor',
+            visitor: publicVisitor(visitor)
+          });
+        });
+      });
+    }
+
+    return res.status(401).json({ error: 'Incorrect username or password.' });
+  } catch (error) {
+    console.error('Unified login error:', error);
+    res.status(500).json({ error: 'Login failed.' });
   }
 });
 
