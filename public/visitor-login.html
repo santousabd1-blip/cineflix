@@ -6,102 +6,160 @@
   <title>CINEFLIX — Login</title>
   <style>
     :root {
-      --bg: #07080d; --panel: #11131d; --card: #171a26; --text: #f8fafc;
-      --muted: #94a3b8; --accent: #ff2e4d; --accent-2: #ff6b4a; --border: rgba(255,255,255,0.1);
+      --bg: #07080d;
+      --surface: #121520;
+      --card: #181c2b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #ff2e4d;
+      --accent-2: #ff6b4a;
+      --border: rgba(255, 255, 255, 0.1);
     }
     * { box-sizing: border-box; }
     body {
-      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-      padding: 18px; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--text);
-      background: radial-gradient(circle at top, rgba(255,46,77,0.18), transparent 55%), var(--bg);
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: radial-gradient(circle at top, rgba(255, 46, 77, 0.16), transparent 45%), var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
-    .card {
-      width: 100%; max-width: 410px; background: var(--panel); border: 1px solid var(--border);
-      border-radius: 18px; padding: 26px 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    .box {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
     }
-    .tag {
-      display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 1px;
-      padding: 4px 10px; border-radius: 999px; background: rgba(255,46,77,0.14);
-      border: 1px solid rgba(255,46,77,0.35); color: #ff8a9b; margin-bottom: 12px;
+    .brand {
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin: 0 0 6px;
     }
-    h1 { margin: 0 0 6px; font-size: 24px; }
-    p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
-    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-    .field { margin-bottom: 14px; }
+    p.sub { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+    .tab {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab.active { background: #fff; color: #07080d; border-color: #fff; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
     input {
-      width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--card); color: var(--text); font-size: 14px; outline: none;
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 14px;
+      margin-bottom: 12px;
+      outline: none;
     }
-    .btn {
-      width: 100%; border: 0; border-radius: 10px; padding: 12px; font-size: 14px; font-weight: 700;
-      cursor: pointer; color: #fff; background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    button.submit {
+      width: 100%;
+      padding: 12px;
+      border: 0;
+      border-radius: 11px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
     }
-    .err { margin-top: 10px; font-size: 13px; color: #fca5a5; min-height: 18px; }
-    .foot { margin-top: 14px; display: flex; justify-content: space-between; font-size: 13px; }
-    .foot a { color: var(--muted); text-decoration: none; }
-    .foot a:hover { color: var(--text); }
+    .msg { min-height: 20px; margin-top: 12px; font-size: 13px; color: #fca5a5; }
+    .back { display: inline-block; margin-top: 14px; color: var(--muted); font-size: 13px; text-decoration: none; }
   </style>
 </head>
 <body>
-  <form class="card" id="loginForm">
-    <span class="tag">CINEFLIX</span>
-    <h1>Login</h1>
-    <p>Admin হলে Dashboard খুলবে, Visitor হলে Home পেজে যাবে।</p>
+  <div class="box">
+    <h1 class="brand">CINEFLIX</h1>
+    <p class="sub" id="subText">Visitor অ্যাকাউন্ট দিয়ে লগইন করো</p>
 
-    <div class="field">
+    <div class="tabs">
+      <button class="tab active" id="tabVisitor" type="button">Visitor</button>
+      <button class="tab" id="tabAdmin" type="button">Admin</button>
+    </div>
+
+    <form id="loginForm">
       <label for="username">Username</label>
-      <input id="username" name="username" type="text" required autocomplete="username" placeholder="admin or visitor" />
-    </div>
+      <input id="username" name="username" required autocomplete="username" />
 
-    <div class="field">
       <label for="password">Password</label>
-      <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="••••••••" />
-    </div>
+      <input id="password" name="password" type="password" required autocomplete="current-password" />
 
-    <button class="btn" id="loginBtn" type="submit">Login</button>
-    <div class="err" id="errMsg"></div>
-    <div class="foot">
-      <a href="/">← Back to Home</a>
-    </div>
-  </form>
+      <button class="submit" id="submitBtn" type="submit">Login</button>
+      <div class="msg" id="msg"></div>
+    </form>
+
+    <a class="back" href="/">← Back to Home</a>
+  </div>
 
   <script>
+    let mode = 'visitor';
     const params = new URLSearchParams(location.search);
-    const nextUrl = params.get('next') || '';
+    const nextUrl = params.get('next') || '/';
+    const msg = document.getElementById('msg');
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      document.getElementById('tabVisitor').classList.toggle('active', mode === 'visitor');
+      document.getElementById('tabAdmin').classList.toggle('active', mode === 'admin');
+      document.getElementById('subText').textContent =
+        mode === 'admin' ? 'Admin (Shanto) অ্যাকাউন্ট দিয়ে লগইন করো' : 'Visitor অ্যাকাউন্ট দিয়ে লগইন করো';
+      msg.textContent = '';
+    }
+
+    document.getElementById('tabVisitor').addEventListener('click', () => setMode('visitor'));
+    document.getElementById('tabAdmin').addEventListener('click', () => setMode('admin'));
 
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const btn = document.getElementById('loginBtn');
-      const err = document.getElementById('errMsg');
-      btn.disabled = true; btn.textContent = 'Logging in...'; err.textContent = '';
+      msg.textContent = 'Logging in...';
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+      const endpoint = mode === 'admin' ? '/api/login' : '/api/visitor/login';
 
       try {
-        const res = await fetch('/api/login', {
+        const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
-          body: JSON.stringify({
-            username: document.getElementById('username').value.trim(),
-            password: document.getElementById('password').value
-          })
+          body: JSON.stringify({ username, password })
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || data.message || `HTTP ${res.status}`);
-
-        const role = String(data.role || '').toLowerCase();
-        if (role === 'admin') {
-          sessionStorage.setItem('cineflix_role', 'admin');
-          window.location.replace('/admin.html');
-        } else {
-          sessionStorage.setItem('cineflix_role', 'visitor');
-          window.location.replace(nextUrl && !nextUrl.includes('admin') ? nextUrl : '/');
+        if (!res.ok) {
+          msg.textContent = data.error || 'Login failed.';
+          return;
         }
-      } catch (ex) {
-        err.textContent = ex.message || 'Login failed';
-      } finally {
-        btn.disabled = false; btn.textContent = 'Login';
+        location.replace(mode === 'admin' ? '/admin.html' : nextUrl);
+      } catch {
+        msg.textContent = 'Network error. Try again.';
       }
     });
+
+    (async () => {
+      try {
+        const res = await fetch('/api/me', { credentials: 'include' });
+        if (!res.ok) return;
+        const me = await res.json();
+        if (me.authenticated && me.role === 'admin') location.replace('/admin.html');
+        else if (me.authenticated && me.role === 'visitor') location.replace(nextUrl);
+      } catch {}
+    })();
   </script>
 </body>
 </html>
