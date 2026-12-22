@@ -21,8 +21,10 @@ app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
 const ROOT = __dirname;
 const TEMP = '/tmp/cineflix-uploads';
+const GALLERY_TEMP = '/tmp/cineflix-gallery';
 
 fs.mkdirSync(TEMP, { recursive: true });
+fs.mkdirSync(GALLERY_TEMP, { recursive: true });
 
 if (
   !process.env.AWS_ACCESS_KEY_ID ||
@@ -50,7 +52,8 @@ const KEYS = {
   admin: 'cineflix/admin.json',
   categories: 'cineflix/categories.json',
   visitors: 'cineflix/visitors.json',
-  settings: 'cineflix/settings.json'
+  settings: 'cineflix/settings.json',
+  gallery: 'cineflix/gallery.json'
 };
 
 const DEFAULT_CATEGORIES = [
@@ -141,6 +144,15 @@ async function getMovies() {
 
 async function saveMovies(movies) {
   await putJson(KEYS.site, { movies });
+}
+
+async function getGallery() {
+  const data = await getJson(KEYS.gallery, { folders: {} });
+  return data && typeof data.folders === 'object' ? data.folders : {};
+}
+
+async function saveGallery(folders) {
+  await putJson(KEYS.gallery, { folders });
 }
 
 async function getAdmin() {
@@ -296,7 +308,7 @@ function getStorageKeyFromUrl(url) {
   if (!url) return null;
 
   const match = String(url).match(
-    /^\/media\/(videos|posters)\/(?:([a-z0-9-]+)\/)?([a-zA-Z0-9-]+\.[a-zA-Z0-9]+)$/
+    /^\/media\/(videos|posters|gallery)\/(?:([a-z0-9-]+)\/)?([a-zA-Z0-9-]+\.[a-zA-Z0-9]+)$/
   );
 
   if (!match) return null;
@@ -335,6 +347,25 @@ const upload = multer({
     }
 
     cb(null, false);
+  }
+});
+
+const galleryUpload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => cb(null, GALLERY_TEMP),
+    filename: (req, file, cb) => cb(null, crypto.randomUUID())
+  }),
+  limits: {
+    fileSize: 25 * 1024 * 1024,
+    files: 20
+  },
+  fileFilter: (req, file, cb) => {
+    cb(null, [
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/gif'
+    ].includes(file.mimetype));
   }
 });
 
@@ -592,6 +623,124 @@ app.delete('/api/categories', requireAdmin, async (req, res) => {
   } catch (error) {
     console.error('Delete category error:', error);
     res.status(500).json({ error: 'Could not delete category.' });
+  }
+});
+
+// Gallery APIs (folder-by-folder in S3/Tigris)
+app.get('/api/gallery', async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json({ folders: await getGallery() });
+  } catch (error) {
+    console.error('Gallery load error:', error);
+    res.status(500).json({ error: 'Could not load gallery.' });
+  }
+});
+
+app.post('/api/gallery/folders', requireAdmin, async (req, res) => {
+  try {
+    const folder = String(req.body.folder || '').trim();
+
+    if (!validCategoryName(folder)) {
+      return res.status(400).json({ error: 'Invalid folder name.' });
+    }
+
+    const folders = await getGallery();
+    if (!folders[folder]) {
+      folders[folder] = [];
+      await saveGallery(folders);
+    }
+
+    res.json({ success: true, folder, folders });
+  } catch (error) {
+    console.error('Create gallery folder error:', error);
+    res.status(500).json({ error: 'Could not create folder.' });
+  }
+});
+
+app.post(
+  '/api/gallery/upload',
+  requireAdmin,
+  galleryUpload.array('photos', 20),
+  async (req, res) => {
+    const files = req.files || [];
+
+    try {
+      const folder = String(req.body.folder || 'General').trim();
+
+      if (!validCategoryName(folder)) {
+        return res.status(400).json({ error: 'Invalid folder name.' });
+      }
+
+      if (!files.length) {
+        return res.status(400).json({ error: 'Select at least one photo.' });
+      }
+
+      const slug = categorySlug(folder);
+      const folders = await getGallery();
+      if (!folders[folder]) folders[folder] = [];
+
+      for (const file of files) {
+        const filename = makeFilename(file);
+        const key = `media/gallery/${slug}/${filename}`;
+
+        await s3.send(new PutObjectCommand({
+          Bucket: BUCKET,
+          Key: key,
+          Body: fs.createReadStream(file.path),
+          ContentLength: file.size,
+          ContentType: file.mimetype
+        }));
+
+        folders[folder].unshift({
+          id: crypto.randomUUID(),
+          name: file.originalname,
+          url: `/media/gallery/${slug}/${filename}`,
+          createdAt: new Date().toISOString()
+        });
+      }
+
+      await saveGallery(folders);
+      res.json({ success: true, folder, uploaded: files.length, folders });
+    } catch (error) {
+      console.error('Gallery upload error:', error);
+      res.status(500).json({ error: 'Photo upload failed.' });
+    } finally {
+      files.forEach(cleanFile);
+    }
+  }
+);
+
+app.delete('/api/gallery/photos/:folder/:id', requireAdmin, async (req, res) => {
+  try {
+    const { folder, id } = req.params;
+    const folders = await getGallery();
+    const list = folders[folder];
+
+    if (!Array.isArray(list)) {
+      return res.status(404).json({ error: 'Folder not found.' });
+    }
+
+    const target = list.find(item => item.id === id);
+    if (!target) {
+      return res.status(404).json({ error: 'Photo not found.' });
+    }
+
+    folders[folder] = list.filter(item => item.id !== id);
+    await saveGallery(folders);
+
+    const key = getStorageKeyFromUrl(target.url);
+    if (key) {
+      await s3.send(new DeleteObjectCommand({
+        Bucket: BUCKET,
+        Key: key
+      })).catch(console.error);
+    }
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Delete photo error:', error);
+    res.status(500).json({ error: 'Could not delete photo.' });
   }
 });
 
@@ -1155,7 +1304,7 @@ app.get('/media/:type/*', async (req, res) => {
     const type = req.params.type;
     const parts = String(req.params[0] || '').split('/');
 
-    if (!['videos', 'posters'].includes(type)) {
+    if (!['videos', 'posters', 'gallery'].includes(type)) {
       return res.sendStatus(404);
     }
 
