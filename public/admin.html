@@ -39,6 +39,7 @@
     .btn {
       padding: 10px 15px; border: 0; border-radius: 10px; cursor: pointer; font-weight: 700;
       background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: #fff; font-size: 14px;
+      text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
     }
     .btn.secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
     .btn.danger { background: var(--danger); color: #fff; }
@@ -67,8 +68,20 @@
     .badge.off { background: rgba(239,68,68,0.16); color: #fca5a5; }
     .msg { margin-top: 10px; font-size: 14px; color: var(--ok); }
     .err { color: #fca5a5; }
+    .gallery-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-bottom: 14px; }
+    .gallery-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .gallery-tab {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; cursor: pointer; font-size: 12px; font-weight: 700;
+    }
+    .gallery-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+    .gallery-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .gallery-card img { width: 100%; height: 125px; object-fit: cover; display: block; cursor: pointer; }
+    .gallery-meta { padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; }
+    .gallery-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
     dialog { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 14px; width: min(760px, 94vw); padding: 14px; }
-    dialog video { width: 100%; border-radius: 10px; background: #000; }
+    dialog video, dialog img.preview-photo { width: 100%; max-height: 78vh; object-fit: contain; border-radius: 10px; background: #000; }
     @media (max-width: 768px) {
       .app-shell.active { flex-direction: column; }
       .sidebar { width: 100%; border-right: 0; border-bottom: 1px solid var(--border); flex-direction: row; align-items: center; overflow-x: auto; padding: 10px 12px; }
@@ -84,6 +97,8 @@
       <a class="side-link" href="#visitorsSection">Visitors</a>
       <a class="side-link" href="#uploadSection">Upload Video</a>
       <a class="side-link" href="#manageSection">Manage Videos</a>
+      <a class="side-link" href="#gallerySection">Gallery Manager</a>
+      <a class="side-link" href="/gallery.html">Public Gallery</a>
       <a class="side-link" href="/">Home Page</a>
     </aside>
 
@@ -91,6 +106,7 @@
       <div class="topbar">
         <h2 style="margin:0;">CINEFLIX Admin Dashboard</h2>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <a class="btn secondary" href="/gallery.html">Open Gallery</a>
           <button class="btn secondary" id="newUploadBtn" type="button">+ New Video</button>
           <button class="btn danger" id="logoutBtn" type="button">Logout</button>
         </div>
@@ -213,6 +229,32 @@
           </table>
         </div>
       </section>
+
+      <!-- FOLDER-BY-FOLDER GALLERY MANAGER -->
+      <section class="panel" id="gallerySection">
+        <h3 style="margin-top:0;">Folder Gallery Manager</h3>
+
+        <div class="gallery-toolbar">
+          <div style="min-width:190px; flex:1;">
+            <label for="newGalleryFolder">New Folder Name</label>
+            <input id="newGalleryFolder" type="text" placeholder="e.g. bike-drift" />
+          </div>
+          <button class="btn secondary" id="createGalleryFolderBtn" type="button">+ Create Folder</button>
+
+          <div style="min-width:180px;">
+            <label for="galleryUploadFolder">Upload Folder</label>
+            <select id="galleryUploadFolder"></select>
+          </div>
+          <div style="min-width:220px; flex:1;">
+            <label for="galleryFilesInput">Photos (max 20)</label>
+            <input id="galleryFilesInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple />
+          </div>
+          <button class="btn" id="uploadGalleryBtn" type="button">Upload Photos</button>
+        </div>
+
+        <div class="gallery-tabs" id="galleryTabs"></div>
+        <div class="gallery-grid" id="galleryGrid"></div>
+      </section>
     </main>
   </div>
 
@@ -222,12 +264,16 @@
       <button class="btn secondary" id="closePreviewBtn" type="button">Close</button>
     </div>
     <video id="previewVideo" controls></video>
+    <img id="previewPhoto" class="preview-photo" alt="Photo Preview" hidden />
   </dialog>
 
   <script>
     const $ = (id) => document.getElementById(id);
     const CAT_STORAGE_KEY = 'cineflix_categories_v1';
-    const state = { movies: [], categories: [], visitors: [], autoThumbs: [], selectedThumbIdx: 0 };
+    const state = {
+      movies: [], categories: [], visitors: [], autoThumbs: [], selectedThumbIdx: 0,
+      galleryFolders: {}, activeGalleryFolder: 'all'
+    };
 
     function esc(s) {
       return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -504,9 +550,25 @@
 
     window.openPreview = (id) => {
       const m = state.movies.find((x) => String(x.id) === String(id)); if (!m) return;
-      $('previewTitle').textContent = m.title || 'Preview'; $('previewVideo').src = m.videoUrl || ''; $('previewDialog').showModal();
+      $('previewTitle').textContent = m.title || 'Preview';
+      $('previewPhoto').hidden = true;
+      $('previewVideo').hidden = false;
+      $('previewVideo').src = m.videoUrl || '';
+      $('previewDialog').showModal();
     };
-    $('closePreviewBtn').addEventListener('click', () => { $('previewVideo').pause(); $('previewDialog').close(); });
+    window.openPhotoPreview = (url, title) => {
+      $('previewTitle').textContent = title || 'Photo Preview';
+      $('previewVideo').pause();
+      $('previewVideo').hidden = true;
+      $('previewPhoto').hidden = false;
+      $('previewPhoto').src = url;
+      $('previewDialog').showModal();
+    };
+    $('closePreviewBtn').addEventListener('click', () => {
+      $('previewVideo').pause();
+      $('previewPhoto').src = '';
+      $('previewDialog').close();
+    });
 
     window.startEdit = (id) => {
       const m = state.movies.find((x) => String(x.id) === String(id)); if (!m) return;
@@ -520,6 +582,108 @@
       setMsg('Deleted.'); await listMovies();
     };
 
+    // Gallery Manager
+    function syncGallerySelect(preferred = '') {
+      const names = Object.keys(state.galleryFolders);
+      const sel = $('galleryUploadFolder');
+      const prev = preferred || sel.value;
+      sel.innerHTML = '';
+      if (!names.length) {
+        sel.innerHTML = '<option value="General">General</option>';
+        return;
+      }
+      sel.innerHTML = names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+      if (prev && names.includes(prev)) sel.value = prev;
+    }
+
+    function renderGalleryManager() {
+      const names = Object.keys(state.galleryFolders);
+      if (state.activeGalleryFolder !== 'all' && !names.includes(state.activeGalleryFolder)) {
+        state.activeGalleryFolder = 'all';
+      }
+
+      $('galleryTabs').innerHTML = ['all', ...names].map((name) => `
+        <button type="button" class="gallery-tab ${state.activeGalleryFolder === name ? 'active' : ''}" onclick="selectGalleryFolder('${esc(name)}')">
+          ${name === 'all' ? 'All Folders' : esc(name)}
+        </button>
+      `).join('');
+
+      const targets = state.activeGalleryFolder === 'all' ? names : [state.activeGalleryFolder];
+      const cards = [];
+      for (const folder of targets) {
+        const list = Array.isArray(state.galleryFolders[folder]) ? state.galleryFolders[folder] : [];
+        for (const photo of list) {
+          cards.push(`
+            <div class="gallery-card">
+              <img src="${esc(photo.url)}" alt="${esc(photo.name || folder)}" loading="lazy" onclick="openPhotoPreview('${esc(photo.url)}', '${esc(folder + ' / ' + (photo.name || ''))}')" />
+              <div class="gallery-meta">
+                <span class="gallery-name" title="${esc(folder + ' / ' + (photo.name || ''))}">${esc(folder)} • ${esc(photo.name || 'photo')}</span>
+                <button class="btn danger small" type="button" onclick="deleteGalleryPhoto('${esc(folder)}', '${esc(photo.id)}')">Del</button>
+              </div>
+            </div>
+          `);
+        }
+      }
+      $('galleryGrid').innerHTML = cards.join('') || '<div style="color:var(--muted); font-size:13px;">No gallery photos yet.</div>';
+    }
+
+    window.selectGalleryFolder = (name) => {
+      state.activeGalleryFolder = name;
+      renderGalleryManager();
+    };
+
+    async function loadGalleryManager() {
+      const data = await apiFetch('/api/gallery');
+      state.galleryFolders = data.folders && typeof data.folders === 'object' ? data.folders : {};
+      syncGallerySelect();
+      renderGalleryManager();
+    }
+
+    $('createGalleryFolderBtn').addEventListener('click', async () => {
+      const folder = $('newGalleryFolder').value.trim();
+      if (!folder) return setMsg('Enter a folder name.', true);
+      try {
+        const data = await apiFetch('/api/gallery/folders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ folder })
+        });
+        state.galleryFolders = data.folders || state.galleryFolders;
+        $('newGalleryFolder').value = '';
+        state.activeGalleryFolder = folder;
+        syncGallerySelect(folder);
+        renderGalleryManager();
+        setMsg(`Gallery folder "${folder}" created.`);
+      } catch (err) { setMsg(err.message, true); }
+    });
+
+    $('uploadGalleryBtn').addEventListener('click', async () => {
+      const files = $('galleryFilesInput').files;
+      if (!files || !files.length) return setMsg('Select at least one photo.', true);
+      const folder = $('galleryUploadFolder').value || 'General';
+      const fd = new FormData();
+      fd.append('folder', folder);
+      for (const file of files) fd.append('photos', file);
+      try {
+        const data = await uploadXhr('/api/gallery/upload', 'POST', fd);
+        state.galleryFolders = data.folders || state.galleryFolders;
+        $('galleryFilesInput').value = '';
+        state.activeGalleryFolder = folder;
+        syncGallerySelect(folder);
+        renderGalleryManager();
+        setMsg(`Uploaded ${data.uploaded || files.length} photo(s) to "${folder}".`);
+      } catch (err) { setMsg(err.message, true); }
+    });
+
+    window.deleteGalleryPhoto = async (folder, id) => {
+      if (!confirm('Delete this gallery photo?')) return;
+      try {
+        await apiFetch(`/api/gallery/photos/${encodeURIComponent(folder)}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        await loadGalleryManager();
+        setMsg('Gallery photo deleted.');
+      } catch (err) { setMsg(err.message, true); }
+    };
+
     $('searchInput').addEventListener('input', renderMovies);
     $('filterCategory').addEventListener('change', renderMovies);
     $('refreshBtn').addEventListener('click', listMovies);
@@ -530,7 +694,7 @@
         const me = res.ok ? await res.json().catch(() => null) : null;
         if (!me || me.authenticated !== true || me.role !== 'admin') return goLogin();
         showShell();
-        await Promise.all([loadSettings(), loadVisitors(), loadCategories(), listMovies()]);
+        await Promise.all([loadSettings(), loadVisitors(), loadCategories(), listMovies(), loadGalleryManager()]);
       } catch { goLogin(); }
     })();
   </script>
