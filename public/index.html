@@ -274,6 +274,36 @@
     .card-title { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .card-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
+    /* FOLDER GALLERY SECTION ON HOME */
+    .gallery-section { margin-top: 28px; padding: 0 14px; }
+    .gallery-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .gallery-link { color: var(--accent-2); text-decoration: none; font-size: 13px; font-weight: 700; }
+    .gallery-folders { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
+    .gallery-folders::-webkit-scrollbar { display: none; }
+    .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; }
+    .photo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .photo-card img { width: 100%; height: 125px; object-fit: cover; display: block; }
+    .photo-meta { padding: 8px 10px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .photo-lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: rgba(7, 8, 13, 0.92);
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .photo-lightbox.open { display: flex; }
+    .photo-lightbox img { max-width: 94vw; max-height: 86vh; border-radius: 12px; object-fit: contain; }
+
     .status-box, .lock-card {
       margin: 18px 14px;
       padding: 20px;
@@ -386,7 +416,7 @@
 
     @media (min-width: 820px) {
       .hero-wrap { padding: 72px 4% 10px; }
-      .custom-banner-slot, .chips, .row-head, .rail, .bridge-head { padding-left: 4%; padding-right: 4%; }
+      .custom-banner-slot, .chips, .row-head, .rail, .bridge-head, .gallery-section { padding-left: 4%; padding-right: 4%; }
       .card { flex: 0 0 240px; }
       .bottom-nav { display: none; }
       .content { padding-bottom: 40px; }
@@ -397,6 +427,7 @@
   <header class="topbar" id="topbar">
     <button class="brand" id="topBrandBtn" type="button">CINEFLIX</button>
     <div class="top-actions">
+      <a class="icon-btn" href="#gallerySection">🖼 Gallery</a>
       <button class="icon-btn" id="openSearchBtn" type="button">🔍 Search</button>
       <a class="icon-btn" id="topAuthBtn" href="/visitor.html">Login</a>
     </div>
@@ -434,6 +465,19 @@
   <main class="content" id="rowsContainer">
     <div class="status-box">Loading videos...</div>
   </main>
+
+  <section class="gallery-section" id="gallerySection">
+    <div class="gallery-head">
+      <h2 class="row-title">Photo Gallery</h2>
+      <a class="gallery-link" href="/gallery.html">Full Gallery ›</a>
+    </div>
+    <div class="gallery-folders" id="galleryFolders"></div>
+    <div class="gallery-grid" id="galleryGrid"></div>
+  </section>
+
+  <div class="photo-lightbox" id="photoLightbox" onclick="closePhotoLightbox()">
+    <img id="photoLightboxImg" src="" alt="Photo Preview" />
+  </div>
 
   <section class="player-overlay" id="playerOverlay">
     <div class="player-top">
@@ -474,6 +518,7 @@
 
   <nav class="bottom-nav">
     <button class="bnav-item active" type="button" id="navHomeBtn"><span class="bnav-icon">🏠</span>Home</button>
+    <a class="bnav-item" href="/gallery.html"><span class="bnav-icon">🖼</span>Gallery</a>
     <button class="bnav-item" type="button" id="navSearchBtn"><span class="bnav-icon">🔍</span>Search</button>
     <a class="bnav-item" id="navAuthBtn" href="/visitor.html"><span class="bnav-icon">🔐</span>Login</a>
   </nav>
@@ -490,7 +535,9 @@
       locked: false,
       me: null,
       settings: null,
-      touchX: 0
+      touchX: 0,
+      galleryFolders: {},
+      activeGalleryFolder: 'all'
     };
 
     function esc(s) {
@@ -655,6 +702,60 @@
       bindCards($('rowsContainer'));
     }
 
+    function openPhotoLightbox(src) {
+      $('photoLightboxImg').src = src;
+      $('photoLightbox').classList.add('open');
+    }
+    function closePhotoLightbox() {
+      $('photoLightbox').classList.remove('open');
+      $('photoLightboxImg').src = '';
+    }
+
+    function renderGallery() {
+      const names = Object.keys(state.galleryFolders);
+      if (state.activeGalleryFolder !== 'all' && !names.includes(state.activeGalleryFolder)) {
+        state.activeGalleryFolder = 'all';
+      }
+
+      $('galleryFolders').innerHTML = ['all', ...names].map((name) => (
+        `<button class="chip ${state.activeGalleryFolder === name ? 'active' : ''}" data-gf="${esc(name)}" type="button">${name === 'all' ? 'All Folders' : esc(name)}</button>`
+      )).join('');
+      $('galleryFolders').querySelectorAll('[data-gf]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeGalleryFolder = btn.dataset.gf;
+          renderGallery();
+        });
+      });
+
+      const targets = state.activeGalleryFolder === 'all' ? names : [state.activeGalleryFolder];
+      const items = [];
+      for (const folder of targets) {
+        const list = Array.isArray(state.galleryFolders[folder]) ? state.galleryFolders[folder] : [];
+        for (const p of list.slice(0, 8)) {
+          items.push(`
+            <article class="photo-card" data-src="${esc(p.url)}">
+              <img src="${esc(p.url)}" alt="${esc(p.name || folder)}" loading="lazy" onerror="handleImgErr(this)" />
+              <div class="photo-meta">${esc(folder)} • ${esc(p.name || 'photo')}</div>
+            </article>
+          `);
+        }
+      }
+      $('galleryGrid').innerHTML = items.join('') || '<div class="status-box" style="margin:0; grid-column:1/-1;">No gallery photos yet.</div>';
+      $('galleryGrid').querySelectorAll('.photo-card').forEach((card) => {
+        card.addEventListener('click', () => openPhotoLightbox(card.dataset.src));
+      });
+    }
+
+    async function loadGallery() {
+      try {
+        const res = await fetch('/api/gallery', { credentials: 'include' });
+        if (!res.ok) return;
+        const data = await res.json();
+        state.galleryFolders = data.folders && typeof data.folders === 'object' ? data.folders : {};
+        renderGallery();
+      } catch {}
+    }
+
     function renderSearch() {
       const q = state.search.trim().toLowerCase();
       const box = $('searchResults');
@@ -764,6 +865,8 @@
         $('navAuthBtn').href = '/admin.html';
         $('navAuthBtn').innerHTML = '<span class="bnav-icon">⚙️</span>Admin';
       }
+
+      loadGallery();
 
       try {
         const res = await fetch('/api/movies', { credentials: 'include' });
