@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+l<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -55,13 +55,9 @@
     .thumb-item.active { border-color: var(--ok); }
     .thumb-item img { width: 100%; height: 74px; object-fit: cover; display: block; }
     .thumb-tag { font-size: 11px; padding: 3px 6px; background: rgba(7,8,13,0.88); text-align: center; }
-    .slider-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
-    .slider-card img { width: 100%; height: 115px; object-fit: cover; display: block; cursor: pointer; }
-    .slider-meta { padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; }
-    .slider-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-weight: 600; }
     .progress-wrap { width: 100%; height: 10px; background: var(--card); border-radius: 999px; overflow: hidden; margin-top: 10px; display: none; }
     .progress-bar { height: 100%; width: 0%; background: var(--ok); transition: width .15s; }
-    .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
     .table-wrap { width: 100%; overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; min-width: 520px; }
     th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
@@ -84,6 +80,8 @@
     .gallery-card img { width: 100%; height: 125px; object-fit: cover; display: block; cursor: pointer; }
     .gallery-meta { padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; }
     .gallery-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+    .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 12px; font-size: 12px; color: var(--muted); }
+    .pager-btns { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     dialog { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 14px; width: min(760px, 94vw); padding: 14px; }
     dialog video, dialog img.preview-photo { width: 100%; max-height: 78vh; object-fit: contain; border-radius: 10px; background: #000; }
     @media (max-width: 768px) {
@@ -192,6 +190,7 @@
             <button class="btn secondary" id="uploadSliderImgBtn" type="button">+ Upload Slider Photo</button>
           </div>
           <div id="sliderSlidesGrid" class="gallery-grid" style="margin-top:12px;"></div>
+          <div class="pager" id="sliderPager"></div>
         </div>
       </section>
 
@@ -277,6 +276,11 @@
         <div class="controls">
           <input id="searchInput" placeholder="Search by title..." style="max-width:260px;" />
           <select id="filterCategory" style="max-width:200px;"></select>
+          <select id="moviePageSize" style="max-width:130px;">
+            <option value="8" selected>8 / page</option>
+            <option value="16">16 / page</option>
+            <option value="30">30 / page</option>
+          </select>
           <button class="btn secondary" id="refreshBtn" type="button">Refresh</button>
         </div>
         <div class="table-wrap">
@@ -285,6 +289,7 @@
             <tbody id="moviesTableBody"></tbody>
           </table>
         </div>
+        <div class="pager" id="moviesPager"></div>
       </section>
 
       <!-- FOLDER-BY-FOLDER GALLERY MANAGER -->
@@ -311,6 +316,7 @@
 
         <div class="gallery-tabs" id="galleryTabs"></div>
         <div class="gallery-grid" id="galleryGrid"></div>
+        <div class="pager" id="galleryPager"></div>
       </section>
     </main>
   </div>
@@ -329,7 +335,9 @@
     const CAT_STORAGE_KEY = 'cineflix_categories_v1';
     const state = {
       movies: [], categories: [], visitors: [], autoThumbs: [], selectedThumbIdx: 0,
-      galleryFolders: {}, activeGalleryFolder: 'all', sliderSlides: []
+      galleryFolders: {}, activeGalleryFolder: 'all', sliderSlides: [],
+      moviePage: 1, galleryPage: 1, galleryPageSize: 12,
+      sliderPage: 1, sliderPageSize: 6
     };
 
     function esc(s) {
@@ -348,6 +356,18 @@
       const el = $('globalMessage');
       el.textContent = text;
       el.className = isErr ? 'msg err' : 'msg';
+    }
+    function renderPager(el, page, totalPages, totalItems, onPage) {
+      if (!el) return;
+      if (!totalItems) { el.innerHTML = ''; return; }
+      el.innerHTML = `
+        <span>Showing ${totalItems} item(s) • Page ${page} of ${totalPages}</span>
+        <div class="pager-btns">
+          <button class="btn secondary small" type="button" ${page <= 1 ? 'disabled' : ''} data-p="${page - 1}">Prev</button>
+          <button class="btn secondary small" type="button" ${page >= totalPages ? 'disabled' : ''} data-p="${page + 1}">Next</button>
+        </div>
+      `;
+      el.querySelectorAll('button[data-p]').forEach((b) => b.addEventListener('click', () => onPage(Number(b.dataset.p))));
     }
 
     async function apiFetch(url, opts = {}) {
@@ -378,15 +398,28 @@
 
     function renderSliderSlides() {
       const slides = Array.isArray(state.sliderSlides) ? state.sliderSlides : [];
-      $('sliderSlidesGrid').innerHTML = slides.map((s) => `
-        <div class="gallery-card">
-          <img src="${esc(s.imageUrl)}" alt="${esc(s.title || 'Slider')}" loading="lazy" onclick="openPhotoPreview('${esc(s.imageUrl)}', '${esc(s.title || 'Slider Image')}')" />
-          <div class="gallery-meta">
-            <span class="gallery-name" title="${esc(s.title || '')}">${esc(s.title || 'Slide')}</span>
-            <button class="btn danger small" type="button" onclick="deleteSliderSlide('${esc(s.id)}')">Del</button>
+      const totalPages = Math.max(1, Math.ceil(slides.length / state.sliderPageSize));
+      if (state.sliderPage > totalPages) state.sliderPage = totalPages;
+      const start = (state.sliderPage - 1) * state.sliderPageSize;
+      const pageItems = slides.slice(start, start + state.sliderPageSize);
+
+      $('sliderSlidesGrid').innerHTML = pageItems.map((s) => {
+        const label = (s.title || '').trim() || 'Slide';
+        return `
+          <div class="gallery-card">
+            <img src="${esc(s.imageUrl)}" alt="${esc(label)}" loading="lazy" onclick="openPhotoPreview('${esc(s.imageUrl)}', '${esc(label)}')" />
+            <div class="gallery-meta">
+              <span class="gallery-name" title="${esc(label)}">${esc(label)}</span>
+              <button class="btn danger small" type="button" onclick="deleteSliderSlide('${esc(s.id)}')">Del</button>
+            </div>
           </div>
-        </div>
-      `).join('') || '<div style="color:var(--muted); font-size:13px;">No slider-only custom images uploaded yet.</div>';
+        `;
+      }).join('') || '<div style="color:var(--muted); font-size:13px;">No slider-only custom images uploaded yet.</div>';
+
+      renderPager($('sliderPager'), state.sliderPage, totalPages, slides.length, (p) => {
+        state.sliderPage = p;
+        renderSliderSlides();
+      });
     }
 
     async function loadSettings() {
@@ -397,6 +430,7 @@
       syncSliderCategorySelect(s.sliderCategory || 'All');
       $('sliderIntervalMs').value = String(s.sliderIntervalMs || 5000);
       state.sliderSlides = Array.isArray(s.sliderSlides) ? s.sliderSlides : [];
+      state.sliderPage = 1;
       renderSliderSlides();
     }
 
@@ -436,6 +470,7 @@
         $('sliderImgFile').value = '';
         $('sliderImgTitle').value = '';
         $('sliderImgDesc').value = '';
+        state.sliderPage = 1;
         renderSliderSlides();
         setMsg('Slider photo uploaded (kept out of gallery).');
       } catch (err) { setMsg(err.message, true); }
@@ -647,11 +682,17 @@
 
     function renderMovies() {
       const q = $('searchInput').value.trim().toLowerCase(), cat = $('filterCategory').value;
-      const rows = state.movies.filter((m) => (!q || (m.title || '').toLowerCase().includes(q)) && (!cat || m.category === cat));
+      const pageSize = Math.max(1, Number($('moviePageSize').value) || 8);
+      const filtered = state.movies.filter((m) => (!q || (m.title || '').toLowerCase().includes(q)) && (!cat || m.category === cat));
+      const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+      if (state.moviePage > totalPages) state.moviePage = totalPages;
+      const start = (state.moviePage - 1) * pageSize;
+      const rows = filtered.slice(start, start + pageSize);
+
       $('moviesTableBody').innerHTML = rows.map((m) => `
         <tr>
-          <td><img src="${esc(posterOf(m))}" /></td>
-          <td><strong>${esc(m.title || '')}</strong></td>
+          <td><img src="${esc(posterOf(m))}" loading="lazy" /></td>
+          <td><strong>${esc(m.title || 'Untitled')}</strong></td>
           <td>${esc(m.category || '')}</td>
           <td class="actions">
             <button class="btn secondary small" onclick="openPreview('${esc(m.id)}')">Preview</button>
@@ -660,11 +701,17 @@
           </td>
         </tr>
       `).join('') || '<tr><td colspan="4">No videos found.</td></tr>';
+
+      renderPager($('moviesPager'), state.moviePage, totalPages, filtered.length, (p) => {
+        state.moviePage = p;
+        renderMovies();
+      });
     }
 
     async function listMovies() {
       const data = await apiFetch('/api/movies');
       state.movies = Array.isArray(data) ? data : (data.movies || []);
+      state.moviePage = 1;
       renderCatSelects(); renderMovies();
     }
 
@@ -729,32 +776,46 @@
       `).join('');
 
       const targets = state.activeGalleryFolder === 'all' ? names : [state.activeGalleryFolder];
-      const cards = [];
+      const allItems = [];
       for (const folder of targets) {
         const list = Array.isArray(state.galleryFolders[folder]) ? state.galleryFolders[folder] : [];
-        for (const photo of list) {
-          cards.push(`
-            <div class="gallery-card">
-              <img src="${esc(photo.url)}" alt="${esc(photo.name || folder)}" loading="lazy" onclick="openPhotoPreview('${esc(photo.url)}', '${esc(folder + ' / ' + (photo.name || ''))}')" />
-              <div class="gallery-meta">
-                <span class="gallery-name" title="${esc(folder + ' / ' + (photo.name || ''))}">${esc(folder)} • ${esc(photo.name || 'photo')}</span>
-                <button class="btn danger small" type="button" onclick="deleteGalleryPhoto('${esc(folder)}', '${esc(photo.id)}')">Del</button>
-              </div>
-            </div>
-          `);
-        }
+        for (const photo of list) allItems.push({ folder, photo });
       }
-      $('galleryGrid').innerHTML = cards.join('') || '<div style="color:var(--muted); font-size:13px;">No gallery photos yet.</div>';
+
+      const totalPages = Math.max(1, Math.ceil(allItems.length / state.galleryPageSize));
+      if (state.galleryPage > totalPages) state.galleryPage = totalPages;
+      const start = (state.galleryPage - 1) * state.galleryPageSize;
+      const pageItems = allItems.slice(start, start + state.galleryPageSize);
+
+      $('galleryGrid').innerHTML = pageItems.map(({ folder, photo }) => {
+        const label = (photo.title || '').trim() || folder;
+        return `
+          <div class="gallery-card">
+            <img src="${esc(photo.url)}" alt="${esc(label)}" loading="lazy" onclick="openPhotoPreview('${esc(photo.url)}', '${esc(label)}')" />
+            <div class="gallery-meta">
+              <span class="gallery-name" title="${esc(label)}">${esc(label)}</span>
+              <button class="btn danger small" type="button" onclick="deleteGalleryPhoto('${esc(folder)}', '${esc(photo.id)}')">Del</button>
+            </div>
+          </div>
+        `;
+      }).join('') || '<div style="color:var(--muted); font-size:13px;">No gallery photos yet.</div>';
+
+      renderPager($('galleryPager'), state.galleryPage, totalPages, allItems.length, (p) => {
+        state.galleryPage = p;
+        renderGalleryManager();
+      });
     }
 
     window.selectGalleryFolder = (name) => {
       state.activeGalleryFolder = name;
+      state.galleryPage = 1;
       renderGalleryManager();
     };
 
     async function loadGalleryManager() {
       const data = await apiFetch('/api/gallery');
       state.galleryFolders = data.folders && typeof data.folders === 'object' ? data.folders : {};
+      state.galleryPage = 1;
       syncGallerySelect();
       renderGalleryManager();
     }
@@ -771,6 +832,7 @@
         state.galleryFolders = data.folders || state.galleryFolders;
         $('newGalleryFolder').value = '';
         state.activeGalleryFolder = folder;
+        state.galleryPage = 1;
         syncGallerySelect(folder);
         renderGalleryManager();
         setMsg(`Gallery folder "${folder}" created.`);
@@ -789,6 +851,7 @@
         state.galleryFolders = data.folders || state.galleryFolders;
         $('galleryFilesInput').value = '';
         state.activeGalleryFolder = folder;
+        state.galleryPage = 1;
         syncGallerySelect(folder);
         renderGalleryManager();
         setMsg(`Uploaded ${data.uploaded || files.length} photo(s) to "${folder}".`);
@@ -804,8 +867,9 @@
       } catch (err) { setMsg(err.message, true); }
     };
 
-    $('searchInput').addEventListener('input', renderMovies);
-    $('filterCategory').addEventListener('change', renderMovies);
+    $('searchInput').addEventListener('input', () => { state.moviePage = 1; renderMovies(); });
+    $('filterCategory').addEventListener('change', () => { state.moviePage = 1; renderMovies(); });
+    $('moviePageSize').addEventListener('change', () => { state.moviePage = 1; renderMovies(); });
     $('refreshBtn').addEventListener('click', listMovies);
 
     (async () => {
