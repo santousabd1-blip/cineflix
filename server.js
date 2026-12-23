@@ -22,9 +22,11 @@ const PORT = process.env.PORT || 3000;
 const ROOT = __dirname;
 const TEMP = '/tmp/cineflix-uploads';
 const GALLERY_TEMP = '/tmp/cineflix-gallery';
+const SLIDER_TEMP = '/tmp/cineflix-slider';
 
 fs.mkdirSync(TEMP, { recursive: true });
 fs.mkdirSync(GALLERY_TEMP, { recursive: true });
+fs.mkdirSync(SLIDER_TEMP, { recursive: true });
 
 if (
   !process.env.AWS_ACCESS_KEY_ID ||
@@ -183,19 +185,43 @@ function normalizeInterval(value) {
   return Math.min(30000, Math.max(1500, n));
 }
 
+function normalizeSliderMode(mode) {
+  const m = String(mode || 'both').trim().toLowerCase();
+  return ['category', 'custom', 'both'].includes(m) ? m : 'both';
+}
+
+function sanitizeSliderSlides(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter(item => item && typeof item.imageUrl === 'string' && item.imageUrl.trim())
+    .slice(0, 20)
+    .map(item => ({
+      id: String(item.id || crypto.randomUUID()),
+      title: String(item.title || 'Featured').trim().slice(0, 100) || 'Featured',
+      category: String(item.category || 'Custom').trim().slice(0, 40) || 'Custom',
+      description: String(item.description || '').trim().slice(0, 300),
+      imageUrl: String(item.imageUrl).trim(),
+      createdAt: String(item.createdAt || new Date().toISOString())
+    }));
+}
+
 async function getSettings() {
   const data = await getJson(KEYS.settings, {
     requireVisitorLogin: true,
     customBannerHtml: '',
     sliderCategory: 'All',
-    sliderIntervalMs: 5000
+    sliderIntervalMs: 5000,
+    sliderMode: 'both',
+    sliderSlides: []
   });
 
   return {
     requireVisitorLogin: data.requireVisitorLogin !== false,
     customBannerHtml: String(data.customBannerHtml || ''),
     sliderCategory: String(data.sliderCategory || 'All').trim() || 'All',
-    sliderIntervalMs: normalizeInterval(data.sliderIntervalMs)
+    sliderIntervalMs: normalizeInterval(data.sliderIntervalMs),
+    sliderMode: normalizeSliderMode(data.sliderMode),
+    sliderSlides: sanitizeSliderSlides(data.sliderSlides)
   };
 }
 
@@ -381,6 +407,25 @@ const galleryUpload = multer({
   }
 });
 
+const sliderUpload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => cb(null, SLIDER_TEMP),
+    filename: (req, file, cb) => cb(null, crypto.randomUUID())
+  }),
+  limits: {
+    fileSize: 15 * 1024 * 1024,
+    files: 1
+  },
+  fileFilter: (req, file, cb) => {
+    cb(null, [
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/gif'
+    ].includes(file.mimetype));
+  }
+});
+
 // Health
 app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
@@ -395,7 +440,9 @@ app.get('/api/settings', async (req, res) => {
       requireVisitorLogin: settings.requireVisitorLogin,
       customBannerHtml: settings.customBannerHtml,
       sliderCategory: settings.sliderCategory,
-      sliderIntervalMs: settings.sliderIntervalMs
+      sliderIntervalMs: settings.sliderIntervalMs,
+      sliderMode: settings.sliderMode,
+      sliderSlides: settings.sliderSlides
     });
   } catch (error) {
     console.error('Public settings error:', error);
@@ -444,7 +491,6 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
       });
     }
 
-    // 1. Admin check
     const admin = await getAdmin();
     if (
       admin &&
@@ -464,7 +510,6 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
       });
     }
 
-    // 2. Visitor check
     const visitors = await getVisitors();
     const visitor = visitors.find(
       item => item.username.toLowerCase() === username.toLowerCase()
@@ -655,7 +700,7 @@ app.delete('/api/categories', requireAdmin, async (req, res) => {
   }
 });
 
-// Gallery APIs (folder-by-folder in S3/Tigris)
+// Gallery APIs (folder-by-folder in S3/Tigris; does NOT include sliderSlides)
 app.get('/api/gallery', async (req, res) => {
   try {
     res.set('Cache-Control', 'no-store');
@@ -1133,7 +1178,11 @@ app.put('/api/admin/settings', requireAdmin, async (req, res) => {
         : current.sliderCategory,
       sliderIntervalMs: req.body.sliderIntervalMs !== undefined
         ? normalizeInterval(req.body.sliderIntervalMs)
-        : current.sliderIntervalMs
+        : current.sliderIntervalMs,
+      sliderMode: req.body.sliderMode !== undefined
+        ? normalizeSliderMode(req.body.sliderMode)
+        : current.sliderMode,
+      sliderSlides: current.sliderSlides
     };
 
     await saveSettings(settings);
@@ -1142,6 +1191,88 @@ app.put('/api/admin/settings', requireAdmin, async (req, res) => {
   } catch (error) {
     console.error('Settings update error:', error);
     res.status(500).json({ error: 'Could not save settings.' });
+  }
+});
+
+// Admin: upload slider-only image (stored in settings.sliderSlides, NOT in gallery.json)
+app.post(
+  '/api/admin/slider/upload',
+  requireAdmin,
+  sliderUpload.single('image'),
+  async (req, res) => {
+    const file = req.file;
+
+    try {
+      if (!file) {
+        return res.status(400).json({ error: 'Select a valid image.' });
+      }
+
+      const filename = makeFilename(file);
+      const key = `media/gallery/slider/${filename}`;
+
+      await s3.send(new PutObjectCommand({
+        Bucket: BUCKET,
+        Key: key,
+        Body: fs.createReadStream(file.path),
+        ContentLength: file.size,
+        ContentType: file.mimetype
+      }));
+
+      const current = await getSettings();
+      const slide = {
+        id: crypto.randomUUID(),
+        title: String(req.body.title || file.originalname || 'Featured').trim().slice(0, 100) || 'Featured',
+        category: String(req.body.category || 'Custom').trim().slice(0, 40) || 'Custom',
+        description: String(req.body.description || '').trim().slice(0, 300),
+        imageUrl: `/media/gallery/slider/${filename}`,
+        createdAt: new Date().toISOString()
+      };
+
+      const updated = {
+        ...current,
+        sliderSlides: sanitizeSliderSlides([slide, ...current.sliderSlides])
+      };
+
+      await saveSettings(updated);
+      res.json({ success: true, slide, sliderSlides: updated.sliderSlides });
+    } catch (error) {
+      console.error('Slider upload error:', error);
+      res.status(500).json({ error: 'Could not upload slider image.' });
+    } finally {
+      cleanFile(file);
+    }
+  }
+);
+
+// Admin: delete slider-only image
+app.delete('/api/admin/slider/slides/:id', requireAdmin, async (req, res) => {
+  try {
+    const current = await getSettings();
+    const target = current.sliderSlides.find(s => s.id === req.params.id);
+
+    if (!target) {
+      return res.status(404).json({ error: 'Slide not found.' });
+    }
+
+    const updated = {
+      ...current,
+      sliderSlides: current.sliderSlides.filter(s => s.id !== req.params.id)
+    };
+
+    await saveSettings(updated);
+
+    const key = getStorageKeyFromUrl(target.imageUrl);
+    if (key) {
+      await s3.send(new DeleteObjectCommand({
+        Bucket: BUCKET,
+        Key: key
+      })).catch(console.error);
+    }
+
+    res.json({ success: true, sliderSlides: updated.sliderSlides });
+  } catch (error) {
+    console.error('Delete slider image error:', error);
+    res.status(500).json({ error: 'Could not delete slider image.' });
   }
 });
 
