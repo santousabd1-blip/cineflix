@@ -533,6 +533,7 @@
       activeCat: '',
       search: '',
       locked: false,
+      sliderMatched: true,
       me: null,
       settings: null,
       touchX: 0,
@@ -543,7 +544,7 @@
     function esc(s) {
       return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     }
-    function thumbOf(m) { return m.posterUrl || m.thumbnailUrl || ''; }
+    function thumbOf(m) { return m.posterUrl || m.thumbnailUrl || m.imageUrl || ''; }
     function handleImgErr(img) {
       img.onerror = null;
       img.style.opacity = '0';
@@ -561,13 +562,41 @@
     }
 
     function rebuildFeatured() {
+      const mode = String(state.settings?.sliderMode || 'both').trim().toLowerCase();
       const cat = String(state.settings?.sliderCategory || 'All').trim();
-      const pool = (!cat || cat.toLowerCase() === 'all')
+      const norm = (v) => String(v || '').trim().toLowerCase();
+
+      const catPool = (!cat || norm(cat) === 'all')
         ? state.movies
-        : state.movies.filter((m) => String(m.category || m.genre || '').trim().toLowerCase() === cat.toLowerCase());
-      const source = pool.length ? pool : state.movies;
-      state.featured = source.filter(m => thumbOf(m)).slice(0, 6);
-      if (!state.featured.length) state.featured = source.slice(0, 6);
+        : state.movies.filter((m) => norm(m.category || m.genre) === norm(cat));
+
+      const customSlides = (Array.isArray(state.settings?.sliderSlides) ? state.settings.sliderSlides : [])
+        .filter((s) => s && s.imageUrl)
+        .map((s) => ({
+          id: `custom-${s.id}`,
+          title: s.title || 'Featured',
+          category: s.category || 'Custom',
+          description: s.description || '',
+          posterUrl: s.imageUrl,
+          videoUrl: '',
+          isCustomSlide: true
+        }));
+
+      let combined = [];
+      if (mode === 'custom') {
+        combined = customSlides;
+        state.sliderMatched = customSlides.length > 0;
+      } else if (mode === 'category') {
+        combined = catPool.length ? catPool : state.movies;
+        state.sliderMatched = catPool.length > 0;
+      } else {
+        // 'both': custom slider-only photos + selected category movies
+        combined = [...customSlides, ...(catPool.length ? catPool : state.movies)];
+        state.sliderMatched = customSlides.length > 0 || catPool.length > 0;
+      }
+
+      state.featured = combined.filter((m) => thumbOf(m)).slice(0, 10);
+      if (!state.featured.length) state.featured = combined.slice(0, 10);
       state.heroIdx = 0;
     }
 
@@ -581,11 +610,9 @@
       state.settings = s || null;
       if (!s) return;
       renderCustomBanner(s.customBannerHtml);
-      if (state.movies.length) {
-        rebuildFeatured();
-        renderHero();
-        restartHero();
-      }
+      rebuildFeatured();
+      renderHero();
+      restartHero();
     }
 
     function renderLocked() {
@@ -613,8 +640,9 @@
       if (!slides.length) {
         $('heroTrack').innerHTML = '<div class="hero-slide"></div>';
         $('heroDots').innerHTML = '';
+        $('heroPill').textContent = 'Featured';
         $('heroTitle').textContent = 'Welcome to CINEFLIX';
-        $('heroDesc').textContent = 'Admin Dashboard থেকে ভিডিও আপলোড করলে এখানে দেখাবে।';
+        $('heroDesc').textContent = 'Admin Dashboard থেকে ভিডিও বা স্লাইড ছবি আপলোড করলে এখানে দেখাবে।';
         $('heroPlayBtn').textContent = '▶ Watch Now';
         $('heroPlayBtn').onclick = null;
         return;
@@ -632,15 +660,27 @@
       const cur = slides[state.heroIdx];
       if (cur) {
         $('heroTrack').style.transform = `translate3d(-${state.heroIdx * 100}%, 0, 0)`;
+        const mode = String(state.settings?.sliderMode || 'both').toLowerCase();
         const sliderCat = String(state.settings?.sliderCategory || 'All').trim();
-        $('heroPill').textContent = (sliderCat && sliderCat.toLowerCase() !== 'all')
-          ? `${sliderCat} • ${cur.category || 'Featured'}`
-          : (cur.category || 'Featured');
+        if (cur.isCustomSlide) {
+          $('heroPill').textContent = mode === 'custom' ? 'Custom Slider' : `Custom • ${sliderCat || 'All'}`;
+        } else if (sliderCat && sliderCat.toLowerCase() !== 'all') {
+          $('heroPill').textContent = state.sliderMatched
+            ? `${sliderCat} • ${cur.category || 'Featured'}`
+            : `All • ${cur.category || 'Featured'}`;
+        } else {
+          $('heroPill').textContent = cur.category || 'Featured';
+        }
         $('heroTitle').textContent = cur.title || 'CINEFLIX';
-        $('heroDesc').textContent = cur.description || 'Tap Watch Now to stream smoothly.';
+        $('heroDesc').textContent = cur.description || (cur.isCustomSlide ? 'Featured slider photo.' : 'Tap Watch Now to stream smoothly.');
         $('heroDots').querySelectorAll('.hero-dot').forEach((d, i) => d.classList.toggle('active', i === state.heroIdx));
-        $('heroPlayBtn').textContent = '▶ Watch Now';
-        $('heroPlayBtn').onclick = () => openPlayer(cur);
+        if (cur.isCustomSlide && !cur.videoUrl) {
+          $('heroPlayBtn').textContent = '🖼 View Photo';
+          $('heroPlayBtn').onclick = () => openPhotoLightbox(thumbOf(cur));
+        } else {
+          $('heroPlayBtn').textContent = '▶ Watch Now';
+          $('heroPlayBtn').onclick = () => openPlayer(cur);
+        }
       }
     }
 
@@ -728,6 +768,7 @@
     }
 
     function openPhotoLightbox(src) {
+      if (!src) return;
       $('photoLightboxImg').src = src;
       $('photoLightbox').classList.add('open');
     }
@@ -773,7 +814,7 @@
 
     async function loadGallery() {
       try {
-        const res = await fetch('/api/gallery', { credentials: 'include' });
+        const res = await fetch('/api/gallery', { credentials: 'include', cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
         state.galleryFolders = data.folders && typeof data.folders === 'object' ? data.folders : {};
@@ -807,6 +848,10 @@
 
     function openPlayer(m) {
       if (!m || state.locked) return;
+      if (!m.videoUrl && thumbOf(m)) {
+        openPhotoLightbox(thumbOf(m));
+        return;
+      }
       toggleSearch(false);
       clearInterval(state.heroTimer);
       const vid = $('videoPlayer');
@@ -872,13 +917,14 @@
     (async () => {
       let settings = null;
       try {
-        const sRes = await fetch('/api/settings', { credentials: 'include' });
+        const sRes = await fetch('/api/settings', { credentials: 'include', cache: 'no-store' });
         if (sRes.ok) settings = await sRes.json();
       } catch {}
-      applySettings(settings);
+      state.settings = settings || null;
+      if (settings) renderCustomBanner(settings.customBannerHtml);
 
       try {
-        const mRes = await fetch('/api/me', { credentials: 'include' });
+        const mRes = await fetch('/api/me', { credentials: 'include', cache: 'no-store' });
         if (mRes.ok) state.me = await mRes.json();
       } catch {}
 
@@ -894,7 +940,7 @@
       loadGallery();
 
       try {
-        const res = await fetch('/api/movies', { credentials: 'include' });
+        const res = await fetch('/api/movies', { credentials: 'include', cache: 'no-store' });
         if (res.status === 401 || res.status === 403) {
           renderLocked();
           return;
@@ -904,11 +950,16 @@
         state.movies = Array.isArray(data) ? data : (data.movies || []);
         rebuildFeatured();
       } catch (err) {
-        $('heroTrack').innerHTML = '';
-        $('heroDots').innerHTML = '';
-        $('heroTitle').textContent = 'CINEFLIX';
-        $('heroDesc').textContent = 'Could not load library right now.';
+        rebuildFeatured();
+        if (!state.featured.length) {
+          $('heroTrack').innerHTML = '';
+          $('heroDots').innerHTML = '';
+          $('heroTitle').textContent = 'CINEFLIX';
+          $('heroDesc').textContent = 'Could not load library right now.';
+        }
         $('rowsContainer').innerHTML = `<div class="status-box" style="color:#fca5a5;">API Load Error: ${esc(err.message)}</div>`;
+        renderHero();
+        restartHero();
         return;
       }
 
