@@ -114,7 +114,7 @@
 
       <div id="globalMessage" class="msg"></div>
 
-      <!-- WEBSITE SETTINGS & CUSTOM HTML BANNER -->
+      <!-- WEBSITE SETTINGS, HERO SLIDER & CUSTOM HTML BANNER -->
       <section class="panel" id="settingsSection">
         <h3 style="margin-top:0;">Website GUI Editor & Visitor Access</h3>
 
@@ -127,6 +127,25 @@
         </div>
 
         <form id="settingsForm">
+          <div class="grid-2" style="margin-top:12px;">
+            <div>
+              <label for="sliderCategory">Slider Category</label>
+              <select id="sliderCategory">
+                <option value="All">All</option>
+              </select>
+            </div>
+            <div>
+              <label for="sliderIntervalMs">Slide Speed (ms)</label>
+              <select id="sliderIntervalMs">
+                <option value="2500">2.5s (Fast)</option>
+                <option value="4000">4s</option>
+                <option value="5000">5s (Default)</option>
+                <option value="7000">7s</option>
+                <option value="10000">10s (Slow)</option>
+              </select>
+            </div>
+          </div>
+
           <div style="margin-top:12px;">
             <label for="customBannerHtml">Custom HTML Banner Block (Optional)</label>
             <textarea id="customBannerHtml" placeholder='<div style="padding:12px;border-radius:12px;background:#171a26;">Promo Banner</div>'></textarea>
@@ -311,10 +330,20 @@
       goLogin();
     });
 
+    function syncSliderCategorySelect(preferred = '') {
+      const catSel = $('sliderCategory');
+      const cats = [...new Set(['All', ...(state.categories || [])])];
+      const current = preferred || catSel.value || 'All';
+      catSel.innerHTML = cats.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      catSel.value = cats.includes(current) ? current : 'All';
+    }
+
     async function loadSettings() {
       const s = await apiFetch('/api/admin/settings');
       $('requireVisitorLogin').checked = s.requireVisitorLogin !== false;
       $('customBannerHtml').value = s.customBannerHtml || '';
+      syncSliderCategorySelect(s.sliderCategory || 'All');
+      $('sliderIntervalMs').value = String(s.sliderIntervalMs || 5000);
     }
 
     $('settingsForm').addEventListener('submit', async (e) => {
@@ -325,7 +354,9 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             requireVisitorLogin: $('requireVisitorLogin').checked,
-            customBannerHtml: $('customBannerHtml').value
+            customBannerHtml: $('customBannerHtml').value,
+            sliderCategory: $('sliderCategory').value,
+            sliderIntervalMs: Number($('sliderIntervalMs').value) || 5000
           })
         });
         setMsg('Website settings saved!');
@@ -403,6 +434,7 @@
       fltSel.innerHTML = '<option value="">All Categories</option>' + merged.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
       if (prevC && [...catSel.options].some((o) => o.value === prevC)) catSel.value = prevC;
       if (prevF && [...fltSel.options].some((o) => o.value === prevF)) fltSel.value = prevF;
+      syncSliderCategorySelect();
     }
 
     async function loadCategories() {
@@ -694,7 +726,8 @@
         const me = res.ok ? await res.json().catch(() => null) : null;
         if (!me || me.authenticated !== true || me.role !== 'admin') return goLogin();
         showShell();
-        await Promise.all([loadSettings(), loadVisitors(), loadCategories(), listMovies(), loadGalleryManager()]);
+        await Promise.all([loadCategories(), loadVisitors(), loadGalleryManager()]);
+        await Promise.all([loadSettings(), listMovies()]);
       } catch { goLogin(); }
     })();
   </script>
