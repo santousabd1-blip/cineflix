@@ -195,7 +195,9 @@
       color: #fff;
       margin-bottom: 6px;
     }
+    .hero-pill:empty { display: none; }
     .hero-title { margin: 0 0 4px; font-size: clamp(19px, 5vw, 40px); line-height: 1.1; font-weight: 800; }
+    .hero-title:empty { display: none; }
     .hero-desc {
       margin: 0 0 12px;
       font-size: 12px;
@@ -206,6 +208,7 @@
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
+    .hero-desc:empty { display: none; }
     .hero-btns { display: flex; gap: 8px; flex-wrap: wrap; }
     .btn {
       border: 0;
@@ -468,9 +471,9 @@
       <div class="hero-track" id="heroTrack"></div>
       <div class="hero-shade"></div>
       <div class="hero-info">
-        <span class="hero-pill" id="heroPill">Featured</span>
-        <h1 class="hero-title" id="heroTitle">CINEFLIX</h1>
-        <p class="hero-desc" id="heroDesc">Loading your video library...</p>
+        <span class="hero-pill" id="heroPill"></span>
+        <h1 class="hero-title" id="heroTitle"></h1>
+        <p class="hero-desc" id="heroDesc"></p>
         <div class="hero-btns">
           <button class="btn btn-primary" id="heroPlayBtn" type="button">▶ Watch Now</button>
           <button class="btn btn-ghost" id="heroNextBtn" type="button">Next ›</button>
@@ -594,9 +597,9 @@
         .filter((s) => s && s.imageUrl)
         .map((s) => ({
           id: `custom-${s.id}`,
-          title: s.title || 'Featured',
-          category: s.category || 'Custom',
-          description: s.description || '',
+          title: (s.title || '').trim(),
+          category: (s.category || '').trim(),
+          description: (s.description || '').trim(),
           posterUrl: s.imageUrl,
           videoUrl: '',
           isCustomSlide: true
@@ -650,17 +653,17 @@
       if (!slides.length) {
         $('heroTrack').innerHTML = '<div class="hero-slide"></div>';
         $('heroDots').innerHTML = '';
-        $('heroPill').textContent = 'Featured';
-        $('heroTitle').textContent = 'Welcome to CINEFLIX';
-        $('heroDesc').textContent = 'Admin Dashboard থেকে ভিডিও বা স্লাইড ছবি আপলোড করলে এখানে দেখাবে।';
-        $('heroPlayBtn').textContent = '▶ Watch Now';
+        $('heroPill').textContent = '';
+        $('heroTitle').textContent = '';
+        $('heroDesc').textContent = '';
+        $('heroPlayBtn').style.display = 'none';
         $('heroPlayBtn').onclick = null;
         return;
       }
 
       $('heroTrack').innerHTML = slides.map((m) => {
         const src = thumbOf(m);
-        return `<div class="hero-slide">${src ? `<img src="${esc(src)}" alt="${esc(m.title)}" loading="eager" decoding="sync" onerror="handleImgErr(this)" />` : ''}</div>`;
+        return `<div class="hero-slide">${src ? `<img src="${esc(src)}" alt="${esc(m.title || '')}" loading="eager" decoding="sync" onerror="handleImgErr(this)" />` : ''}</div>`;
       }).join('');
       $('heroDots').innerHTML = slides.map((_, i) => (
         `<button class="hero-dot ${i === state.heroIdx ? 'active' : ''}" data-i="${i}" type="button"></button>`
@@ -670,26 +673,22 @@
       const cur = slides[state.heroIdx];
       if (cur) {
         $('heroTrack').style.transform = `translate3d(-${state.heroIdx * 100}%, 0, 0)`;
-        const mode = String(state.settings?.sliderMode || 'both').toLowerCase();
-        const sliderCat = String(state.settings?.sliderCategory || 'All').trim();
-        if (cur.isCustomSlide) {
-          $('heroPill').textContent = mode === 'custom' ? 'Custom Slider' : `Custom • ${sliderCat || 'All'}`;
-        } else if (sliderCat && sliderCat.toLowerCase() !== 'all') {
-          $('heroPill').textContent = state.sliderMatched
-            ? `${sliderCat} • ${cur.category || 'Featured'}`
-            : `All • ${cur.category || 'Featured'}`;
-        } else {
-          $('heroPill').textContent = cur.category || 'Featured';
-        }
-        $('heroTitle').textContent = cur.title || 'CINEFLIX';
-        $('heroDesc').textContent = cur.description || (cur.isCustomSlide ? 'Featured slider photo.' : 'Tap Watch Now to stream smoothly.');
+        const title = (cur.title || '').trim();
+        const desc = (cur.description || '').trim();
+        const cat = (cur.category || '').trim();
+
+        $('heroPill').textContent = cur.isCustomSlide ? '' : cat;
+        $('heroTitle').textContent = title;
+        $('heroDesc').textContent = desc;
         $('heroDots').querySelectorAll('.hero-dot').forEach((d, i) => d.classList.toggle('active', i === state.heroIdx));
-        if (cur.isCustomSlide && !cur.videoUrl) {
-          $('heroPlayBtn').textContent = '🖼 View Photo';
-          $('heroPlayBtn').onclick = () => openPhotoLightbox(thumbOf(cur));
-        } else {
+
+        if (cur.videoUrl) {
+          $('heroPlayBtn').style.display = '';
           $('heroPlayBtn').textContent = '▶ Watch Now';
           $('heroPlayBtn').onclick = () => openPlayer(cur);
+        } else {
+          $('heroPlayBtn').style.display = 'none';
+          $('heroPlayBtn').onclick = null;
         }
       }
     }
@@ -733,7 +732,7 @@
               return `
                 <article class="card" data-id="${esc(m.id)}">
                   <div class="card-thumb">
-                    ${src ? `<img src="${esc(src)}" alt="${esc(m.title)}" loading="lazy" decoding="async" onerror="handleImgErr(this)" />` : ''}
+                    ${src ? `<img src="${esc(src)}" alt="${esc(m.title || '')}" loading="lazy" decoding="async" onerror="handleImgErr(this)" />` : ''}
                     <span class="play-badge">▶</span>
                   </div>
                   <div class="card-body">
@@ -808,10 +807,11 @@
       for (const folder of targets) {
         const list = Array.isArray(state.galleryFolders[folder]) ? state.galleryFolders[folder] : [];
         for (const p of list.slice(0, 8)) {
+          const label = (p.title || '').trim() || folder;
           items.push(`
             <article class="photo-card" data-src="${esc(p.url)}">
-              <img src="${esc(p.url)}" alt="${esc(p.name || folder)}" loading="lazy" onerror="handleImgErr(this)" />
-              <div class="photo-meta">${esc(folder)} • ${esc(p.name || 'photo')}</div>
+              <img src="${esc(p.url)}" alt="${esc(label)}" loading="lazy" onerror="handleImgErr(this)" />
+              <div class="photo-meta">${esc(label)}</div>
             </article>
           `);
         }
@@ -845,7 +845,7 @@
         const src = thumbOf(m);
         return `
           <div class="search-row-card" data-id="${esc(m.id)}">
-            <div class="search-thumb">${src ? `<img src="${esc(src)}" alt="${esc(m.title)}" loading="lazy" onerror="handleImgErr(this)" />` : ''}</div>
+            <div class="search-thumb">${src ? `<img src="${esc(src)}" alt="${esc(m.title || '')}" loading="lazy" onerror="handleImgErr(this)" />` : ''}</div>
             <div class="search-meta">
               <div class="search-title">${esc(m.title || 'Untitled')}</div>
               <div class="search-sub">${esc(m.category || 'General')}</div>
@@ -857,11 +857,7 @@
     }
 
     function openPlayer(m) {
-      if (!m || state.locked) return;
-      if (!m.videoUrl && thumbOf(m)) {
-        openPhotoLightbox(thumbOf(m));
-        return;
-      }
+      if (!m || state.locked || !m.videoUrl) return;
       toggleSearch(false);
       clearInterval(state.heroTimer);
       const vid = $('videoPlayer');
@@ -874,7 +870,7 @@
       const nexts = state.movies.filter((x) => String(x.id) !== String(m.id)).slice(0, 8);
       $('upNextList').innerHTML = nexts.map((x) => `
         <div class="upnext-item" data-id="${esc(x.id)}">
-          <img src="${esc(thumbOf(x))}" alt="${esc(x.title)}" loading="lazy" onerror="handleImgErr(this)" />
+          <img src="${esc(thumbOf(x))}" alt="${esc(x.title || '')}" loading="lazy" onerror="handleImgErr(this)" />
           <div>
             <div style="font-size:14px; font-weight:700;">${esc(x.title || 'Untitled')}</div>
             <div style="font-size:12px; color:#94a3b8; margin-top:4px;">${esc(x.category || 'General')}</div>
@@ -964,8 +960,8 @@
         if (!state.featured.length) {
           $('heroTrack').innerHTML = '';
           $('heroDots').innerHTML = '';
-          $('heroTitle').textContent = 'CINEFLIX';
-          $('heroDesc').textContent = 'Could not load library right now.';
+          $('heroTitle').textContent = '';
+          $('heroDesc').textContent = '';
         }
         $('rowsContainer').innerHTML = `<div class="status-box" style="color:#fca5a5;">API Load Error: ${esc(err.message)}</div>`;
         renderHero();
