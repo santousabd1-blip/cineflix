@@ -182,7 +182,7 @@
       background: linear-gradient(0deg, rgba(7, 8, 13, 0.92) 0%, rgba(7, 8, 13, 0.25) 54%, rgba(7, 8, 13, 0.08) 100%);
       pointer-events: none;
     }
-    .hero-info { position: absolute; left: 14px; right: 14px; bottom: 22px; z-index: 3; max-width: 560px; }
+    .hero-info { position: absolute; left: 14px; right: 14px; bottom: 20px; z-index: 3; max-width: 560px; }
     .hero-pill {
       display: inline-block;
       font-size: 10px;
@@ -196,10 +196,10 @@
       margin-bottom: 6px;
     }
     .hero-pill:empty { display: none; }
-    .hero-title { margin: 0 0 4px; font-size: clamp(19px, 5vw, 40px); line-height: 1.1; font-weight: 800; }
+    .hero-title { margin: 0 0 4px; font-size: clamp(16px, 3.8vw, 28px); line-height: 1.15; font-weight: 800; }
     .hero-title:empty { display: none; }
     .hero-desc {
-      margin: 0 0 12px;
+      margin: 0 0 10px;
       font-size: 12px;
       color: #d6dde8;
       line-height: 1.38;
@@ -430,12 +430,16 @@
       .brand { font-size: 18px; }
       .icon-btn { height: 32px; padding: 0 9px; font-size: 12px; }
       .top-actions a[href="#gallerySection"] { display: none; }
+      .hero-title { font-size: 16px; }
+      .hero-desc { font-size: 11px; margin-bottom: 8px; }
+      .hero-info { bottom: 18px; }
     }
 
     @media (min-width: 820px) {
       .hero-wrap { padding: 72px 4% 10px; }
       .hero { height: clamp(320px, 52vh, 500px); }
       .hero-info { left: 24px; right: 24px; bottom: 30px; }
+      .hero-title { font-size: clamp(24px, 3vw, 32px); }
       .hero-desc { font-size: 14px; margin-bottom: 16px; }
       .custom-banner-slot, .chips, .row-head, .rail, .bridge-head, .gallery-section { padding-left: 4%; padding-right: 4%; }
       .card { flex: 0 0 240px; max-width: 240px; }
@@ -567,6 +571,13 @@
     function esc(s) {
       return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     }
+    function cleanTitle(val) {
+      const s = String(val || '').trim();
+      if (!s) return '';
+      if (/\.(jpe?g|png|webp|gif|bmp|mp4|webm|mov|mkv)$/i.test(s)) return '';
+      if (/^(img|dsc|vid|pxl|mvimg|screenshot)[_-]?\d+/i.test(s)) return '';
+      return s;
+    }
     function thumbOf(m) { return m.posterUrl || m.thumbnailUrl || m.imageUrl || ''; }
     function handleImgErr(img) {
       img.onerror = null;
@@ -597,9 +608,9 @@
         .filter((s) => s && s.imageUrl)
         .map((s) => ({
           id: `custom-${s.id}`,
-          title: (s.title || '').trim(),
-          category: (s.category || '').trim(),
-          description: (s.description || '').trim(),
+          title: cleanTitle(s.title),
+          category: '',
+          description: cleanTitle(s.description),
           posterUrl: s.imageUrl,
           videoUrl: '',
           isCustomSlide: true
@@ -636,6 +647,7 @@
       $('heroPill').textContent = 'Locked';
       $('heroTitle').textContent = 'Visitor Login Required';
       $('heroDesc').textContent = 'Admin এই ওয়েবসাইটে ভিডিও দেখতে Visitor Login চালু রেখেছে।';
+      $('heroPlayBtn').style.display = '';
       $('heroPlayBtn').textContent = '🔐 Login to Watch';
       $('heroPlayBtn').onclick = () => location.replace('/visitor.html?next=/');
       $('categoryChips').innerHTML = '';
@@ -663,7 +675,7 @@
 
       $('heroTrack').innerHTML = slides.map((m) => {
         const src = thumbOf(m);
-        return `<div class="hero-slide">${src ? `<img src="${esc(src)}" alt="${esc(m.title || '')}" loading="eager" decoding="sync" onerror="handleImgErr(this)" />` : ''}</div>`;
+        return `<div class="hero-slide">${src ? `<img src="${esc(src)}" alt="" loading="eager" decoding="sync" onerror="handleImgErr(this)" />` : ''}</div>`;
       }).join('');
       $('heroDots').innerHTML = slides.map((_, i) => (
         `<button class="hero-dot ${i === state.heroIdx ? 'active' : ''}" data-i="${i}" type="button"></button>`
@@ -673,11 +685,11 @@
       const cur = slides[state.heroIdx];
       if (cur) {
         $('heroTrack').style.transform = `translate3d(-${state.heroIdx * 100}%, 0, 0)`;
-        const title = (cur.title || '').trim();
-        const desc = (cur.description || '').trim();
-        const cat = (cur.category || '').trim();
+        const title = cleanTitle(cur.title);
+        const desc = cleanTitle(cur.description);
+        const cat = cur.isCustomSlide ? '' : cleanTitle(cur.category);
 
-        $('heroPill').textContent = cur.isCustomSlide ? '' : cat;
+        $('heroPill').textContent = cat;
         $('heroTitle').textContent = title;
         $('heroDesc').textContent = desc;
         $('heroDots').querySelectorAll('.hero-dot').forEach((d, i) => d.classList.toggle('active', i === state.heroIdx));
@@ -807,7 +819,7 @@
       for (const folder of targets) {
         const list = Array.isArray(state.galleryFolders[folder]) ? state.galleryFolders[folder] : [];
         for (const p of list.slice(0, 8)) {
-          const label = (p.title || '').trim() || folder;
+          const label = cleanTitle(p.title) || folder;
           items.push(`
             <article class="photo-card" data-src="${esc(p.url)}">
               <img src="${esc(p.url)}" alt="${esc(label)}" loading="lazy" onerror="handleImgErr(this)" />
