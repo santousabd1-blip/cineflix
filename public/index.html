@@ -544,7 +544,7 @@
         <a class="p-btn" id="playerAuthBtn" href="/visitor.html">Login</a>
       </div>
       <div class="player-box">
-        <video id="videoPlayer" controls playsinline preload="metadata" controlsList="nodownload noplaybackrate" disablePictureInPicture oncontextmenu="return false;"></video>
+        <video id="videoPlayer" controls playsinline preload="metadata" controlsList="nodownload" oncontextmenu="return false;"></video>
       </div>
       <div class="player-controls">
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -568,6 +568,7 @@
       <span class="hero-pill" id="playerCat">General</span>
       <h2 id="playerTitle">Title</h2>
       <p id="playerDesc"></p>
+      <p id="playerErr" style="color:#fca5a5; display:none;"></p>
     </div>
     <div class="upnext">
       <div class="upnext-head">
@@ -630,7 +631,8 @@
       }
       return copy;
     }
-    function thumbOf(m) { return m.posterUrl || m.thumbnailUrl || m.imageUrl || ''; }
+    function thumbOf(m) { return m?.posterUrl || m?.thumbnailUrl || m?.imageUrl || ''; }
+    function videoOf(m) { return m?.videoUrl || m?.streamUrl || m?.url || m?.fileUrl || m?.src || ''; }
     function handleImgErr(img) {
       img.onerror = null;
       img.style.opacity = '0';
@@ -746,7 +748,7 @@
         $('heroDesc').textContent = desc;
         $('heroDots').querySelectorAll('.hero-dot').forEach((d, i) => d.classList.toggle('active', i === state.heroIdx));
 
-        if (cur.videoUrl) {
+        if (videoOf(cur)) {
           $('heroPlayBtn').style.display = '';
           $('heroPlayBtn').textContent = '▶ Watch Now';
           $('heroPlayBtn').onclick = () => openPlayer(cur);
@@ -921,7 +923,7 @@
     }
 
     function renderMixedRecommendations(excludeId) {
-      const pool = state.movies.filter((x) => String(x.id) !== String(excludeId) && x.videoUrl);
+      const pool = state.movies.filter((x) => String(x.id) !== String(excludeId));
       const mixed = shuffleList(pool).slice(0, 16);
       $('upNextList').innerHTML = mixed.map((x) => `
         <div class="upnext-item" data-id="${esc(x.id)}">
@@ -946,13 +948,24 @@
     }
 
     function openPlayer(m) {
-      if (!m || state.locked || !m.videoUrl) return;
+      if (!m || state.locked) return;
+      const src = videoOf(m);
+      if (!src) return;
+
       state.currentPlayingId = m.id;
       toggleSearch(false);
       clearInterval(state.heroTimer);
+
       const vid = $('videoPlayer');
-      vid.src = m.videoUrl || '';
+      const errBox = $('playerErr');
+      errBox.style.display = 'none';
+      errBox.textContent = '';
+
+      vid.pause();
+      vid.src = src;
+      vid.load();
       vid.playbackRate = Number($('speedSelect').value) || 1;
+
       $('playerCat').textContent = m.category || 'General';
       $('playerTitle').textContent = m.title || 'Untitled';
       $('playerDesc').textContent = m.description || '';
@@ -965,8 +978,15 @@
       $('playerOverlay').classList.add('open');
       $('playerOverlay').scrollTop = 0;
       document.body.style.overflow = 'hidden';
+
       vid.play().catch(() => {});
     }
+
+    $('videoPlayer').addEventListener('error', () => {
+      const errBox = $('playerErr');
+      errBox.textContent = 'ভিডিও স্ট্রিম লোড করা যাচ্ছে না। লিংক বা ফরম্যাট চেক করুন।';
+      errBox.style.display = '';
+    });
 
     function goHome() {
       const vid = $('videoPlayer');
