@@ -177,13 +177,25 @@ function publicVisitor(visitor) {
   };
 }
 
+function normalizeInterval(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 5000;
+  return Math.min(30000, Math.max(1500, n));
+}
+
 async function getSettings() {
   const data = await getJson(KEYS.settings, {
-    requireVisitorLogin: true
+    requireVisitorLogin: true,
+    customBannerHtml: '',
+    sliderCategory: 'All',
+    sliderIntervalMs: 5000
   });
 
   return {
-    requireVisitorLogin: data.requireVisitorLogin !== false
+    requireVisitorLogin: data.requireVisitorLogin !== false,
+    customBannerHtml: String(data.customBannerHtml || ''),
+    sliderCategory: String(data.sliderCategory || 'All').trim() || 'All',
+    sliderIntervalMs: normalizeInterval(data.sliderIntervalMs)
   };
 }
 
@@ -372,6 +384,23 @@ const galleryUpload = multer({
 // Health
 app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
+});
+
+// Public settings (home page banner & slider)
+app.get('/api/settings', async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    const settings = await getSettings();
+    res.json({
+      requireVisitorLogin: settings.requireVisitorLogin,
+      customBannerHtml: settings.customBannerHtml,
+      sliderCategory: settings.sliderCategory,
+      sliderIntervalMs: settings.sliderIntervalMs
+    });
+  } catch (error) {
+    console.error('Public settings error:', error);
+    res.status(500).json({ error: 'Could not load settings.' });
+  }
 });
 
 // Current session check
@@ -1073,7 +1102,7 @@ app.delete('/api/admin/visitors/:id', requireAdmin, async (req, res) => {
   }
 });
 
-// Admin: get visitor login setting
+// Admin: get settings
 app.get('/api/admin/settings', requireAdmin, async (req, res) => {
   try {
     res.set('Cache-Control', 'no-store');
@@ -1084,7 +1113,7 @@ app.get('/api/admin/settings', requireAdmin, async (req, res) => {
   }
 });
 
-// Admin: update visitor login setting
+// Admin: update settings
 app.put('/api/admin/settings', requireAdmin, async (req, res) => {
   try {
     if (typeof req.body.requireVisitorLogin !== 'boolean') {
@@ -1093,8 +1122,18 @@ app.put('/api/admin/settings', requireAdmin, async (req, res) => {
       });
     }
 
+    const current = await getSettings();
     const settings = {
-      requireVisitorLogin: req.body.requireVisitorLogin
+      requireVisitorLogin: req.body.requireVisitorLogin,
+      customBannerHtml: req.body.customBannerHtml !== undefined
+        ? String(req.body.customBannerHtml ?? '').slice(0, 50000)
+        : current.customBannerHtml,
+      sliderCategory: req.body.sliderCategory !== undefined
+        ? (String(req.body.sliderCategory || 'All').trim().slice(0, 40) || 'All')
+        : current.sliderCategory,
+      sliderIntervalMs: req.body.sliderIntervalMs !== undefined
+        ? normalizeInterval(req.body.sliderIntervalMs)
+        : current.sliderIntervalMs
     };
 
     await saveSettings(settings);
