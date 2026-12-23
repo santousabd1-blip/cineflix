@@ -560,10 +560,32 @@
       slot.appendChild(tpl.content);
     }
 
+    function rebuildFeatured() {
+      const cat = String(state.settings?.sliderCategory || 'All').trim();
+      const pool = (!cat || cat.toLowerCase() === 'all')
+        ? state.movies
+        : state.movies.filter((m) => String(m.category || m.genre || '').trim().toLowerCase() === cat.toLowerCase());
+      const source = pool.length ? pool : state.movies;
+      state.featured = source.filter(m => thumbOf(m)).slice(0, 6);
+      if (!state.featured.length) state.featured = source.slice(0, 6);
+      state.heroIdx = 0;
+    }
+
+    function getSliderIntervalMs() {
+      const n = Number(state.settings?.sliderIntervalMs);
+      if (!Number.isFinite(n)) return 5000;
+      return Math.min(30000, Math.max(1500, n));
+    }
+
     function applySettings(s) {
       state.settings = s || null;
       if (!s) return;
       renderCustomBanner(s.customBannerHtml);
+      if (state.movies.length) {
+        rebuildFeatured();
+        renderHero();
+        restartHero();
+      }
     }
 
     function renderLocked() {
@@ -610,7 +632,10 @@
       const cur = slides[state.heroIdx];
       if (cur) {
         $('heroTrack').style.transform = `translate3d(-${state.heroIdx * 100}%, 0, 0)`;
-        $('heroPill').textContent = cur.category || 'Featured';
+        const sliderCat = String(state.settings?.sliderCategory || 'All').trim();
+        $('heroPill').textContent = (sliderCat && sliderCat.toLowerCase() !== 'all')
+          ? `${sliderCat} • ${cur.category || 'Featured'}`
+          : (cur.category || 'Featured');
         $('heroTitle').textContent = cur.title || 'CINEFLIX';
         $('heroDesc').textContent = cur.description || 'Tap Watch Now to stream smoothly.';
         $('heroDots').querySelectorAll('.hero-dot').forEach((d, i) => d.classList.toggle('active', i === state.heroIdx));
@@ -630,7 +655,7 @@
     function restartHero() {
       clearInterval(state.heroTimer);
       if (!state.locked && state.featured.length > 1) {
-        state.heroTimer = setInterval(() => goHero(state.heroIdx + 1), 5000);
+        state.heroTimer = setInterval(() => goHero(state.heroIdx + 1), getSliderIntervalMs());
       }
     }
 
@@ -877,8 +902,7 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json().catch(() => []);
         state.movies = Array.isArray(data) ? data : (data.movies || []);
-        state.featured = state.movies.filter(m => thumbOf(m)).slice(0, 6);
-        if (!state.featured.length) state.featured = state.movies.slice(0, 6);
+        rebuildFeatured();
       } catch (err) {
         $('heroTrack').innerHTML = '';
         $('heroDots').innerHTML = '';
