@@ -327,7 +327,7 @@
     }
     .lock-card { text-align: center; }
 
-    /* FULL VIDEO PLAYER + SCROLL-TO-HOME BRIDGE */
+    /* FULL VIDEO PLAYER + STICKY TOP + SCROLL-TO-HOME BRIDGE */
     .player-overlay {
       display: none;
       position: fixed;
@@ -337,26 +337,50 @@
       overflow-y: auto;
     }
     .player-overlay.open { display: block; }
-    .player-top {
+    .player-sticky-wrap {
       position: sticky;
-      top: 0; z-index: 10;
+      top: 0;
+      z-index: 20;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+    }
+    .player-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 11px 14px;
-      background: rgba(7, 8, 13, 0.96);
+      padding: 9px 14px;
+      background: rgba(7, 8, 13, 0.97);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
     }
-    .player-box video { width: 100%; max-height: 54vh; display: block; background: #000; }
+    .player-box {
+      width: 100%;
+      background: #000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .player-box video {
+      width: 100%;
+      max-height: 36vh;
+      object-fit: contain;
+      display: block;
+      background: #000;
+      transition: max-height 0.25s ease, width 0.25s ease;
+    }
+    .player-overlay.portrait-mode .player-box video {
+      width: min(390px, 100%);
+      aspect-ratio: 9 / 16;
+      max-height: 58vh;
+    }
     .player-controls {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 10px 14px;
+      padding: 8px 14px;
       background: var(--surface);
-      border-bottom: 1px solid var(--border);
       flex-wrap: wrap;
     }
     .p-btn {
@@ -370,11 +394,17 @@
       cursor: pointer;
       text-decoration: none;
     }
+    .p-btn.active {
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      border-color: transparent;
+      color: #fff;
+    }
     .player-info { padding: 14px; }
-    .player-info h2 { margin: 0 0 6px; font-size: 20px; }
-    .player-info p { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .player-info h2 { margin: 0 0 6px; font-size: 19px; }
+    .player-info p { margin: 6px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
     .upnext { padding: 0 14px 20px; }
-    .upnext h3 { font-size: 15px; margin: 10px 0; }
+    .upnext-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0; }
+    .upnext h3 { font-size: 15px; margin: 0; }
     .upnext-item {
       display: flex;
       gap: 10px;
@@ -447,6 +477,7 @@
       .photo-card img { height: 132px; }
       .bottom-nav { display: none; }
       .content { padding-bottom: 40px; }
+      .player-box video { max-height: 52vh; }
     }
   </style>
 </head>
@@ -507,25 +538,30 @@
   </div>
 
   <section class="player-overlay" id="playerOverlay">
-    <div class="player-top">
-      <button class="brand" id="playerBrandHomeBtn" type="button">CINEFLIX</button>
-      <a class="p-btn" id="playerAuthBtn" href="/visitor.html">Login</a>
-    </div>
-    <div class="player-box"><video id="videoPlayer" controls playsinline preload="metadata"></video></div>
-    <div class="player-controls">
-      <div style="display:flex; gap:6px;">
-        <button class="p-btn" id="skipBackBtn" type="button">↺ -10s</button>
-        <button class="p-btn" id="skipFwdBtn" type="button">+10s ↻</button>
+    <div class="player-sticky-wrap">
+      <div class="player-top">
+        <button class="brand" id="playerBrandHomeBtn" type="button">CINEFLIX</button>
+        <a class="p-btn" id="playerAuthBtn" href="/visitor.html">Login</a>
       </div>
-      <div style="display:flex; gap:6px; align-items:center;">
-        <span style="font-size:12px; color:var(--muted);">Speed:</span>
-        <select id="speedSelect" class="p-btn" style="padding:6px 8px;">
-          <option value="0.75">0.75x</option>
-          <option value="1" selected>1x</option>
-          <option value="1.25">1.25x</option>
-          <option value="1.5">1.5x</option>
-          <option value="2">2x</option>
-        </select>
+      <div class="player-box">
+        <video id="videoPlayer" controls playsinline preload="metadata" controlsList="nodownload noplaybackrate" disablePictureInPicture oncontextmenu="return false;"></video>
+      </div>
+      <div class="player-controls">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="p-btn" id="skipBackBtn" type="button">↺ -10s</button>
+          <button class="p-btn" id="skipFwdBtn" type="button">+10s ↻</button>
+          <button class="p-btn" id="portraitToggleBtn" type="button">📱 Portrait</button>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span style="font-size:12px; color:var(--muted);">Speed:</span>
+          <select id="speedSelect" class="p-btn" style="padding:6px 8px;">
+            <option value="0.75">0.75x</option>
+            <option value="1" selected>1x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+            <option value="2">2x</option>
+          </select>
+        </div>
       </div>
     </div>
     <div class="player-info">
@@ -533,7 +569,13 @@
       <h2 id="playerTitle">Title</h2>
       <p id="playerDesc"></p>
     </div>
-    <div class="upnext"><h3>Up Next</h3><div id="upNextList"></div></div>
+    <div class="upnext">
+      <div class="upnext-head">
+        <h3>Mixed Recommendations</h3>
+        <button class="p-btn" id="reshuffleBtn" type="button">🔀 Shuffle</button>
+      </div>
+      <div id="upNextList"></div>
+    </div>
     <div class="player-home-bridge">
       <div class="bridge-head">
         <h3 style="margin:0; font-size:17px;">CINEFLIX Home</h3>
@@ -565,7 +607,9 @@
       settings: null,
       touchX: 0,
       galleryFolders: {},
-      activeGalleryFolder: 'all'
+      activeGalleryFolder: 'all',
+      currentPlayingId: null,
+      portraitMode: false
     };
 
     function esc(s) {
@@ -577,6 +621,14 @@
       if (/\.(jpe?g|png|webp|gif|bmp|mp4|webm|mov|mkv)$/i.test(s)) return '';
       if (/^(img|dsc|vid|pxl|mvimg|screenshot)[_-]?\d+/i.test(s)) return '';
       return s;
+    }
+    function shuffleList(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
     }
     function thumbOf(m) { return m.posterUrl || m.thumbnailUrl || m.imageUrl || ''; }
     function handleImgErr(img) {
@@ -868,8 +920,34 @@
       bindCards(box);
     }
 
+    function renderMixedRecommendations(excludeId) {
+      const pool = state.movies.filter((x) => String(x.id) !== String(excludeId) && x.videoUrl);
+      const mixed = shuffleList(pool).slice(0, 16);
+      $('upNextList').innerHTML = mixed.map((x) => `
+        <div class="upnext-item" data-id="${esc(x.id)}">
+          <img src="${esc(thumbOf(x))}" alt="${esc(x.title || '')}" loading="lazy" onerror="handleImgErr(this)" />
+          <div>
+            <div style="font-size:14px; font-weight:700;">${esc(x.title || 'Untitled')}</div>
+            <div style="font-size:12px; color:#94a3b8; margin-top:4px;">${esc(x.category || 'General')}</div>
+          </div>
+        </div>
+      `).join('') || '<div class="status-box" style="margin:0;">No other videos available.</div>';
+
+      $('upNextList').querySelectorAll('.upnext-item').forEach((el) => {
+        el.addEventListener('click', () => openPlayer(state.movies.find((x) => String(x.id) === String(el.dataset.id))));
+      });
+    }
+
+    function setPortraitMode(enabled) {
+      state.portraitMode = Boolean(enabled);
+      $('playerOverlay').classList.toggle('portrait-mode', state.portraitMode);
+      $('portraitToggleBtn').classList.toggle('active', state.portraitMode);
+      $('portraitToggleBtn').textContent = state.portraitMode ? '🖥 Landscape' : '📱 Portrait';
+    }
+
     function openPlayer(m) {
       if (!m || state.locked || !m.videoUrl) return;
+      state.currentPlayingId = m.id;
       toggleSearch(false);
       clearInterval(state.heroTimer);
       const vid = $('videoPlayer');
@@ -879,21 +957,9 @@
       $('playerTitle').textContent = m.title || 'Untitled';
       $('playerDesc').textContent = m.description || '';
 
-      const nexts = state.movies.filter((x) => String(x.id) !== String(m.id)).slice(0, 8);
-      $('upNextList').innerHTML = nexts.map((x) => `
-        <div class="upnext-item" data-id="${esc(x.id)}">
-          <img src="${esc(thumbOf(x))}" alt="${esc(x.title || '')}" loading="lazy" onerror="handleImgErr(this)" />
-          <div>
-            <div style="font-size:14px; font-weight:700;">${esc(x.title || 'Untitled')}</div>
-            <div style="font-size:12px; color:#94a3b8; margin-top:4px;">${esc(x.category || 'General')}</div>
-          </div>
-        </div>
-      `).join('');
-      $('upNextList').querySelectorAll('.upnext-item').forEach((el) => {
-        el.addEventListener('click', () => openPlayer(state.movies.find((x) => String(x.id) === String(el.dataset.id))));
-      });
+      renderMixedRecommendations(m.id);
 
-      $('playerHomeRows').innerHTML = buildRowsHtml(state.movies);
+      $('playerHomeRows').innerHTML = buildRowsHtml(shuffleList(state.movies));
       bindCards($('playerHomeRows'));
 
       $('playerOverlay').classList.add('open');
@@ -905,6 +971,7 @@
     function goHome() {
       const vid = $('videoPlayer');
       vid.pause(); vid.removeAttribute('src'); vid.load();
+      setPortraitMode(false);
       $('playerOverlay').classList.remove('open');
       document.body.style.overflow = '';
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -916,6 +983,8 @@
     $('topBrandBtn').addEventListener('click', () => { toggleSearch(false); window.scrollTo({ top: 0, behavior: 'smooth' }); });
     $('skipBackBtn').addEventListener('click', () => { $('videoPlayer').currentTime = Math.max(0, $('videoPlayer').currentTime - 10); });
     $('skipFwdBtn').addEventListener('click', () => { $('videoPlayer').currentTime += 10; });
+    $('portraitToggleBtn').addEventListener('click', () => setPortraitMode(!state.portraitMode));
+    $('reshuffleBtn').addEventListener('click', () => renderMixedRecommendations(state.currentPlayingId));
     $('speedSelect').addEventListener('change', (e) => { $('videoPlayer').playbackRate = Number(e.target.value) || 1; });
 
     function toggleSearch(open) {
