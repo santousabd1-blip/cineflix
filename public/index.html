@@ -367,21 +367,6 @@
       object-fit: contain;
       display: block;
       background: #000;
-      transition: max-height 0.25s ease, width 0.25s ease;
-    }
-    .player-overlay.portrait-mode .player-box video {
-      width: min(390px, 100%);
-      aspect-ratio: 9 / 16;
-      max-height: 58vh;
-    }
-    .player-controls {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 14px;
-      background: var(--surface);
-      flex-wrap: wrap;
     }
     .p-btn {
       border: 1px solid var(--border);
@@ -393,11 +378,6 @@
       font-weight: 700;
       cursor: pointer;
       text-decoration: none;
-    }
-    .p-btn.active {
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      border-color: transparent;
-      color: #fff;
     }
     .player-info { padding: 14px; }
     .player-info h2 { margin: 0 0 6px; font-size: 19px; }
@@ -546,23 +526,6 @@
       <div class="player-box">
         <video id="videoPlayer" controls playsinline preload="metadata" controlsList="nodownload" oncontextmenu="return false;"></video>
       </div>
-      <div class="player-controls">
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="p-btn" id="skipBackBtn" type="button">↺ -10s</button>
-          <button class="p-btn" id="skipFwdBtn" type="button">+10s ↻</button>
-          <button class="p-btn" id="portraitToggleBtn" type="button">📱 Portrait</button>
-        </div>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <span style="font-size:12px; color:var(--muted);">Speed:</span>
-          <select id="speedSelect" class="p-btn" style="padding:6px 8px;">
-            <option value="0.75">0.75x</option>
-            <option value="1" selected>1x</option>
-            <option value="1.25">1.25x</option>
-            <option value="1.5">1.5x</option>
-            <option value="2">2x</option>
-          </select>
-        </div>
-      </div>
     </div>
     <div class="player-info">
       <span class="hero-pill" id="playerCat">General</span>
@@ -609,8 +572,7 @@
       touchX: 0,
       galleryFolders: {},
       activeGalleryFolder: 'all',
-      currentPlayingId: null,
-      portraitMode: false
+      currentPlayingId: null
     };
 
     function esc(s) {
@@ -940,13 +902,6 @@
       });
     }
 
-    function setPortraitMode(enabled) {
-      state.portraitMode = Boolean(enabled);
-      $('playerOverlay').classList.toggle('portrait-mode', state.portraitMode);
-      $('portraitToggleBtn').classList.toggle('active', state.portraitMode);
-      $('portraitToggleBtn').textContent = state.portraitMode ? '🖥 Landscape' : '📱 Portrait';
-    }
-
     function openPlayer(m) {
       if (!m || state.locked) return;
       const src = videoOf(m);
@@ -964,7 +919,6 @@
       vid.pause();
       vid.src = src;
       vid.load();
-      vid.playbackRate = Number($('speedSelect').value) || 1;
 
       $('playerCat').textContent = m.category || 'General';
       $('playerTitle').textContent = m.title || 'Untitled';
@@ -991,7 +945,6 @@
     function goHome() {
       const vid = $('videoPlayer');
       vid.pause(); vid.removeAttribute('src'); vid.load();
-      setPortraitMode(false);
       $('playerOverlay').classList.remove('open');
       document.body.style.overflow = '';
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1001,11 +954,7 @@
     $('playerBrandHomeBtn').addEventListener('click', goHome);
     $('bridgeTopHomeBtn').addEventListener('click', goHome);
     $('topBrandBtn').addEventListener('click', () => { toggleSearch(false); window.scrollTo({ top: 0, behavior: 'smooth' }); });
-    $('skipBackBtn').addEventListener('click', () => { $('videoPlayer').currentTime = Math.max(0, $('videoPlayer').currentTime - 10); });
-    $('skipFwdBtn').addEventListener('click', () => { $('videoPlayer').currentTime += 10; });
-    $('portraitToggleBtn').addEventListener('click', () => setPortraitMode(!state.portraitMode));
     $('reshuffleBtn').addEventListener('click', () => renderMixedRecommendations(state.currentPlayingId));
-    $('speedSelect').addEventListener('change', (e) => { $('videoPlayer').playbackRate = Number(e.target.value) || 1; });
 
     function toggleSearch(open) {
       if (state.locked) return;
