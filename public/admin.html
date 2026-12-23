@@ -55,6 +55,10 @@
     .thumb-item.active { border-color: var(--ok); }
     .thumb-item img { width: 100%; height: 74px; object-fit: cover; display: block; }
     .thumb-tag { font-size: 11px; padding: 3px 6px; background: rgba(7,8,13,0.88); text-align: center; }
+    .slider-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .slider-card img { width: 100%; height: 115px; object-fit: cover; display: block; cursor: pointer; }
+    .slider-meta { padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; }
+    .slider-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-weight: 600; }
     .progress-wrap { width: 100%; height: 10px; background: var(--card); border-radius: 999px; overflow: hidden; margin-top: 10px; display: none; }
     .progress-bar { height: 100%; width: 0%; background: var(--ok); transition: width .15s; }
     .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -127,7 +131,15 @@
         </div>
 
         <form id="settingsForm">
-          <div class="grid-2" style="margin-top:12px;">
+          <div class="grid-3" style="margin-top:12px;">
+            <div>
+              <label for="sliderMode">Slider Source</label>
+              <select id="sliderMode">
+                <option value="both">Category + Custom Images</option>
+                <option value="category">Only Category</option>
+                <option value="custom">Only Custom Images</option>
+              </select>
+            </div>
             <div>
               <label for="sliderCategory">Slider Category</label>
               <select id="sliderCategory">
@@ -155,6 +167,32 @@
             <button class="btn" id="saveSettingsBtn" type="submit">Save Website Settings</button>
           </div>
         </form>
+
+        <!-- SLIDER-ONLY IMAGE UPLOAD (NOT ADDED TO GALLERY) -->
+        <div style="margin-top:18px; padding-top:16px; border-top:1px solid var(--border);">
+          <h4 style="margin:0 0 6px;">Slider-Only Custom Images</h4>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:12px;">
+            এই ছবিগুলো শুধু Hero Slider-এ দেখাবে; Public Gallery বা Gallery Manager-এ যাবে না।
+          </div>
+          <div class="grid-3">
+            <div>
+              <label for="sliderImgTitle">Slide Title (Optional)</label>
+              <input id="sliderImgTitle" type="text" placeholder="e.g. Special Premiere" />
+            </div>
+            <div>
+              <label for="sliderImgDesc">Short Caption (Optional)</label>
+              <input id="sliderImgDesc" type="text" placeholder="Short subtitle..." />
+            </div>
+            <div>
+              <label for="sliderImgFile">Slide Photo</label>
+              <input id="sliderImgFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" />
+            </div>
+          </div>
+          <div style="margin-top:10px;">
+            <button class="btn secondary" id="uploadSliderImgBtn" type="button">+ Upload Slider Photo</button>
+          </div>
+          <div id="sliderSlidesGrid" class="gallery-grid" style="margin-top:12px;"></div>
+        </div>
       </section>
 
       <!-- VISITOR ACCOUNTS -->
@@ -291,7 +329,7 @@
     const CAT_STORAGE_KEY = 'cineflix_categories_v1';
     const state = {
       movies: [], categories: [], visitors: [], autoThumbs: [], selectedThumbIdx: 0,
-      galleryFolders: {}, activeGalleryFolder: 'all'
+      galleryFolders: {}, activeGalleryFolder: 'all', sliderSlides: []
     };
 
     function esc(s) {
@@ -338,30 +376,80 @@
       catSel.value = cats.includes(current) ? current : 'All';
     }
 
+    function renderSliderSlides() {
+      const slides = Array.isArray(state.sliderSlides) ? state.sliderSlides : [];
+      $('sliderSlidesGrid').innerHTML = slides.map((s) => `
+        <div class="gallery-card">
+          <img src="${esc(s.imageUrl)}" alt="${esc(s.title || 'Slider')}" loading="lazy" onclick="openPhotoPreview('${esc(s.imageUrl)}', '${esc(s.title || 'Slider Image')}')" />
+          <div class="gallery-meta">
+            <span class="gallery-name" title="${esc(s.title || '')}">${esc(s.title || 'Slide')}</span>
+            <button class="btn danger small" type="button" onclick="deleteSliderSlide('${esc(s.id)}')">Del</button>
+          </div>
+        </div>
+      `).join('') || '<div style="color:var(--muted); font-size:13px;">No slider-only custom images uploaded yet.</div>';
+    }
+
     async function loadSettings() {
       const s = await apiFetch('/api/admin/settings');
       $('requireVisitorLogin').checked = s.requireVisitorLogin !== false;
       $('customBannerHtml').value = s.customBannerHtml || '';
+      $('sliderMode').value = ['both', 'category', 'custom'].includes(s.sliderMode) ? s.sliderMode : 'both';
       syncSliderCategorySelect(s.sliderCategory || 'All');
       $('sliderIntervalMs').value = String(s.sliderIntervalMs || 5000);
+      state.sliderSlides = Array.isArray(s.sliderSlides) ? s.sliderSlides : [];
+      renderSliderSlides();
     }
 
     $('settingsForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
-        await apiFetch('/api/admin/settings', {
+        const res = await apiFetch('/api/admin/settings', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             requireVisitorLogin: $('requireVisitorLogin').checked,
             customBannerHtml: $('customBannerHtml').value,
+            sliderMode: $('sliderMode').value,
             sliderCategory: $('sliderCategory').value,
             sliderIntervalMs: Number($('sliderIntervalMs').value) || 5000
           })
         });
+        if (Array.isArray(res.sliderSlides)) {
+          state.sliderSlides = res.sliderSlides;
+          renderSliderSlides();
+        }
         setMsg('Website settings saved!');
       } catch (err) { setMsg(err.message, true); }
     });
+
+    $('uploadSliderImgBtn').addEventListener('click', async () => {
+      const file = $('sliderImgFile').files[0];
+      if (!file) return setMsg('Select a photo for the slider.', true);
+      const fd = new FormData();
+      fd.append('image', file);
+      fd.append('title', $('sliderImgTitle').value.trim());
+      fd.append('description', $('sliderImgDesc').value.trim());
+      fd.append('category', 'Custom');
+      try {
+        const data = await uploadXhr('/api/admin/slider/upload', 'POST', fd);
+        state.sliderSlides = Array.isArray(data.sliderSlides) ? data.sliderSlides : state.sliderSlides;
+        $('sliderImgFile').value = '';
+        $('sliderImgTitle').value = '';
+        $('sliderImgDesc').value = '';
+        renderSliderSlides();
+        setMsg('Slider photo uploaded (kept out of gallery).');
+      } catch (err) { setMsg(err.message, true); }
+    });
+
+    window.deleteSliderSlide = async (id) => {
+      if (!confirm('Delete this slider image?')) return;
+      try {
+        const data = await apiFetch(`/api/admin/slider/slides/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        state.sliderSlides = Array.isArray(data.sliderSlides) ? data.sliderSlides : state.sliderSlides.filter((s) => s.id !== id);
+        renderSliderSlides();
+        setMsg('Slider image deleted.');
+      } catch (err) { setMsg(err.message, true); }
+    };
 
     function renderVisitors() {
       $('visitorsTableBody').innerHTML = state.visitors.map((v) => `
